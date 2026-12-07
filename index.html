@@ -4555,6 +4555,7 @@ function renderNotifs() {
       <span style="flex:1;min-width:0"><b style="display:block;font-size:.95rem">${esc(n.t)}</b>
         <span class="small muted">${esc(n.d)}</span></span>
       ${n.k === 'event' ? (() => { const ev = COMMUNITY_EVENTS[n.ev] || {}, j = S.joinedEvents.includes(n.ev), full = !j && ev.seats === 0; return `<button class="btn btn-ghost notif-btn" data-notif-ev="${n.ev}" ${full ? 'disabled' : ''}>${j ? 'Вы записаны · отменить' : full ? 'Мест нет' : 'Записаться'}</button>`; })() :
+        n.k === 'appt' ? `<button class="btn btn-ghost notif-btn" data-fl-card="${esc(n.card)}">Открыть</button>` :
         n.k === 'care' ? `<button class="btn btn-ghost notif-btn" data-notif-care="1">Открыть</button>` :
         `<button class="btn btn-ghost notif-btn" data-notif-story="1">Написать</button>`}
     </div>`).join('')}</div>`;

@@ -143,6 +143,11 @@
   html[data-contrast="high"] .fl-sos{background:#000;border:2px solid #ff8a80}html[data-contrast="high"] .fl-sos a,html[data-contrast="high"] .fl-sos-i{color:#fff}
   html[data-contrast="high"] .fl-ask{background:#000;border-color:#FFE100}
   @media(max-width:600px){#a11yFab .fab-sub{display:none}}
+  .fl-appts{padding:12px 14px;border-left:5px solid var(--fl-ok)}
+  .fl-due,.fl-up{display:flex;flex-direction:column;gap:2px;width:100%;text-align:left;background:none;border:0;padding:8px 0;font:inherit;color:inherit;cursor:pointer}
+  .fl-due b{color:var(--fl-ok);font-size:1rem}.fl-up{flex-direction:row;gap:10px;border-top:1px solid var(--line)}.fl-up b{flex:none;min-width:92px}
+  #flAppt .fl-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:360px){#flAppt .fl-form{grid-template-columns:1fr}}
+  html[data-scale="1.5"] #flAppt .fl-form,html[data-scale="1.75"] #flAppt .fl-form{grid-template-columns:1fr}
   .fl-kb{margin-top:14px}.fl-kb-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
   .fl-art{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:8px;margin:0 0 8px;font:inherit;color:inherit;cursor:pointer}
   .fl-art img{width:96px;height:64px;object-fit:cover;border-radius:11px;flex:none;background:#eef0f7}
@@ -295,7 +300,7 @@
   }
   const get = key => F().st[key] || { st: 'todo' };
   const isOpen = x => ['todo', 'doing'].includes(get(x.key).st);
-  const futureConf = g => g.date && g.dateConf && g.date >= today();
+  const futureConf = g => g.date && g.date >= today() && g.st !== 'done' && g.st !== 'na';
   const waiting = x => { const g = get(x.key); return g.st === 'doing' && g.who && g.who !== 'patient' && !futureConf(g); };
   /* Item-состояние «консультация была» — ждём, когда назначат примерку */
   function autoStates() {
@@ -321,6 +326,68 @@
     act.sort((a, b) => rank(a) - rank(b));
     return { main: act[0] || null, now: act.slice(1, 6), wait: list.filter(waiting) };
   }
+  /* ---------- Дата приёма и напоминание ---------- */
+  const REM = [['both', 'за день и в день приёма'], ['day', 'за день'], ['same', 'в день приёма'], ['off', 'не напоминать']];
+  const NO_APPT = ['H01', 'S01', 'S03', 'S04', 'S05'];
+  const APPT_T = { H02: 'Осмотр после выписки', H03: 'Визит к врачу', H04: 'Приём врача: боль', H05: 'Встреча со специалистом по реабилитации', H06: 'Осмотр кожи и раны',
+    D01: 'Лечащий врач: направление на МСЭ', D02: 'Медорганизация: направление на МСЭ', D03: 'Проверка ИПРА', D04: 'Бюро МСЭ: уточнение ИПРА', D05: 'Осмотр: заключение о протезе',
+    D06: 'СФР: заявление на протез', D07: 'Протезная организация по направлению СФР', D08: 'Бюро МСЭ или СФР: решение',
+    P01: 'Консультация протезиста', P02: 'Примерка протеза', P03: 'Выдача протеза', P04: 'Обучение с протезом', P05: 'Протезист: посадка протеза',
+    P06: 'Сервис: неисправный протез', P07: 'СФР: ремонт или замена', P08: 'СФР: плановая замена', S02: 'Визит с сопровождением' };
+  const apptT = k => APPT_T[k.split('@')[0]] || C[k.split('@')[0]].t;
+  const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return iso && d.toISOString ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : ''; };
+  const apptText = g => `${fd(g.date)}${g.time ? ', ' + g.time : ''}${g.place ? ' · ' + g.place : ''}`;
+  function apptHTML(x, key) {
+    if (NO_APPT.includes(x.c.id)) return '';
+    const g = get(key), rem = g.remind || 'both', past = g.date && g.date < today();
+    return `<div class="fl-box card" id="flAppt"><b class="fl-bt">Дата приёма: ${esc(apptT(key))}</b>
+      <p class="small muted" style="margin:0 0 8px">Запишите, когда и куда идти, — приложение напомнит.</p>
+      <div class="fl-form"><label class="small fl-lab">Дата <input type="date" class="registration-input fl-sel" id="flDate" min="${today()}" value="${esc(g.date || '')}"></label>
+        <label class="small fl-lab">Время <input type="time" class="registration-input fl-sel" id="flTime" value="${esc(g.time || '')}"></label></div>
+      <label class="small fl-lab">Куда (кабинет, адрес) <input type="text" class="registration-input fl-sel" id="flPlace" maxlength="80" placeholder="Например: поликлиника, каб. 12" value="${esc(g.place || '')}"></label>
+      <label class="small fl-lab">Напомнить <select class="registration-input fl-sel" id="flRemind">${REM.map(([v, t]) => `<option value="${v}" ${rem === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      ${g.date && !past ? `<p class="small fl-ok" style="margin:8px 0 0">Приём: ${esc(apptText(g))}${rem !== 'off' ? ' · напомним ' + REM.find(r => r[0] === rem)[1] : ''}</p>
+        <div class="fl-btns"><button type="button" class="btn btn-ghost" data-fl-ics="${esc(key)}">Добавить в календарь телефона</button><button type="button" class="btn btn-quiet" data-fl-apptdel="${esc(key)}">Убрать дату</button></div>` : ''}
+      ${past ? `<p class="small fl-w" style="margin:8px 0 0">Приём ${esc(fd(g.date))} прошёл. Если он состоялся — отметьте «Сделано»; если перенесли — укажите новую дату.</p>` : ''}
+    </div>`;
+  }
+  async function syncReminder(key) { // с сервером — SMS-напоминание; без сервера — в приложении и в календаре телефона
+    const g = get(key), API = window.OSNOVA_API; if (!g.date || !API || !API.on() || !API.token) return false;
+    const at = g.date + 'T' + (g.time || '09:00');
+    const when = (g.remind === 'off') ? [] : [g.remind !== 'same' ? addDays(g.date, -1) + 'T10:00' : null, g.remind !== 'day' ? g.date + 'T' + (g.time && g.time > '10:00' ? '08:00' : '07:00') : null].filter(Boolean);
+    try { await API.post('/me/reminders', { type: 'appointment', card: key, title: apptT(key), place: g.place || '', at, remindAt: when, channels: ['sms', 'push'] }); return true; } catch (e) { return false; }
+  }
+  function icsFor(key) {
+    const g = get(key), c = C[key.split('@')[0]]; if (!g.date) return;
+    const d = g.date.replace(/-/g, ''), t = (g.time || '09:00').replace(':', '') + '00';
+    const endH = String(Math.min(23, +(g.time || '09:00').slice(0, 2) + 1)).padStart(2, '0');
+    const alarms = [];
+    if (g.remind !== 'off' && g.remind !== 'same') alarms.push('BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Завтра приём\r\nTRIGGER:-P1D\r\nEND:VALARM');
+    if (g.remind !== 'off' && g.remind !== 'day') alarms.push('BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Сегодня приём\r\nTRIGGER:-PT2H\r\nEND:VALARM');
+    const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Osnova//RU', 'BEGIN:VEVENT', 'UID:' + key.replace(/\W/g, '') + d + '@osnova',
+      'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', `DTSTART:${d}T${t}`, `DTEND:${d}T${endH}${t.slice(2)}`,
+      'SUMMARY:' + apptT(key).replace(/[,;]/g, ' '), g.place ? 'LOCATION:' + g.place.replace(/[,;]/g, ' ') : '', 'DESCRIPTION:Основа: ' + (c.prep || '').replace(/[,;\n]/g, ' ').slice(0, 200),
+      ...alarms, 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar;charset=utf-8' }));
+    a.download = 'priem-' + g.date + '.ics'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  /* Напоминания в приложении: накануне и в день приёма — плашка на «Маршруте» и уведомление в колокольчике */
+  function dueAppts() {
+    const t = today(), tm = addDays(t, 1), out = [];
+    Object.entries(F().st).forEach(([k, g]) => {
+      if (!g.date || !C[k.split('@')[0]] || ['done', 'na'].includes(g.st) || g.remind === 'off') return;
+      if (g.date === t && g.remind !== 'day') out.push({ k, g, when: 'Сегодня' });
+      else if (g.date === tm && g.remind !== 'same') out.push({ k, g, when: 'Завтра' });
+    });
+    out.forEach(({ k, g, when }) => { const tag = when + g.date; if (g.notified === tag) return; g.notified = tag;
+      if (typeof pushNotif === 'function') { S.notifs = (S.notifs || []).filter(n => !(n.k === 'appt' && n.card === k)); pushNotif({ k: 'appt', card: k, t: `${when}: ${apptT(k)}`, d: apptText(g), w: when.toLowerCase() }); } });
+    return out;
+  }
+  function upcoming() {
+    return Object.entries(F().st).filter(([k, g]) => g.date && g.date >= today() && C[k.split('@')[0]] && !['done', 'na'].includes(g.st))
+      .sort((a, b) => (a[1].date + (a[1].time || '')).localeCompare(b[1].date + (b[1].time || ''))).slice(0, 3);
+  }
+
   /* ---------- База знаний к каждой карточке: статьи справочника (с обложками) и пошаговые иллюстрации ---------- */
   const KB = { // [для ноги], [для руки]; статьи про документы, психологию и близких — общие
     H02: [['post-08', 'post-02'], ['arm-12', 'arm-02']],
@@ -391,7 +458,7 @@
   function subLine(x) {
     const g = get(x.key), w = waitLine(g);
     if (w) return [w, 'fl-w'];
-    if (futureConf(g)) return [`Назначено на ${fd(g.date)} — дата подтверждена`, 'fl-ok'];
+    if (futureConf(g)) return [`${apptT(x.key)}: ${apptText(g)}`, 'fl-ok'];
     if (g.st === 'doing') return ['В процессе — ход за вами', 'fl-w'];
     if (g.st === 'done') return ['Сделано · ' + (g.conf ? SRC[g.src] : 'пациент сообщил'), 'fl-ok'];
     if (g.st === 'na') return ['Не актуально', ''];
@@ -443,6 +510,9 @@
     <div class="fl-sos"><a href="tel:112"><b>Угроза жизни?</b> Звоните 112 или 103 — не ждите ответа куратора</a><button type="button" class="fl-sos-i" data-fl-card="H01" aria-label="Что делать при угрозе жизни">?</button></div>
     <div class="fl-top"><div><div class="eyebrow">${isCarer() ? 'Маршрут близкого' : 'Ваш маршрут'}</div><h2 style="font-size:1.35rem;margin:4px 0 0">Ближайший шаг</h2></div>
       <button type="button" class="btn btn-ghost" data-fl-anketa="1">С чем вы обратились${unk ? ' <span class="fl-badge">!</span>' : ''}</button></div>
+    ${(() => { const due = dueAppts(), up = upcoming(); if (!due.length && !up.length) return '';
+      return `<section class="card fl-appts">${due.map(({ k, g, when }) => `<button type="button" class="fl-due" data-fl-card="${esc(k)}"><b>${when}: ${esc(apptT(k))}</b><span>${esc(apptText(g))}</span></button>`).join('')}
+        ${up.filter(([k]) => !due.some(d => d.k === k)).length ? `<div class="eyebrow" style="margin:${due.length ? '10px' : '0'} 0 4px">Ближайшие приёмы</div>${up.filter(([k]) => !due.some(d => d.k === k)).map(([k, g]) => `<button type="button" class="fl-up" data-fl-card="${esc(k)}"><b class="num">${esc(fd(g.date))}${g.time ? ' · ' + esc(g.time) : ''}</b><span>${esc(apptT(k))}</span></button>`).join('')}` : ''}</section>`; })()}
     ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
     ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились</b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>` : ''}
     ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>Если появились вопросы — напишите куратору или позвоните в службу: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns"><button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button><a class="btn btn-ghost fl-nw" href="tel:${PHONE}">${PHONE_T}</a></div></section>`}
@@ -474,12 +544,10 @@
       <div class="fl-btns">${mainBtn(x)}${c.id === 'S01' ? '' : `<button type="button" class="btn btn-ghost" data-fl-help="${esc(key)}">Нужна помощь</button>`}</div>
       ${m.practice && F().planLevel ? '<button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-fl-goto="practice">Открыть «Практику» — согласованный план</button>' : ''}
       ${inlineQ(x)}
+      ${apptHTML(x, key)}
       ${kbHTML(x, key)}
       ${['S01', 'H01'].includes(c.id) ? '' : `<div class="fl-box card"><b class="fl-bt">Ваша отметка</b>
         <div class="fl-seg" role="group" aria-label="Статус">${Object.entries(ST).map(([v, t]) => `<button type="button" data-fl-st="${v}" aria-pressed="${g.st === v}">${t}</button>`).join('')}</div>
-        ${g.st === 'doing' ? `<label class="small fl-lab">За кем ход <select class="registration-input fl-sel" id="flWho">${Object.entries(WHO).map(([v, t]) => `<option value="${v}" ${(g.who || 'patient') === v ? 'selected' : ''}>${v === 'patient' ? 'за мной' : t}</option>`).join('')}</select></label>
-        <div class="fl-form"><label class="small fl-lab">Дата визита или ответа <input type="date" class="registration-input fl-sel" id="flDate" value="${esc(g.date || '')}"></label><label class="small fl-chk"><input type="checkbox" id="flDateConf" ${g.dateConf ? 'checked' : ''}> дату подтвердили</label></div>
-        ${g.date && g.date < today() ? '<p class="small fl-w" style="margin:6px 0 0">Дата прошла — отметьте, состоялся ли визит.</p>' : ''}` : ''}
         <p class="small muted" style="margin:8px 0 0">${g.st === 'todo' ? 'Отметку можно исправить в любой момент.' : (g.conf ? SRC[g.src] : 'Пациент сообщил') + (g.upd ? ' · ' + fd(g.upd) : '') + '. Отметку можно исправить.'}</p></div>`}
       ${srcs.length ? `<details class="fl-det"><summary>Источники</summary>${srcs.map(s => `<a class="small" style="display:block;margin:6px 0" href="${esc(DATA.src[s].url)}" target="_blank" rel="noopener">${esc(DATA.src[s].t)}</a>`).join('')}</details>` : ''}
       ${window.__flowCuratorView ? '<button type="button" class="btn btn-primary btn-block" style="margin-top:10px" data-fl-confirm="1">Подтвердить источником</button>' : ''}`);
@@ -553,6 +621,8 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-close]')) return; // крестик и «Закрыть» только закрывают шторку
+    const ics = e.target.closest('[data-fl-ics]'); if (ics) return icsFor(ics.dataset.flIcs);
+    const del = e.target.closest('[data-fl-apptdel]'); if (del) { setSt(del.dataset.flApptdel, { date: '', time: '', place: '', notified: '' }); toast('Дата приёма убрана'); return refresh(); }
     const art = e.target.closest('[data-fl-art]');
     if (art) { const id = art.dataset.flArt, from = art.dataset.flFrom; OWN = null; closeSheet();
       return setTimeout(() => openArticle(id, () => { go('route'); setTimeout(() => openCard(from), 60); }), 320); }
@@ -588,9 +658,13 @@
     const done = toggleDocumentCodes(all.filter(i => S.docsDone.includes(i.id)).map(i => i.code), it.code, on); S.docsDone = all.filter(i => done.includes(i.code)).map(i => i.id); }
   document.addEventListener('change', e => {
     const t = e.target, key = OWN && OWN.type === 'card' ? OWN.key : null; if (!key) return;
-    if (t.id === 'flWho') { setSt(key, { who: t.value }); renderRoute(); }
-    if (t.id === 'flDate') { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value) && +t.value.slice(0, 4) >= 2000) { setSt(key, { date: t.value }); renderRoute(); } }
-    if (t.id === 'flDateConf') { setSt(key, { dateConf: t.checked ? 1 : 0 }); renderRoute(); }
+    const g0 = get(key), touch = p => { setSt(key, Object.assign({ st: g0.st === 'todo' ? 'doing' : g0.st, who: g0.who === 'patient' || !g0.who ? 'patient' : g0.who }, p)); };
+    if (t.id === 'flDate') { if (!t.value) { setSt(key, { date: '' }); return refresh(); }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t.value) && +t.value.slice(0, 4) >= 2000) { touch({ date: t.value, dateConf: 1, notified: '' }); log('Записан приём: ' + apptT(key) + ' — ' + fd(t.value));
+        syncReminder(key).then(ok => toast(ok ? 'Приём сохранён, напомним SMS' : 'Приём сохранён')); refresh(); } }
+    if (t.id === 'flTime') { touch({ time: t.value, notified: '' }); syncReminder(key); refresh(); }
+    if (t.id === 'flPlace') { touch({ place: t.value.trim() }); syncReminder(key); renderRoute(); }
+    if (t.id === 'flRemind') { touch({ remind: t.value, notified: '' }); syncReminder(key); refresh(); }
   });
 
   /* ---------- «Практика»: только согласованный план ---------- */
