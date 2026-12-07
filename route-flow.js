@@ -143,6 +143,15 @@
   html[data-contrast="high"] .fl-sos{background:#000;border:2px solid #ff8a80}html[data-contrast="high"] .fl-sos a,html[data-contrast="high"] .fl-sos-i{color:#fff}
   html[data-contrast="high"] .fl-ask{background:#000;border-color:#FFE100}
   @media(max-width:600px){#a11yFab .fab-sub{display:none}}
+  .fl-kb{margin-top:14px}.fl-kb-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
+  .fl-art{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:8px;margin:0 0 8px;font:inherit;color:inherit;cursor:pointer}
+  .fl-art img{width:96px;height:64px;object-fit:cover;border-radius:11px;flex:none;background:#eef0f7}
+  .fl-art b{display:block;font-size:.92rem;line-height:1.3}.fl-art span.small{display:block;margin-top:3px}
+  .fl-art:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .fl-kbn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:.84rem;color:var(--fl-d);font-weight:600;background:none;border:0;padding:6px 0;cursor:pointer;font-family:inherit}
+  .fl-kbn img{width:34px;height:24px;object-fit:cover;border-radius:6px}
+  html[data-contrast="high"] .fl-art{background:#000;border-color:#FFE100}
+  @media(max-width:360px){.fl-art img{width:72px;height:50px}}
   #curTabbar{grid-template-columns:repeat(6,minmax(0,1fr))!important}#curTabbar .tab span{font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   @media(min-width:900px){.fl-sos-pre{top:auto;bottom:16px;left:16px;transform:none}}
   html[data-scale] .community-head-side{flex-wrap:wrap;min-width:0;max-width:100%}html[data-scale] .community-head-side>*{min-width:0;max-width:100%;white-space:normal}
@@ -312,6 +321,64 @@
     act.sort((a, b) => rank(a) - rank(b));
     return { main: act[0] || null, now: act.slice(1, 6), wait: list.filter(waiting) };
   }
+  /* ---------- База знаний к каждой карточке: статьи справочника (с обложками) и пошаговые иллюстрации ---------- */
+  const KB = { // [для ноги], [для руки]; статьи про документы, психологию и близких — общие
+    H02: [['post-08', 'post-02'], ['arm-12', 'arm-02']],
+    H03: [['post-02', 'post-03'], ['arm-04', 'arm-02']],
+    H04: [['post-05', 'post-06', 'post-08'], ['arm-06', 'arm-12']],
+    H05: [['post-07', 'post-04', 'move-03'], ['arm-05', 'arm-02']],
+    H06: [['post-02', 'pros-02', 'post-04'], ['arm-04', 'arm-03']],
+    D01: [['law-01'], ['law-01']],
+    D02: [['law-01'], ['law-01']],
+    D03: [['law-01', 'law-02'], ['law-01', 'arm-08']],
+    D04: [['law-01', 'law-03'], ['law-01', 'law-03']],
+    D05: [['sec-01', 'prep-03', 'law-03'], ['sec-02', 'arm-09']],
+    D06: [['law-02', 'law-03'], ['arm-08', 'law-03']],
+    D07: [['law-02', 'law-03'], ['arm-08', 'law-03']],
+    D08: [['law-01'], ['law-01']],
+    P01: [['prep-03', 'prep-02', 'prep-05', 'prep-04'], ['arm-09', 'arm-13', 'arm-01']],
+    P02: [['pros-01', 'prep-01'], ['arm-10', 'arm-09']],
+    P03: [['pros-03', 'pros-05', 'pros-07'], ['arm-11', 'arm-10']],
+    P04: [['pros-04', 'pros-06', 'move-01', 'move-02'], ['arm-10', 'arm-05', 'arm-11']],
+    P05: [['pros-04', 'post-03', 'pros-05'], ['arm-11', 'arm-04']],
+    P06: [['pros-05'], ['arm-11']],
+    P07: [['pros-05', 'law-02'], ['arm-11', 'arm-08']],
+    P08: [['sec-01', 'move-06', 'law-02'], ['sec-02', 'arm-08']],
+    S03: [['psy-01', 'psy-02'], ['arm-07', 'psy-02']],
+    S04: [['psy-03'], ['psy-03']],
+    S05: [['move-04', 'move-08', 'pros-08'], ['arm-07', 'arm-11']]
+  };
+  const limbOf = x => { const l = x.it && x.it.limb; if (l) return l; const b = typeof routeBranchSafe === 'function' ? routeBranchSafe() : 'leg'; return b; };
+  function kbList(x) {
+    const m = KB[x.c.id]; if (!m || typeof artById !== 'function') return [];
+    const l = limbOf(x), ids = l === 'arm' ? m[1] : l === 'both' ? [...m[0], ...m[1]] : m[0];
+    const out = [...new Set(ids)];
+    if (x.c.id === 'D06' && S.svo) out.push('svo-rights');
+    return out.map(id => artById(id)).filter(Boolean).slice(0, 4);
+  }
+  function kbGallery(x) {
+    if (x.c.id !== 'H06' || typeof galleryHTML !== 'function') return '';
+    const l = limbOf(x), amp = Object.entries(S.amp || {}).filter(([, v]) => v);
+    if (l === 'arm') return galleryHTML('bandage-forearm');
+    const thigh = amp.some(([k, v]) => k.endsWith('leg') && /thigh|hip|knee/.test(v));
+    return galleryHTML(thigh ? 'bandage-thigh' : 'bandage-shin');
+  }
+  function kbHTML(x, key) {
+    const list = kbList(x), gal = kbGallery(x);
+    if (!list.length && !gal) return '';
+    return `<section class="fl-kb"><div class="fl-kb-h"><b>База знаний</b><span class="small muted">${list.length ? list.length + ' ' + (list.length === 1 ? 'статья' : list.length < 5 ? 'статьи' : 'статей') : ''}</span></div>
+      ${gal ? `<div class="card" style="padding:12px">${gal}</div>` : ''}
+      ${list.map(a => `<button type="button" class="fl-art" data-fl-art="${esc(a.id)}" data-fl-from="${esc(key)}">
+        ${a.cover ? `<img src="${esc(a.cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+        <span style="flex:1;min-width:0"><b>${esc(a.t)}</b>${a.l ? `<span class="small muted">${esc(a.l)}</span>` : ''}</span>
+        <span aria-hidden="true" style="color:var(--blue);font-weight:700">→</span></button>`).join('')}
+      <p class="small muted" style="margin:4px 0 0">Материалы справочные. Следуйте назначениям вашей медицинской команды.</p></section>`;
+  }
+  function kbTeaser(x) {
+    const list = kbList(x); if (!list.length) return '';
+    return `<button type="button" class="fl-kbn" data-fl-card="${esc(x.key)}">${list[0].cover ? `<img src="${esc(list[0].cover)}" alt="" loading="lazy" onerror="this.remove()">` : ''}База знаний · ${list.length} ${list.length === 1 ? 'статья' : list.length < 5 ? 'статьи' : 'статей'}</button>`;
+  }
+
   /* ---------- Отрисовка ---------- */
   let OWN = null; // какая шторка открыта модулем маршрута: { type: 'card', key } | { type: 'anketa', snap }
   const head = (eyebrow, title) => `<div class="sheet-head"><div style="flex:1"><div class="eyebrow">${eyebrow}</div><h2 id="sheetTitle" style="margin-top:8px">${title}</h2></div>
@@ -355,6 +422,7 @@
       ${sub ? `<p class="small ${cls}" style="margin:8px 0 0">${esc(sub)}</p>` : ''}
       <div class="fl-btns">${mainBtn(x)}<button type="button" class="btn btn-ghost" data-fl-help="${esc(x.key)}">Нужна помощь</button></div>
       <button type="button" class="fl-inl" data-fl-card="${esc(x.key)}">Отметить статус и подробнее</button>
+      ${kbTeaser(x)}
     </section>`;
   }
   const curNote = key => { const t = F().tasks.find(x => x.ref === key && x.open); return t ? `<span class="fl-cur">Куратор: ${esc(t.t)}</span>` : ''; };
@@ -406,6 +474,7 @@
       <div class="fl-btns">${mainBtn(x)}${c.id === 'S01' ? '' : `<button type="button" class="btn btn-ghost" data-fl-help="${esc(key)}">Нужна помощь</button>`}</div>
       ${m.practice && F().planLevel ? '<button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-fl-goto="practice">Открыть «Практику» — согласованный план</button>' : ''}
       ${inlineQ(x)}
+      ${kbHTML(x, key)}
       ${['S01', 'H01'].includes(c.id) ? '' : `<div class="fl-box card"><b class="fl-bt">Ваша отметка</b>
         <div class="fl-seg" role="group" aria-label="Статус">${Object.entries(ST).map(([v, t]) => `<button type="button" data-fl-st="${v}" aria-pressed="${g.st === v}">${t}</button>`).join('')}</div>
         ${g.st === 'doing' ? `<label class="small fl-lab">За кем ход <select class="registration-input fl-sel" id="flWho">${Object.entries(WHO).map(([v, t]) => `<option value="${v}" ${(g.who || 'patient') === v ? 'selected' : ''}>${v === 'patient' ? 'за мной' : t}</option>`).join('')}</select></label>
@@ -484,6 +553,9 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-close]')) return; // крестик и «Закрыть» только закрывают шторку
+    const art = e.target.closest('[data-fl-art]');
+    if (art) { const id = art.dataset.flArt, from = art.dataset.flFrom; OWN = null; closeSheet();
+      return setTimeout(() => openArticle(id, () => { go('route'); setTimeout(() => openCard(from), 60); }), 320); }
     const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto]');
     if (!t) return;
     const d = t.dataset, key = OWN && OWN.type === 'card' ? OWN.key : null, q = Q();
