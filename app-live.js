@@ -143,7 +143,7 @@
       add('me', esc(q)); $('#askIn').value = '';
       const think = add('ai', '<span class="dots"><i></i><i></i><i></i></span>');
       const kw = KB_KEYWORDS.find(([re]) => re.test(q));
-      let local = KB[q] || (kw && KB[kw[1]]) || null;
+      let local = KB[q] || (kw && KB[kw[1]]) || (/мсэ|документ|инвалидност/i.test(q) ? 'Для МСЭ понадобятся: медицинские документы о состоянии здоровья, направление на МСЭ от вашей медицинской организации, паспорт и СНИЛС.\n\nНаправление выдаёт та организация, где вы проходите лечение. Заявление подаётся через Госуслуги, МФЦ или бюро МСЭ. По результатам вы получите справку об инвалидности и ИПРА — в ней будет перечень положенных вам технических средств реабилитации.\n\nОтметьте пройденные пункты в разделе «Документы» — маршрут подскажет следующий шаг.' : null);
       if (!local && API.on()) { const r = await safe(API.post('/ai/answer', { question: q, branch: routeBranchSafe(), secondary: !!S.secondary })); if (r && r.answer) local = r.answer; }
       await new Promise(r => setTimeout(r, 450));
       if (!document.body.contains(chat)) return;
@@ -217,7 +217,7 @@
       if (API.on() && API.token) {
         const r = await safe(API.post('/me/reminders', { type: 'prosthesis_replacement', prosthesis: prosLabel(pr), due: d.due.toISOString(), remindAt: when.toISOString(), channels: ['sms', 'email'] }));
         toast(r ? `Напомним SMS в ${fmtMonth(when)} — за 3 месяца до срока` : 'Не удалось сохранить напоминание — нет связи с сервером');
-      } else toast(`Напоминание в приложении: ${fmtMonth(when)}. SMS заработают после подключения сервера`);
+      } else toast(`Напоминание в приложении: ${fmtMonth(when).replace(/ г\.$/, '')}. SMS заработают после подключения сервера`);
       pushNotif({ k: 'care', t: `Пора готовить замену: ${prosLabel(pr)}`, d: `Срок пользования заканчивается в ${fmtMonth(d.due)}. Заранее проверьте ИПРА и уточните в СФР, нужна ли медико-техническая комиссия.`, w: fmtMonth(when) });
     }));
   };
@@ -308,8 +308,10 @@
     $$('[data-cur-appeal]', root).forEach(b => b.addEventListener('click', () => { const m = INBOX.find(x => x.id === b.dataset.curAppeal); if (m) openLivePatient(m.pid, m); }));
     $$('[data-cur-go]', root).forEach(b => b.addEventListener('click', () => curGo(b.dataset.curGo)));
   }
+  window.osnovaOpenPatient = (pid, appeal) => openLivePatient(pid, appeal);
   /* Карточка пациента: с сервером — его настоящее состояние, без сервера — демо (как в прототипе) */
   async function openLivePatient(pid, appeal) {
+    if (viewingOther) return; // карточка уже открыта (двойное нажатие)
     if (liveCur) {
       const st = await safe(API.get(`/curator/patients/${encodeURIComponent(pid)}/state`, true));
       if (!st || !st.state) { toast('Не удалось загрузить данные пациента'); return; }
@@ -318,7 +320,12 @@
       ['digits', 'toes', 'stageDone'].forEach(k => { if (Array.isArray(S[k])) S[k] = new Set(S[k]); else if (S[k] && S[k].__set) S[k] = new Set(S[k].__set); });
       openPatientCard();
       onSheetClose = () => { deser(keep); viewingOther = false; };
-    } else curOpenPatient(pid);
+    } else { // демо-карточка: данные владельца устройства не трогаем и не сохраняем, пока она открыта
+      const keep = ser(); viewingOther = true; window.__flowPid = null;
+      S.flow = { v4: 1, q: { reasonOk: 0, done: {}, now: [], items: [] }, st: {}, ev: [], tasks: [] };
+      curOpenPatient(pid);
+      onSheetClose = () => { deser(keep); viewingOther = false; };
+    }
     if (appeal) appealCard(appeal);
   }
   function appealCard(m) {
@@ -362,7 +369,6 @@
     $$('#curator .screen').forEach(s => s.classList.toggle('on', s.id === 'cur-' + id));
     $$('#curTabbar [data-cur]').forEach(b => b.dataset.cur === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
     ({ today: curToday, inbox: curInbox, patients: curPatients, guide: curGuide, calendar: curCalendar, profile: curProfile }[id])();
-    if (id === 'patients') bindCur($('#cur-patients'));
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
   function staffLogin() {
@@ -394,7 +400,7 @@
   /* ---------- Старт ---------- */
   try { removeEventListener('hashchange', designerScreen); } catch (e) { /* нет демо-меню */ }
   const nav = document.getElementById('designerNav'); if (nav) nav.remove();
-  addEventListener('hashchange', () => { if (location.hash === '#curator') openCuratorMode(); });
+  addEventListener('hashchange', () => { if (location.hash === '#curator') openCuratorMode(); else if (!$('#curator').hidden) location.reload(); }); // «Открыть приложение пациента» из кабинета службы
 
   async function boot() {
     const saved = lsGet(LS_STATE);

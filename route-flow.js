@@ -143,6 +143,10 @@
   html[data-contrast="high"] .fl-sos{background:#000;border:2px solid #ff8a80}html[data-contrast="high"] .fl-sos a,html[data-contrast="high"] .fl-sos-i{color:#fff}
   html[data-contrast="high"] .fl-ask{background:#000;border-color:#FFE100}
   @media(max-width:600px){#a11yFab .fab-sub{display:none}}
+  #curTabbar{grid-template-columns:repeat(6,minmax(0,1fr))!important}#curTabbar .tab span{font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  @media(min-width:900px){.fl-sos-pre{top:auto;bottom:16px;left:16px;transform:none}}
+  html[data-scale] .community-head-side{flex-wrap:wrap;min-width:0;max-width:100%}html[data-scale] .community-head-side>*{min-width:0;max-width:100%;white-space:normal}
+  html[data-scale] #scr-help{overflow-x:clip}
 `;
   document.head.appendChild(st);
   /* Данные врача: лист «Карточки» и «Источники» — без правок */
@@ -371,6 +375,7 @@
     <div class="fl-sos"><a href="tel:112"><b>Угроза жизни?</b> Звоните 112 или 103 — не ждите ответа куратора</a><button type="button" class="fl-sos-i" data-fl-card="H01" aria-label="Что делать при угрозе жизни">?</button></div>
     <div class="fl-top"><div><div class="eyebrow">${isCarer() ? 'Маршрут близкого' : 'Ваш маршрут'}</div><h2 style="font-size:1.35rem;margin:4px 0 0">Ближайший шаг</h2></div>
       <button type="button" class="btn btn-ghost" data-fl-anketa="1">С чем вы обратились${unk ? ' <span class="fl-badge">!</span>' : ''}</button></div>
+    ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
     ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились</b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>` : ''}
     ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>Если появились вопросы — напишите куратору или позвоните в службу: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns"><button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button><a class="btn btn-ghost fl-nw" href="tel:${PHONE}">${PHONE_T}</a></div></section>`}
     ${now.length ? `<div class="fl-h2">Сейчас актуально</div><div class="card fl-list">${now.map(x => row(x, { lead: 1 })).join('')}</div>` : ''}

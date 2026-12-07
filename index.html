@@ -178,7 +178,7 @@ h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:-.018em;line-height:1.18}
 .hero :focus-visible,.cabinet-hero :focus-visible,.accent-card:focus-visible,.accent-card :focus-visible,.handbook-card:focus-visible{outline-color:#fff}
 html[data-contrast="high"] .node.now .node-dot{background:#000}
 html[data-contrast="high"] .community-note{background:#000;border-color:#FFE100}
-.screen :is(b,h2,h3){overflow-wrap:break-word;hyphens:auto}
+.screen :is(b,h2,h3){overflow-wrap:break-word;hyphens:manual}
 .hscroll-nav button,.gal-nav button,.pros-tab,.chip,.cabinet-bell,.registration-close,#meNotifBtn,#registrationClose,.community-link{min-height:44px;min-width:44px}
 details.card>summary,.community-geo button,.handbook-inline-link,.clinic-address,.clinic-more,.art-toc a{min-height:44px;display:flex;align-items:center}
 .brand-sub{font-size:max(12px,.63rem)}
@@ -2091,7 +2091,6 @@ function renderRegistration() {
   $('#onbNext').textContent = 'Создать аккаунт';
   body.innerHTML = `
     <section class="card registration-hero">
-      <button class="registration-close" id="registrationClose" type="button" aria-label="Пропустить регистрацию">×</button>
       <div class="eyebrow">Добро пожаловать в «Основу»</div>
       <h1>Создайте личный кабинет</h1>
       <p class="small">После регистрации зададим несколько вопросов и соберём персональный маршрут восстановления.</p>
@@ -2123,11 +2122,7 @@ function renderRegistration() {
     const phoneDigits = S.account.phone.replace(/\D/g, '');
     $('#onbNext').disabled = S.account.name.length < 3 || phoneDigits.length < 10 || !S.account.consent;
   };
-  // Попап «Для чего нужна регистрация» — один раз, после ввода имени и фамилии
-  $('#registrationName').addEventListener('change', () => {
-    if (S._regPopupShown) return;
-    if ($('#registrationName').value.trim().split(/\s+/).length >= 2) setTimeout(openRegistrationPopup, 0); // фокус успеет перейти в следующее поле и вернётся туда
-  });
+  // Регистрация обязательна до вопросов о здоровье: нужно согласие на обработку персональных данных (152-ФЗ)
   ['registrationName', 'registrationPhone', 'registrationCity', 'registrationConsent'].forEach(id => {
     $('#' + id).addEventListener('input', sync);
     $('#' + id).addEventListener('change', sync);
@@ -2137,12 +2132,7 @@ function renderRegistration() {
     sync();
     if (!$('#onbNext').disabled) $('#onbNext').click();
   });
-  $('#registrationClose').addEventListener('click', () => {
-    registrationDone = true;
-    step = 0;
-    renderStep();
-    toast('Регистрацию можно завершить позже');
-  });
+  // без согласия анкету о здоровье не открываем: кнопки «пропустить регистрацию» нет
   sync();
 }
 
@@ -2305,7 +2295,7 @@ const STEPS_ALL = [
     return `
     <div class="eyebrow">Шаг 5</div>
     <h1 class="onb-q">${isCarer() ? 'Как ваш близкий сейчас пользуется протезом?' : 'Как вы сейчас пользуетесь протезом?'}</h1>
-    <p class="onb-hint">Упражнения в «Практике» начнутся с вашего уровня, а не с первых шагов. Это же пригодится при подготовке к комиссии на новый протез.</p>
+    <p class="onb-hint">Ответ увидит куратор: уровень нагрузки в «Практике» согласует специалист. Это же пригодится при подготовке к замене протеза.</p>
     ${[...limbs].map(block).join('')}`; } },
 
   { key: 'date', req: true, when: () => S.secondary !== true, render: () => `
@@ -2393,8 +2383,10 @@ function renderStep() {
   const s = STEPS[step], body = $('#onbBody');
   $('#onbSteps').hidden = false;
   $('#onbSkip').style.visibility = 'visible';
+  const keepY = renderStep.last === step ? body.scrollTop : 0, keepW = renderStep.last === step ? scrollY : null;
   body.innerHTML = s.render();
-  body.scrollTop = 0;
+  body.scrollTop = keepY; if (keepW !== null) window.scrollTo(0, keepW); // выбор в том же шаге не прокручивает в начало
+  renderStep.last = step;
   const stepLabel = $('.eyebrow', body);
   if (stepLabel && /^Шаг \d+$/.test(stepLabel.textContent.trim())) stepLabel.textContent = `Шаг ${step}`; // шаг 0 — приветствие
   $('#onbSteps').innerHTML = STEPS.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
@@ -2437,7 +2429,7 @@ $('#onbBody').addEventListener('click', e => {
     renderStep();
   }
   const pr = d.pi !== undefined ? S.pros[+d.pi] : null; // форма конкретного протеза
-  if (d.prosAdd) { S.pros.push(prosNew()); S._mcalOpen = null; renderStep(); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }
+  if (d.prosAdd) { S.pros.push(prosNew()); S._mcalOpen = null; renderStep(); { const b = $('#onbBody'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } }
   if (d.prosDel !== undefined) { S.pros.splice(+d.prosDel, 1); S._mcalOpen = null; renderStep(); }
   if (pr && d.prosType) { pr.type = d.prosType; renderStep(); }
   if (pr && d.prosSide) { pr.side = pr.side === d.prosSide ? null : d.prosSide; renderStep(); }
@@ -2497,7 +2489,7 @@ $('#onbBody').addEventListener('click', e => {
 });
 $('#onbNext').addEventListener('click', () => {
   if (!registrationDone) {
-    registrationDone = true;
+    registrationDone = true; S.registeredAt = S.registeredAt || new Date().toISOString();
     step = 0;
     renderStep();
     toast('Аккаунт создан. Теперь настроим маршрут');
@@ -2551,6 +2543,8 @@ function buildNav() {
   $$('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
 }
 function go(id) {
+  if (S.practiceKey !== todayKey()) { S.practiceDone = []; S.practiceKey = todayKey(); } // отметки «Практики» — на один день
+  if (!S.registeredAt && S.regDone) S.registeredAt = new Date().toISOString();
   S.tab = id;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id));
   $$('[data-go]').forEach(b => b.dataset.go === id
@@ -2788,7 +2782,7 @@ function openDiary(key) {
         <button class="btn btn-ghost" data-diary-curator="1">Написать куратору</button>
       </div>
     </div>
-    <button class="btn btn-ghost btn-block" style="margin:14px 0" data-diary-stage="${cs}">План этапа ${cs}: ${STAGES[cs - 1].title}</button>
+    <button class="btn btn-ghost btn-block" style="margin:14px 0" data-diary-route="1">Открыть маршрут — главное сейчас</button>
     <div id="diaryCal">${diaryCalendar()}</div>
     <div id="diaryPanel">${diaryPanel()}</div>`);
   bindDiary();
@@ -2820,9 +2814,7 @@ function bindDiary() {
     if (window.osnovaSymptomSync) osnovaSymptomSync(b.dataset.symlvl, +b.dataset.lvl);
     refreshDiary();
   }));
-  $$('[data-diary-stage]', root).forEach(b => b.addEventListener('click', () => {
-    const n = +b.dataset.diaryStage; closeSheet(); setTimeout(() => openStage(n), 300);
-  }));
+  $$('[data-diary-route]', root).forEach(b => b.addEventListener('click', () => { closeSheet(); setTimeout(() => go('route'), 300); }));
   $$('[data-diary-curator]', root).forEach(b => b.addEventListener('click', () => { closeSheet(); setTimeout(openCurator, 300); }));
 }
 
@@ -3358,7 +3350,7 @@ function complexesCard() {
     <p class="small muted" style="margin:4px 0 6px">${sub}</p>${list.map(complexRow).join('')}</div>` : '';
   const early = !S.secondary && routeStage() < 4;
   const preG = early && pre.length ? `<div style="margin-top:14px"><b style="font-size:.98rem">До протезирования</b>
-    <p class="small muted" style="margin:4px 0 6px">Полные комплексы откроются на этапе «Более тщательная подготовка» — когда рубцы заживут и врач разрешит нагрузку. Сейчас — упражнения из плейлиста выше.</p>
+    <p class="small muted" style="margin:4px 0 6px">Полные комплексы откроются, когда специалист согласует план нагрузки — обычно после заживления рубцов. Сейчас — упражнения из плейлиста выше.</p>
     ${pre.map(c => `<div class="ex is-later"><div class="ex-ic" style="opacity:.45">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${esc(c.t)}</b><span>${esc(c.d)}</span></div></div>`).join('')}</div>`
     : grp('До протезирования', 'Укрепление мышц и профилактика контрактур. Выполняйте по разрешению лечащего врача.', pre);
   if (hasProsthesis()) { const allow = new Set(PROS_PHASES.leg.slice(rehabPhase('leg') - 1).flatMap(ph => ph.cx)); post = post.filter(c => allow.has(c.id)); }
@@ -3440,11 +3432,11 @@ function exsFor() {
 Object.defineProperty(globalThis, 'EXS', { get: exsFor });
 function practiceSubtitle() {
   const b = routeBranch(), lvl = ampList()[0]?.toLowerCase();
-  if (hasProsthesis()) return 'Упражнения вашего этапа восстановления с протезом и ежедневный уход за культёй и гильзой. Следующий этап открывается, когда его разрешит специалист.';
+  if (hasProsthesis()) return 'Упражнения по плану специалиста и ежедневный уход за культёй и гильзой. Уровень нагрузки меняет только специалист.';
   const note = ' Компрессию, массаж и нагрузку начинайте после разрешения специалиста — календарь показывает ориентир.';
   if (b === 'both') return 'Подобран под ампутацию руки и ноги: уход, подвижность суставов и навыки одной рукой.' + note;
-  if (b === 'arm') return `Этап «${STAGES[routeStage() - 1].title}» · подобран под ${lvl || 'ампутацию руки'}: отёк, компрессия до ближайшего сустава, мышцы для управления протезом и навыки одной рукой.` + note;
-  return `Этап «${STAGES[routeStage() - 1].title}» · подобран под ${lvl || 'ваш уровень ампутации'}. Новые упражнения добавляются по этапам. Короткие занятия каждый день дают больше, чем редкие длинные.` + note;
+  if (b === 'arm') return `Подобран под ${lvl || 'ампутацию руки'}: отёк, компрессия до ближайшего сустава, мышцы для управления протезом и навыки одной рукой.` + note;
+  return `Подобран под ${lvl || 'ваш уровень ампутации'}. Нагрузку расширяют по плану специалиста. Короткие занятия каждый день дают больше, чем редкие длинные.` + note;
 }
 function renderPractice() {
   const done = S.practiceDone.length;
@@ -3618,7 +3610,7 @@ function openPain() {
   sheet(`
     <div class="sheet-head">
       <div style="flex:1"><div class="eyebrow">Дневник</div>
-        <h2 id="sheetTitle" style="margin-top:6px">Записали. Вы не одни с этим</h2></div>
+        <h2 id="sheetTitle" style="margin-top:6px">Фантомная боль: вы не одни с этим</h2></div>
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
     <p class="muted" style="margin:0 0 16px">Фантомные ощущения бывают у большинства людей после ампутации. Это реакция нервной системы, а не осложнение.</p>
@@ -3638,10 +3630,10 @@ function openPain() {
     </div>
     <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
       <button class="btn btn-primary" style="flex:1;min-width:150px" data-pain-diary="1">Отметить в дневнике</button>
-      <button class="btn btn-ghost" data-go2="help">Написать куратору</button>
+      <button class="btn btn-ghost" data-pain-cur="1">Написать куратору</button>
       <button class="btn btn-ghost" data-close="1">Закрыть</button>
     </div>`);
-  toast('Запись добавлена в дневник');
+  $$('[data-pain-cur]', $('#sheet')).forEach(b => b.addEventListener('click', () => { closeSheet(); setTimeout(() => openCurator(), 300); }));
   $$('[data-pain-diary]', $('#sheet')).forEach(b => b.addEventListener('click', () => {
     seedDiary(); diaryDay(todayKey()).sym.phantom = diaryDay(todayKey()).sym.phantom ?? 4;
     closeSheet(); setTimeout(() => openDiary(), 300);
@@ -3764,7 +3756,7 @@ function renderDocs() {
     <div style="margin:6px 0 16px">
       <div class="eyebrow">Юридический маршрут</div>
       <h2 style="font-size:1.5rem;margin-top:6px">Документы</h2>
-      <p class="small muted" style="margin:6px 0 0">${sec ? 'Что нужно для замены протеза по сертификату. Отмечайте готовое — маршрут сдвинется сам.' : 'Готовые этапы перенесены из анкеты. Отмечайте изменения здесь — предыдущие шаги учтутся автоматически.'}</p>
+      <p class="small muted" style="margin:6px 0 0">${sec ? 'Что нужно для замены протеза. Отмечайте готовое — карточки маршрута учтут это.' : 'Отметки перенесены из анкеты. Отмечайте изменения здесь — карточки маршрута учтут это.'}</p>
     </div>
     <div class="card">
       <div style="display:flex;align-items:center;gap:16px">
@@ -3835,27 +3827,26 @@ function renderDocs() {
    ПОДСКАЗКИ ПО ИНТЕРФЕЙСУ
    ============================================================ */
 const GUIDE_TABS = [
-  ['help', 'Сообщество', 'Куратор, юрист, равный консультант и эксперт по протезам. Здесь же собраны материалы службы «Основа».'],
-  ['practice', 'Практика', 'Упражнения и уход на день: дыхание, бинтование, профилактика контрактур. К каждому есть видео из книги «Основа».'],
-  ['route', 'Маршрут', '11 этапов от операции до жизни с протезом. Показывает, что делать именно сегодня, и открывает следующий шаг, когда вы к нему готовы.'],
-  ['docs', 'Мои документы', 'Чек-листы по МСЭ, ИПРА и электронному сертификату. Отмечайте готовое — маршрут сам подскажет следующий пункт.'],
+  ['help', 'Сообщество', 'Куратор, специалисты, встречи и протезные предприятия. Справочник со статьями — в «Кабинете».'],
+  ['practice', 'Практика', 'Упражнения и уход на день: дыхание, бинтование, профилактика контрактур. Нагрузку согласует специалист.'],
+  ['route', 'Маршрут', 'Карточки по четырём направлениям: здоровье, документы, протез, поддержка. Без жёсткой очереди — сверху главное сейчас.'],
+  ['docs', 'Мои документы', 'Чек-листы по МСЭ, ИПРА и электронному сертификату. Отметки учитываются в карточках маршрута.'],
   ['me', 'Кабинет', 'Профиль, ваши изделия, документы и настройки.']
 ];
 function guideTabs() {
   const arm = routeBranchSafe() === 'arm';
   return GUIDE_TABS.map(([k, t, d]) => {
     if (k === 'practice') d = S.secondary ? (arm ? 'Упражнения с протезом руки по вашему уровню: управление кистью, захват, дела двумя руками; уход за культёй и протезом.' : 'Упражнения с протезом ноги по вашему уровню: ходьба, лестница, равновесие; уход за культёй и протезом.') + ' К каждому есть видео.'
-      : arm ? 'Упражнения и уход на день: дыхание, положение культи, компрессия, сила плеча, навыки одной рукой. К каждому есть видео.' : d;
-    if (k === 'route') d = S.secondary ? `${STAGES.length} этапов: от проверки протеза до нового протеза и жизни с ним. Показывает, что делать сейчас, и открывает следующий шаг.` : `${STAGES.length} этапов от операции до жизни с протезом. Показывает, что делать именно сегодня, и открывает следующий шаг, когда вы к нему готовы.`;
-    if (k === 'docs' && S.secondary) d = 'Чек-лист замены протеза и расчёт электронного сертификата. Отмечайте готовое — маршрут сам подскажет следующий пункт.';
+      : arm ? 'Упражнения и уход на день: дыхание, положение культи, компрессия, сила плеча, навыки одной рукой.' : d;
+    if (k === 'route') d = 'Карточки по четырём направлениям: здоровье, документы, протез, поддержка. Без жёсткой очереди — сверху главное сейчас.';
+    if (k === 'docs' && S.secondary) d = 'Чек-лист замены протеза и пример расчёта электронного сертификата. Отметки учитываются в маршруте.';
     return [k, t, d];
   });
 }
 const GUIDE_ICONS = [
   ['spark', 'Консультант', 'Кнопка «Консультант» в нижнем углу экрана. Отвечает про уход, документы и протез круглосуточно, по материалам службы. Это помощник, а не врач: при тревожных симптомах — к куратору.'],
-  ['a11y', 'Доступность', 'Настройки размера текста, версии для слабовидящих, крупных кнопок и режима одной руки находятся в разделе «Кабинет».'],
-  ['sound', 'Озвучить экран', 'Динамик в шапке читает вслух содержимое открытого раздела.'],
-  ['help', 'Связь с куратором', 'Кнопка в шапке открывает прямой чат с куратором и показывает его телефон.']
+  ['a11y', 'Доступность', 'Значок доступности в шапке: размер текста, высокий контраст, крупные кнопки и режим одной руки. Настройки сохраняются.'],
+  ['help', 'Связь с куратором', 'Значок сообщения в шапке: связь с куратором. Пока переписка не подключена — телефон службы 8 800 201-55-04.']
 ];
 function openGuide() {
   S.guideSeen = true;
@@ -4021,7 +4012,7 @@ function openSfrCalc(pr) {
     const [code, name, , months] = f.v;
     const unit = sfrAmount(st.region, code), total = unit * st.qty;
     const row = (a, b, cls = '') => `<div class="pc-row ${cls}"><span class="small muted">${a}</span><b class="small">${b}</b></div>`;
-    const years = months >= 12 ? `${months / 12} ${months / 12 === 1 ? 'год' : months / 12 < 5 ? 'года' : 'лет'}` : `${months} мес.`;
+    const years = months >= 12 ? `${months / 12} ${months / 12 === 1 ? 'года' : 'лет'}` : `${months} мес.`;
     $('#sfrOut').innerHTML = st.purpose === 0 ? `
       <div class="card" style="border-top:4px solid var(--indigo)">
         <div class="eyebrow" style="margin-bottom:6px">Сумма электронного сертификата</div>
@@ -4031,7 +4022,7 @@ function openSfrCalc(pr) {
           ${row('Предельная стоимость единицы', rub(unit))}
           ${row('Количество по ИПРА', `${st.qty} шт.`)}
           ${row('Срок пользования', `не менее ${years}`)}
-          ${row('Основание цены', `последний исполненный контракт СФР, ${SFR_CONTRACT_DATE[st.region] || '—'}`)}
+          ${row('Ориентир цены', `пример по открытым данным о контрактах СФР${SFR_CONTRACT_DATE[st.region] ? ', ' + SFR_CONTRACT_DATE[st.region] : ''}`)}
         </div>
         <p class="small muted" style="margin:10px 0 0">Сумма выше — пример расчёта по открытым данным СФР, не официальный ответ фонда; фактический номинал подтверждает фонд при выдаче сертификата, а стоимость изделия — протезное предприятие. Сертификат зачисляется на карту «Мир». Если выбранное изделие дороже суммы сертификата — разницу вы доплачиваете сами; дешевле — остаток не выплачивается. Решение по сертификату принимают за 2 рабочих дня (ориентир).</p>
       </div>
@@ -4044,7 +4035,7 @@ function openSfrCalc(pr) {
         </ol>
         <div class="pc-actions" style="margin-top:12px">
           <a class="btn btn-primary" href="${SFR_SERVICE_URL}" target="_blank" rel="noopener noreferrer">Проверить на сайте СФР</a>
-          <button class="btn btn-ghost" data-sfr-law="1">Спросить юриста</button>
+          <button class="btn btn-ghost" data-sfr-law="1">Спросить консультанта</button>
         </div>
       </div>`
     : '';
@@ -4056,14 +4047,14 @@ function openSfrCalc(pr) {
     ${sel('sfrRegion', '3. Выберите ваш регион', SFR_REGIONS.map(r => [r, r]), st.region)}
     ${sel('sfrSection', '4. Выберите раздел ТСР', Object.keys(SFR_SECTIONS).map(k => [k, k]), st.section)}
     ${sel('sfrType', '5. Выберите вид ТСР', SFR_SECTIONS[st.section].map(x => [x[0], `${x[0]} ${x[1]}`]), st.code, 'Код и название — как в ИПРА')}
-    ${sel('sfrQty', 'Количество по ИПРА', [[1, '1 шт.'], [2, '2 шт. (парное протезирование)']], st.qty)}`;
+    ${sel('sfrQty', 'Количество по ИПРА', [[1, '1 шт.'], [2, '2 шт. (если так указано в ИПРА)']], st.qty)}`;
   sheet(`
     <div class="sheet-head">
       <div style="flex:1"><div class="eyebrow">Сервис СФР · ktsr.sfr.gov.ru</div>
         <h2 id="sheetTitle" style="margin-top:6px">Расчёт суммы электронного сертификата</h2></div>
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
-    <p class="muted small" style="margin:0 0 14px">Те же шаги, что на сайте Социального фонда: категория, регион, раздел и вид ТСР. Суммы подтягиваются с официального сервиса. Получить протез можно по сертификату или по направлению фонда. Новую самостоятельную покупку не планируйте в расчёте на возмещение: сначала уточните в СФР, положена ли компенсация в вашем случае.</p>
+    <p class="muted small" style="margin:0 0 14px">Те же шаги, что на сайте Социального фонда: категория, регион, раздел и вид ТСР. Суммы — пример расчёта по открытым данным СФР, не официальный ответ фонда. Получить протез можно по сертификату или по направлению фонда. Новую самостоятельную покупку не планируйте в расчёте на возмещение: сначала уточните в СФР, положена ли компенсация в вашем случае.</p>
     <div class="card" id="sfrForm">${form()}</div>
     <div id="sfrOut"></div>`);
   const bind = () => {
@@ -4205,7 +4196,7 @@ function curPatientRow(pt, i, extra) {
     </span></button>`;
 }
 function curBind(root) {
-  $$('[data-cur-patient]', root).forEach(b => b.addEventListener('click', () => curOpenPatient(b.dataset.curPatient)));
+  $$('[data-cur-patient]', root).forEach(b => b.addEventListener('click', () => (window.osnovaOpenPatient || curOpenPatient)(b.dataset.curPatient)));
   $$('[data-cur-go]', root).forEach(b => b.addEventListener('click', () => curGo(b.dataset.curGo)));
 }
 function curPatients() {
@@ -4397,6 +4388,32 @@ function loadCommunityData() {
   ]).then(() => { _communityReady = true; });
   return _communityLoad;
 }
+function openProfileEdit() {
+  const a = S.account || {};
+  sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Кабинет</div><h2 id="sheetTitle" style="margin-top:6px">Мои данные</h2></div>
+    <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
+    <form id="profForm">
+      <label class="registration-field" style="display:block;margin-bottom:12px"><span>Имя и фамилия</span><input class="registration-input" id="pfName" autocomplete="name" value="${esc(a.name || '')}" required minlength="3"></label>
+      <label class="registration-field" style="display:block;margin-bottom:12px"><span>Номер телефона</span><input class="registration-input" id="pfPhone" type="tel" autocomplete="tel" value="${esc(a.phone || '')}" required></label>
+      <label class="registration-field" style="display:block;margin-bottom:14px"><span>Город</span><select class="registration-input" id="pfCity">${['Красноярск', 'Новосибирск', 'Иркутск', 'Другой город'].map(c => `<option ${a.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <p class="small muted" id="pfErr" style="margin:0 0 10px"></p>
+      <button class="btn btn-primary btn-block" type="submit">Сохранить</button>
+    </form>`);
+  $('#profForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#pfName').value.trim(), phone = $('#pfPhone').value.trim();
+    if (name.length < 3) { $('#pfErr').textContent = 'Укажите имя и фамилию'; return; }
+    if (phone.replace(/\D/g, '').length < 10) { $('#pfErr').textContent = 'Проверьте номер телефона'; return; }
+    S.account = { ...S.account, name, phone, city: $('#pfCity').value };
+    closeSheet(); renderMe(); toast('Данные сохранены');
+  });
+}
+function specialistPhone(role) {
+  sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Запись к специалисту</div><h2 id="sheetTitle" style="margin-top:6px">${esc(role[0].toUpperCase() + role.slice(1))}</h2></div>
+    <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
+    <p>Онлайн-запись пока не подключена. Позвоните в службу «Основа» и скажите, к какому специалисту хотите записаться.</p>
+    <a class="btn btn-primary btn-block" href="tel:88002015504" style="white-space:nowrap">Позвонить 8 800 201-55-04</a>`);
+}
 function toggleEventJoin(index) {
   if (window.osnovaEventToggle) return osnovaEventToggle(index);
   const pos = S.joinedEvents.indexOf(index);
@@ -4537,14 +4554,17 @@ function renderNotifs() {
       <span class="notif-when">${esc(n.w)}</span>
       <span style="flex:1;min-width:0"><b style="display:block;font-size:.95rem">${esc(n.t)}</b>
         <span class="small muted">${esc(n.d)}</span></span>
-      ${n.k === 'event' ? `<button class="btn btn-ghost notif-btn" data-notif-ev="${n.ev}">${S.joinedEvents.includes(n.ev) ? 'Вы записаны' : 'Записаться'}</button>` :
+      ${n.k === 'event' ? (() => { const ev = COMMUNITY_EVENTS[n.ev] || {}, j = S.joinedEvents.includes(n.ev), full = !j && ev.seats === 0; return `<button class="btn btn-ghost notif-btn" data-notif-ev="${n.ev}" ${full ? 'disabled' : ''}>${j ? 'Вы записаны · отменить' : full ? 'Мест нет' : 'Записаться'}</button>`; })() :
         n.k === 'care' ? `<button class="btn btn-ghost notif-btn" data-notif-care="1">Открыть</button>` :
         `<button class="btn btn-ghost notif-btn" data-notif-story="1">Написать</button>`}
     </div>`).join('')}</div>`;
 }
 function bindNotifs() {
   $$('[data-notif-ev]').forEach(b => b.addEventListener('click', () => {
-    toggleEventJoin(+b.dataset.notifEv); renderHelp();
+    const i = +b.dataset.notifEv, ev = COMMUNITY_EVENTS[i] || {};
+    if (!S.joinedEvents.includes(i) && ev.seats === 0) return toast('Мест на эту встречу нет');
+    toggleEventJoin(i); renderHelp();
+    const j = S.joinedEvents.includes(i); b.textContent = j ? 'Вы записаны · отменить' : 'Записаться';
   }));
   $$('[data-notif-care]').forEach(b => b.addEventListener('click', openAfterCare));
   $$('[data-notif-story]').forEach(b => b.addEventListener('click', openCurator));
@@ -4555,12 +4575,7 @@ function markStageDone(n) {
   if (S.stageDone.has(n)) return;
   S.stageDone.add(n);
   if (window.bridgeStageComplete) window.bridgeStageComplete(n);
-  checkAchievements();
-  if (n >= STAGES.length) {
-    setTimeout(openGraduation, 450); // плашка — только после последнего действия последнего этапа
-  } else {
-    toast('Этап отмечен пройденным');
-  }
+  // без поздравлений и «этап пройден»: маршрут — набор карточек без очереди
 }
 
 /* Поздравление с завершением маршрута */
@@ -4698,7 +4713,12 @@ function renderHelp() {
     const specialist = COMMUNITY_SPECIALISTS.find(s => s.id === b.dataset.specialist);
     if (!specialist) return;
     if (specialist.mode === 'curator') return openCurator();
-    toast(`Запрос на консультацию: ${specialist.role.toLowerCase()}`);
+    const role = specialist.role.toLowerCase(), API = window.OSNOVA_API;
+    if (API && API.on() && API.token) {
+      API.post('/me/appeals', { channel: 'specialist', text: 'Запись к специалисту: ' + role })
+        .then(() => toast('Запрос отправлен — куратор свяжется и согласует время'))
+        .catch(() => specialistPhone(role));
+    } else specialistPhone(role);
   }));
   $$('[data-signup]', $('#scr-help')).forEach(b => b.addEventListener('click', () => {
     toggleEventJoin(+b.dataset.signup);
@@ -5295,12 +5315,13 @@ const orderedCats = () => {
 const handbookCategories = () => orderedCats().filter(c => artsOf(c.id).length).map(c => ({
   id: c.id, icon: c.ico, title: c.t, desc: c.desc,
   count: (n => n + (n % 10 === 1 && n % 100 !== 11 ? ' статья' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? ' статьи' : ' статей'))(artsOf(c.id).length)
-})).concat([{ id: 'contacts', icon: 'phone', title: 'Важные контакты', desc: 'Куратор, протезные предприятия и службы, которые могут помочь', count: 'всегда под рукой' }]);
+})).concat([{ id: 'contacts', icon: 'phone', title: 'Важные контакты', desc: 'Куратор, телефон службы и экстренные номера', count: 'всегда под рукой' }]);
 function handbookSections(category) {
   if (category.id === 'contacts') return `<section class="card handbook-section">
     <div class="eyebrow">Служба поддержки</div><h3>Контакты, которые всегда под рукой</h3>
     <div class="ach"><div class="ach-ic">${svg(ic.me)}</div><div style="flex:1"><b>Игорь Сергеевич</b><span>Ваш координатор · будни 09:00–18:00</span></div><button class="btn btn-primary" data-handbook-curator="1">Написать</button></div>
-    <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Телефон куратора</b><span>+7 (391) 205-03-03</span></div><a class="btn btn-ghost" href="tel:+73912050303">Позвонить</a></div>
+    <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Телефон службы «Основа»</b><span style="white-space:nowrap">8 800 201-55-04</span></div><a class="btn btn-ghost" href="tel:88002015504">Позвонить</a></div>
+    <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Угроза жизни</b><span>112 или 103 — не ждите ответа куратора</span></div><a class="btn btn-ghost" href="tel:112">112</a></div>
   </section>`;
   return `<section class="card handbook-section">
     ${artsOf(category.id).map(a => artRow(a.id)).join('')}
@@ -5510,7 +5531,7 @@ function renderMe() {
     </div>`;
 
   $$('[data-handbook]').forEach(b => b.addEventListener('click', renderHandbookPage));
-  $$('[data-profile-scroll]').forEach(b => b.addEventListener('click', () => $('#profileCard').scrollIntoView({ behavior: 'smooth', block: 'center' })));
+  $$('[data-profile-scroll]').forEach(b => b.addEventListener('click', openProfileEdit));
   $$('[data-a11y]').forEach(b => b.addEventListener('click', openA11y));
   $$('[data-guide]').forEach(b => b.addEventListener('click', openGuide));
   bindProsCard($('#scr-me'));
@@ -5530,7 +5551,7 @@ function renderAside() {
     <div class="card aside-nav-card">
       <div class="eyebrow" style="margin-bottom:12px">Ваш куратор</div>
       <div class="person" style="border:0;padding:0">
-        <div class="ava aside-curator-avatar">ИЧ</div>
+        <div class="ava aside-curator-avatar">ИС</div>
         <div><b style="display:block;font-size:.95rem">Игорь Сергеевич</b>
           <span class="small muted">На связи в рабочее время</span></div>
       </div>
@@ -5759,7 +5780,7 @@ function speak() {
 $('#a11yFab').addEventListener('click', () => openAI());
 $('#snavA11y').addEventListener('click', openA11y);
 $('#ttsBtn').addEventListener('click', openA11y);
-$('#helpBtn').addEventListener('click', openCurator);
+$('#helpBtn').addEventListener('click', () => openCurator());
 $('#brandHome').addEventListener('click', () => go('route'));
 $('#sideBrandHome').addEventListener('click', () => go('route'));
 addEventListener('scroll', () => $('#topbar').classList.toggle('stuck', scrollY > 8));
@@ -5800,7 +5821,7 @@ ARTICLES.arts = DESIGN_ARTICLES.map(a => ({id:a.slug,c:a.category,br:ART_BRANCH(
 ARTICLES.ready = true;
 loadHandbook = () => Promise.resolve();
 COMMUNITY_SPECIALISTS.push(
- {id:'demo-curator',mode:'curator',branch:'any',initials:'АС',role:'Куратор',name:'Анна Смирнова',org:'Служба сопровождения «Основа»',text:'Поможет сориентироваться в приложении и составить список вопросов к специалистам.'},
+ {id:'demo-curator',mode:'curator',branch:'any',initials:'ИС',role:'Куратор',name:'Игорь Сергеевич',org:'Служба сопровождения «Основа»',text:'Поможет сориентироваться в приложении и составить список вопросов к специалистам.'},
  {id:'demo-psychologist',mode:'request',branch:'any',initials:'МВ',role:'Психолог',name:'Мария Волкова',org:'Команда поддержки',text:'Индивидуальные встречи и поддержка близких на новом этапе жизни.'},
  {id:'demo-rehab',mode:'request',branch:'leg',initials:'ДО',role:'Инструктор по ходьбе',name:'Дмитрий Орлов',org:'Центр «Движение»',text:'Школа ходьбы на протезе: брусья, лестница, улица.'},
  {id:'demo-peer-leg',mode:'request',branch:'leg',initials:'СК',role:'Равный консультант · протез голени',name:'Сергей Ковалёв',org:'Сообщество «Основа»',text:'Четыре года на протезе. Отвечу про быт, обувь, работу и первые шаги.'},
