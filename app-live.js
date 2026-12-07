@@ -212,13 +212,13 @@
     _bindProsCard(root);
     $$('[data-pros-remind]', root).forEach(b => b.addEventListener('click', async () => {
       const pr = S.pros[+b.dataset.prosRemind] || S.pros[0], d = prosDates(pr);
-      if (!d) { toast('Укажите дату получения протеза в анкете'); return; }
+      if (!d || !d.due) { toast('Укажите дату получения и срок пользования из документов о выдаче'); return; }
       const when = new Date(d.due); when.setMonth(when.getMonth() - 3);
       if (API.on() && API.token) {
         const r = await safe(API.post('/me/reminders', { type: 'prosthesis_replacement', prosthesis: prosLabel(pr), due: d.due.toISOString(), remindAt: when.toISOString(), channels: ['sms', 'email'] }));
         toast(r ? `Напомним SMS в ${fmtMonth(when)} — за 3 месяца до срока` : 'Не удалось сохранить напоминание — нет связи с сервером');
       } else toast(`Напоминание в приложении: ${fmtMonth(when)}. SMS заработают после подключения сервера`);
-      pushNotif({ k: 'care', t: `Пора готовить замену: ${prosLabel(pr)}`, d: `Срок пользования заканчивается в ${fmtMonth(d.due)}. За 3 месяца: проверьте ИПРА, запишитесь на МТК.`, w: fmtMonth(when) });
+      pushNotif({ k: 'care', t: `Пора готовить замену: ${prosLabel(pr)}`, d: `Срок пользования заканчивается в ${fmtMonth(d.due)}. Заранее проверьте ИПРА и уточните в СФР, нужна ли медико-техническая комиссия.`, w: fmtMonth(when) });
     }));
   };
 

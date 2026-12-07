@@ -118,13 +118,31 @@
   .fl-plan:first-of-type{border-top:0}.fl-plan[aria-pressed=true]>span:last-child{opacity:.55;text-decoration:line-through}
   .fl-inl{background:none;border:0;padding:0;font:inherit;color:var(--blue);text-decoration:underline;cursor:pointer}
   .fl-box .fl-cond{border-top:1px solid var(--line)}.fl-box .fl-cond:first-of-type{border-top:0}
-  .fl-sos{display:block;background:#fdecea;border:1px solid rgba(193,63,39,.45);color:var(--fl-warn);border-radius:14px;padding:10px 14px;margin:0 0 12px;font-size:.9rem;text-decoration:none}.fl-sos b{margin-right:4px}
   .fl-top{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin:4px 2px 10px;flex-wrap:wrap}.fl-top .btn{min-height:42px;font-size:.88rem}
   .fl-main{border-top:5px solid var(--c);padding:18px}.fl-main h2{font-size:1.3rem;margin:6px 0 8px;line-height:1.2}.fl-main>p{margin:0 0 10px;font-size:.98rem;line-height:1.5}
   .fl-kv{padding:8px 0;border-top:1px solid var(--line);font-size:.93rem;line-height:1.45}.fl-kv>span{display:block;font-size:.76rem;font-weight:700;color:var(--slate);text-transform:uppercase;letter-spacing:.03em;margin-bottom:2px}
   .fl-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fl-btns .btn{flex:1 1 140px;min-height:46px;font-size:.92rem;padding:6px 12px;line-height:1.2;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
   .fl-w{color:var(--fl-amb)!important;font-weight:600}.fl-lab{display:flex;flex-direction:column;gap:4px;margin-top:10px}
   .fl-main .fl-inl{margin-top:10px;display:inline-block}
+  .fl-sos{display:flex;align-items:stretch;gap:0;background:#fdecea;border:1px solid rgba(193,63,39,.45);border-radius:14px;margin:0 0 12px;overflow:hidden}
+  .fl-sos a{flex:1;color:var(--fl-warn);padding:10px 14px;font-size:.9rem;text-decoration:none}.fl-sos a b{margin-right:4px}
+  .fl-sos-i{border:0;border-left:1px solid rgba(193,63,39,.3);background:transparent;color:var(--fl-warn);font:inherit;font-weight:700;min-width:48px;cursor:pointer}
+  .fl-sos-pre{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:9999;background:#c13f27;color:#fff;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}
+  .fl-sos-pre[hidden]{display:none}
+  .fl-ask{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border:2px dashed var(--fl-d);background:rgba(62,84,196,.06);font:inherit;color:inherit;cursor:pointer}
+  .fl-ok{color:var(--fl-ok)!important;font-weight:600}.fl-nw{white-space:nowrap}
+  .fl-sub{font-size:.76rem;color:var(--slate);font-weight:600;margin:8px 0 2px}
+  .fl-sticky{position:sticky;bottom:0;padding:12px 0 6px;margin-top:14px;background:linear-gradient(to top,var(--surface,#fff) 70%,transparent)}
+  #scr-route :is(h2,b),#sheetContent :is(h2,b){hyphens:manual;-webkit-hyphens:manual}
+  @media(max-width:480px){.fl-seg{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+  html[data-scale="1.5"] .fl-seg,html[data-scale="1.75"] .fl-seg{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html[data-scale="1.5"] .fl-btns .btn,html[data-scale="1.75"] .fl-btns .btn{flex-basis:100%}
+  html[data-scale="1.5"] .fl-sel,html[data-scale="1.75"] .fl-sel{font-size:1rem}
+  html[data-contrast="high"]{--fl-h:#5eead4;--fl-d:#a5b4fc;--fl-p:#fdba74;--fl-s:#f9a8d4;--fl-amb:#FFE100;--fl-ok:#86efac;--fl-warn:#ff8a80}
+  html[data-contrast="high"] .fl-seg button[aria-pressed=true],html[data-contrast="high"] .fl-opt[aria-pressed=true]{background:#FFE100!important;color:#000!important;border-color:#FFE100!important}
+  html[data-contrast="high"] .fl-sos{background:#000;border:2px solid #ff8a80}html[data-contrast="high"] .fl-sos a,html[data-contrast="high"] .fl-sos-i{color:#fff}
+  html[data-contrast="high"] .fl-ask{background:#000;border-color:#FFE100}
+  @media(max-width:600px){#a11yFab .fab-sub{display:none}}
 `;
   document.head.appendChild(st);
   /* Данные врача: лист «Карточки» и «Источники» — без правок */
@@ -138,23 +156,27 @@
   const PHONE = '88002015504', PHONE_T = '8 800 201-55-04';
   const C = {}; DATA.cards.forEach(c => { C[c.id] = c; });
   /* Мета карточек: perItem — по каждому изделию; who — за кем ход после нажатия основной кнопки; act — что делает кнопка */
+  /* act — что делает основная кнопка: tel — звонок 112, url — ссылка на источник (статус не меняет),
+     curator — «Открытая линия», help — список предприятий; остальные: отметка «в процессе, ход за вами». */
   const META = {
-    H01: { act: 'tel' }, H02: { who: 'patient' }, H03: { who: 'doctor' }, H04: { who: 'doctor' }, H05: { who: 'doctor', practice: 1 }, H06: { who: 'patient' },
-    D01: { who: 'doctor' }, D02: { who: 'mse' }, D03: { who: 'patient' }, D04: { who: 'mse' }, D05: { who: 'org' }, D06: { who: 'sfr', url: 'R3' }, D07: { who: 'sfr' }, D08: { who: 'patient' },
-    P01: { item: 1, who: 'org', act: 'org' }, P02: { item: 1, who: 'org' }, P03: { item: 1, who: 'org' }, P04: { item: 1, who: 'org', practice: 1 }, P05: { item: 1, who: 'org' }, P06: { item: 1, who: 'org' }, P07: { item: 1, who: 'sfr' }, P08: { item: 1, who: 'sfr' },
-    S01: { act: 'curator' }, S02: { who: 'curator' }, S03: { who: 'patient' }, S04: { who: 'patient' }, S05: { who: 'patient', practice: 1 }
+    H01: { act: 'tel' }, H05: { practice: 1 }, D06: { act: 'url', url: 'R3' },
+    P01: { item: 1, act: 'help' }, P02: { item: 1 }, P03: { item: 1 }, P04: { item: 1, practice: 1 }, P05: { item: 1 }, P06: { item: 1 }, P07: { item: 1 }, P08: { item: 1 },
+    S01: { act: 'curator' }, S05: { practice: 1 }
   };
+  const M = id => META[id] || {};
   const REASONS = [['post_op', 'после операции'], ['first', 'первый протез'], ['pain', 'неудобно или болит'], ['broken', 'протез сломался'], ['replace', 'плановая замена'], ['docs', 'документы'], ['support', 'нужна поддержка'], ['other', 'другое / не знаю']];
   const DONE_Q = [['checkup', 'послеоперационный осмотр'], ['booked', 'запись к протезисту'], ['mse_ref', 'направление на МСЭ'], ['ipra', 'ИПРА'], ['applied', 'заявление в СФР'], ['cert', 'направление или сертификат от СФР'], ['issued', 'выданный протез'], ['service', 'обращение в сервис']];
-  const NOW_Q = [['wound', 'усилились боль, покраснение или отёк, выделения из раны, температура'], ['pain', 'боль или фантомные ощущения'], ['rub', 'протез давит или натирает'], ['broken', 'протез треснул, шатается, модуль срабатывает сам'], ['warranty', 'сервис сказал: гарантия закончилась или не может решить'], ['mtk', 'попросили обоснование или заключение МТК'], ['refusal', 'получили отказ или не согласны с решением'], ['travel', 'нужна помощь с дорогой или входом'], ['hard', 'тяжело: тревога, настроение, сон'], ['close', 'хочу подключить близкого'], ['goal', 'хочу вернуться к делу: учёба, работа, быт'], ['plan', 'хочу план восстановления'], ['care', 'нужна памятка по уходу за кожей и раной']];
-  const ITEM_ST = [['', 'ещё не обращались'], ['consult', 'консультация была или записан'], ['fitting', 'назначена примерка'], ['ready', 'готов к выдаче'], ['issued', 'протез выдан']];
-  /* Порядок по поводу обращения — после срочных карточек */
+  const NOW_Q = [['danger', 'угроза жизни: сильное кровотечение, трудно дышать, потеря сознания'], ['wound', 'усилились боль, покраснение или отёк, выделения из раны, температура'], ['pain', 'боль, фантомные ощущения или нарушение сна'], ['rub', 'протез давит или натирает'], ['broken', 'протез треснул, шатается, модуль срабатывает сам'], ['warranty', 'сервис сказал: гарантия закончилась или не может решить'], ['term', 'подходит срок замены протеза'], ['mtk', 'попросили обоснование или заключение МТК'], ['refusal', 'получили отказ или не согласны с решением'], ['travel', 'нужна помощь с дорогой или входом'], ['hard', 'тяжело: тревога, настроение, сон'], ['close', 'хочу подключить близкого'], ['goal', 'хочу вернуться к делу: учёба, работа, быт'], ['plan', 'хочу план восстановления'], ['care', 'нужна памятка по уходу за кожей и раной']];
+  const ITEM_ST = [['', 'ещё не обращались'], ['booked', 'записан на консультацию'], ['consult', 'консультация была, примерку ещё не назначили'], ['fitting', 'назначена примерка'], ['ready', 'готов к выдаче'], ['remark', 'есть замечание к изделию'], ['issued', 'протез выдан']];
+  const ITEM_SRC = [['sfr', 'через СФР (направление или сертификат)'], ['self', 'купил сам'], ['', 'не знаю']];
+  /* Явная просьба в «что беспокоит» — карточка поднимается выше общего порядка */
+  const NOW_CARD = { pain: 'H04', rub: 'P05', travel: 'S02', hard: 'S03', close: 'S04', goal: 'S05', plan: 'H05', care: 'H06', refusal: 'D08', mtk: 'D05', warranty: 'P07', term: 'P08' };
   const BY_REASON = {
-    post_op: ['H02', 'D01', 'P01', 'H06', 'H05'], first: ['P01', 'D01', 'D02', 'D03', 'D04', 'D06', 'D07', 'P02', 'P03', 'P04'],
+    post_op: ['H02', 'D01', 'P01', 'H06', 'H05'], first: ['D03', 'D06', 'P01', 'D01', 'D02', 'D04', 'D07', 'P02', 'P03', 'P04'],
     pain: ['P05', 'H04'], broken: ['P06', 'P07'], replace: ['P08', 'D03', 'D04', 'D06', 'D07'],
-    docs: ['D01', 'D02', 'D03', 'D04', 'D06', 'D07', 'D08', 'D05'], support: ['S01', 'S03', 'S02', 'S04', 'S05'], other: ['D03', 'D06', 'P01', 'D01', 'S01']
+    docs: ['D03', 'D06', 'D01', 'D02', 'D04', 'D07', 'D08', 'D05'], support: ['S01', 'S03', 'S02', 'S04', 'S05'], other: ['D03', 'D06', 'P01', 'D01', 'S01']
   };
-  const ORDER = ['H03', 'P06', 'P05', 'H04', 'H02', 'D04', 'D06', 'D07', 'D02', 'D01', 'D03', 'P02', 'P03', 'P01', 'P04', 'P07', 'P08', 'D05', 'D08', 'H05', 'H06', 'S02', 'S03', 'S04', 'S05'];
+  const ORDER = ['H03', 'P06', 'P05', 'H04', 'H02', 'D04', 'D03', 'D06', 'D07', 'D02', 'D01', 'P02', 'P03', 'P01', 'P04', 'P07', 'P08', 'D05', 'D08', 'H05', 'H06', 'S02', 'S03', 'S04', 'S05', 'S01'];
 
   /* ---------- Состояние ---------- */
   function F() {
@@ -164,60 +186,83 @@
   }
   const Q = () => F().q;
   const itemName = it => (it.limb === 'arm' ? 'Протез руки' : it.limb === 'leg' ? 'Протез ноги' : 'Протез') + (it.side === 'R' ? ', справа' : it.side === 'L' ? ', слева' : '');
+  const srcOf = pr => /сертиф|направ|СФР|фонд|госконтр/i.test(pr.source || '') ? 'sfr' : /сам|покуп|куп/i.test(pr.source || '') ? 'self' : '';
   function prefill() {
-    const f = F(); if (f.v3) return; f.v3 = 1;
-    const q = f.q;
-    // конечности — только то, что человек указал в анкете приложения; без ноги по умолчанию
-    if (!q.items.length) {
-      const add = (limb, side, level) => q.items.push({ id: 'i' + (q.items.length + 1), limb, side, level: level || '', state: S.secondary ? 'issued' : '' });
-      Object.entries(S.amp || {}).forEach(([k, v]) => { if (!v) return; const [side, l] = k.split('-'); add(l === 'arm' ? 'arm' : 'leg', side === 'R' ? 'R' : 'L', String(v)); });
-      if (!q.items.length) add('', '', '');
+    const f = F(), q = f.q;
+    if (!f.v4) {
+      f.v4 = 1;
+      if (!q.items.length) {
+        const add = o => q.items.push(Object.assign({ id: 'i' + (q.items.length + 1), limb: '', side: '', level: '', state: '', src: '' }, o));
+        if (S.secondary && (S.pros || []).length) S.pros.forEach(pr => add({ limb: prosLimb(pr) === 'arm' ? 'arm' : 'leg', side: pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '', level: pr.type || '', state: 'issued', src: srcOf(pr) }));
+        else Object.entries(S.amp || {}).forEach(([k, v]) => { if (!v) return; const [side, l] = k.split('-'); add({ limb: l === 'arm' ? 'arm' : 'leg', side: side === 'R' ? 'R' : 'L', level: String(v) }); });
+        if (!q.items.length) add({});
+      }
+      q.items.forEach(it => { if (it.state === 'consult' && !it.v4) it.v4 = 1; });
+      if (!q.reason) {
+        const issues = (S.pros || []).flatMap(p => p.issues || []);
+        q.reason = S.secondary ? (issues.includes('Протез неисправен') ? 'broken' : issues.some(x => /Натирает|свободной/.test(x)) ? 'pain' : issues.includes('Срок пользования истёк') ? 'replace' : 'other')
+          : (S.opDate && (Date.now() - S.opDate) / 864e5 < 120 ? 'post_op' : 'first');
+        q.reasonGuess = 1;
+      }
+      if ((S.pros || []).some(p => (p.issues || []).includes('Протез неисправен')) && !q.now.includes('broken')) q.now.push('broken');
+      if (S.secondary) q.done.issued = q.done.issued || 'да';
+      // старые ключи статусов P-карточек без изделия → первое изделие
+      Object.keys(f.st).forEach(k => { if (/^P0\d$/.test(k) && q.items[0]) { f.st[k + '@' + q.items[0].id] = f.st[k]; delete f.st[k]; } });
     }
-    const docs = S.docsDone || [];
-    const yes = c => c ? 'да' : '';
-    if (!q.reason) {
-      const issues = (S.pros || []).flatMap(p => p.issues || []);
-      q.reason = S.secondary ? (issues.includes('Протез неисправен') ? 'broken' : issues.some(x => /Натирает|свободной/.test(x)) ? 'pain' : issues.includes('Срок пользования истёк') ? 'replace' : 'other')
-        : (S.opDate && (Date.now() - S.opDate) / 864e5 < 120 ? 'post_op' : 'first');
-    }
-    q.done.mse_ref = q.done.mse_ref || yes(docs.includes('msye-2'));
-    q.done.ipra = q.done.ipra || yes(docs.includes('ipra-formed') || (S.secDocs || []).includes('ipra'));
-    q.done.applied = q.done.applied || yes(docs.includes('ipra-2') || (S.secDocs || []).includes('apply'));
-    q.done.cert = q.done.cert || yes(docs.includes('ipra-3') || docs.includes('ipra-referral'));
-    if (S.secondary) q.done.issued = 'да';
-    if (docs.includes('ipra-1') && !q.ipraMatch) q.ipraMatch = 'да';
-    if ((S.pros || []).some(p => (p.issues || []).includes('Протез неисправен')) && !q.now.includes('broken')) q.now.push('broken');
+    syncDocs();
   }
-  const recentOp = () => Q().reason === 'post_op';
+  /* Отметки раздела «Документы» и анкета маршрута — один источник */
+  function syncDocs() {
+    const q = Q(), docs = S.docsDone || [], sec = S.secDocs || [];
+    const up = (k, c) => { if (c && q.done[k] !== 'да') q.done[k] = 'да'; };
+    up('mse_ref', docs.includes('msye-2')); up('ipra', docs.includes('ipra-formed') || sec.includes('ipra')); up('applied', docs.includes('ipra-2') || sec.includes('apply'));
+    up('cert', docs.includes('ipra-3') || docs.includes('ipra-referral'));
+    if (docs.includes('ipra-1') && !q.ipraMatch) q.ipraMatch = 'да';
+  }
+  function docToApp(k, v) {
+    const map = S.secondary ? { ipra: 'ipra', applied: 'apply' } : { mse_ref: 'msye-2', ipra: 'ipra-formed', applied: 'ipra-2' };
+    const id = map[k]; if (!id) return;
+    if (S.secondary) { const i = S.secDocs.indexOf(id); if (v === 'да' && i < 0) S.secDocs.push(id); if (v !== 'да' && i > -1) S.secDocs.splice(i, 1); return; }
+    const items = DOCS.flatMap(g => g.items), item = items.find(i => i.id === id); if (!item) return;
+    const on = v === 'да'; if (on === S.docsDone.includes(id)) return;
+    const done = toggleDocumentCodes(items.filter(i => S.docsDone.includes(i.id)).map(i => i.code), item.code, on);
+    S.docsDone = items.filter(i => done.includes(i.code)).map(i => i.id);
+  }
   const has = k => Q().now.includes(k);
   const dn = k => Q().done[k] === 'да';
+  const stDone = k => Object.entries(F().st).some(([key, v]) => (key === k || key.startsWith(k + '@')) && v.st === 'done');
+  const items = () => Q().items;
+  const anyState = (...s) => items().some(it => s.includes(it.state));
+  const issuedItems = () => items().filter(it => ['issued', 'remark'].includes(it.state));
 
-  /* ---------- Когда показать (столбец «Когда показать» в Excel врача) ---------- */
+  /* ---------- Когда показать (столбец «Когда показать» таблицы врача) ---------- */
   function shows(id, it) {
-    const q = Q(), r = q.reason;
+    const q = Q(), r = q.reason, docsReason = ['post_op', 'first', 'docs', 'other', 'replace'].includes(r);
+    // P05–P08 — только для изделия, которое у человека есть; если изделие не уточнено — для первого
+    const own = () => it && (['issued', 'remark'].includes(it.state) || (!issuedItems().length && it === items()[0]));
     switch (id) {
-      case 'H01': return false; // только по кнопке срочной помощи — она всегда на экране
-      case 'H02': return recentOp() && !dn('checkup');
+      case 'H01': return has('danger');
+      case 'H02': return r === 'post_op' && !dn('checkup');
       case 'H03': return has('wound');
-      case 'H04': return has('pain');
+      case 'H04': return has('pain') || (r === 'pain' && !issuedItems().length);
       case 'H05': return has('plan');
-      case 'H06': return has('care') || (recentOp() && !has('wound'));
-      case 'D01': return !dn('ipra') && !dn('mse_ref') && ['post_op', 'first', 'docs', 'other'].includes(r);
-      case 'D02': return dn('mse_ref') && !dn('ipra');
-      case 'D03': return dn('ipra') && !q.ipraMatch && ['first', 'docs', 'replace', 'other', 'post_op'].includes(r);
+      case 'H06': return (has('care') || r === 'post_op') && !has('wound');
+      case 'D01': return !dn('ipra') && !dn('mse_ref') && ['post_op', 'first', 'docs', 'other'].includes(r) && !anyState('fitting', 'ready', 'remark', 'issued');
+      case 'D02': return (dn('mse_ref') || stDone('D01')) && !dn('ipra');
+      case 'D03': return dn('ipra') && !q.ipraMatch && docsReason;
       case 'D04': return dn('ipra') && (q.ipraMatch === 'нет' || q.ipraMatch === 'ошибка');
       case 'D05': return has('mtk');
-      case 'D06': return dn('ipra') && q.ipraMatch === 'да' && !dn('applied') && ['first', 'docs', 'replace', 'other', 'post_op'].includes(r);
-      case 'D07': return dn('applied') && !dn('issued');
+      case 'D06': return dn('ipra') && q.ipraMatch === 'да' && !dn('applied') && !dn('cert') && docsReason;
+      case 'D07': return (dn('applied') || dn('cert') || stDone('D06')) && (r === 'replace' || !items().every(x => x.state === 'issued'));
       case 'D08': return has('refusal');
-      case 'P01': return it.state === '' && !['broken', 'pain', 'support'].includes(r) && !(r === 'replace' && dn('issued'));
-      case 'P02': return it.state === 'fitting';
-      case 'P03': return it.state === 'ready';
+      case 'P01': return ['', 'booked'].includes(it.state) && !['broken', 'pain', 'support'].includes(r) && !(r === 'replace' && dn('issued'));
+      case 'P02': return ['consult', 'fitting'].includes(it.state);
+      case 'P03': return ['ready', 'remark'].includes(it.state);
       case 'P04': return it.state === 'issued' && ['first', 'post_op', 'other'].includes(r);
-      case 'P05': return has('rub');
-      case 'P06': return has('broken') || r === 'broken';
-      case 'P07': return has('warranty');
-      case 'P08': return r === 'replace';
+      case 'P05': return (has('rub') || r === 'pain') && own();
+      case 'P06': return (has('broken') || r === 'broken') && own();
+      case 'P07': return has('warranty') && own();
+      case 'P08': return (r === 'replace' || has('term')) && own();
       case 'S01': return r === 'support' || r === 'other';
       case 'S02': return has('travel');
       case 'S03': return has('hard');
@@ -226,141 +271,170 @@
     }
     return false;
   }
-  /* Изделие для карточек P: если изделий несколько, P05–P08 — для каждого выданного */
+  const keyOf = (id, it) => M(id).item ? id + '@' + (it || items()[0] || { id: 'i1' }).id : id;
   function instances(all) {
-    const out = [], items = Q().items;
+    const out = [];
     DATA.cards.forEach(c => {
-      if (META[c.id].item) items.forEach(it => { if (all || shows(c.id, it)) out.push({ key: items.length > 1 ? c.id + '@' + it.id : c.id, c, it }); });
-      else if (all || shows(c.id)) out.push({ key: c.id, c, it: null });
+      if (M(c.id).item) items().forEach(it => { const key = keyOf(c.id, it); if (all || shows(c.id, it) || get(key).st === 'doing') out.push({ key, c, it }); });
+      else if (all || shows(c.id) || get(c.id).st === 'doing') out.push({ key: c.id, c, it: null });
     });
-    // одна общая лента: P05–P08 без дублей, если изделие не уточнено
-    const seen = new Set(); return out.filter(x => { const k = x.key; if (seen.has(k)) return false; seen.add(k); return true; });
+    return out;
   }
   const get = key => F().st[key] || { st: 'todo' };
   const isOpen = x => ['todo', 'doing'].includes(get(x.key).st);
-  const waiting = x => get(x.key).st === 'doing' && get(x.key).who && get(x.key).who !== 'patient';
+  const futureConf = g => g.date && g.dateConf && g.date >= today();
+  const waiting = x => { const g = get(x.key); return g.st === 'doing' && g.who && g.who !== 'patient' && !futureConf(g); };
+  /* Item-состояние «консультация была» — ждём, когда назначат примерку */
+  function autoStates() {
+    items().forEach(it => { const k = keyOf('P02', it), g = F().st[k];
+      if (it.state === 'consult' && !g) F().st[k] = { st: 'doing', who: 'org', src: 'patient', upd: today(), auto: 1 };
+      if (it.state === 'booked' && !F().st[keyOf('P01', it)]) F().st[keyOf('P01', it)] = { st: 'doing', who: 'org', src: 'patient', upd: today(), auto: 1 };
+    });
+  }
 
-  /* ---------- Главный экран: одно ближайшее действие + «Сейчас актуально» + «Ждём ответа» ---------- */
+  /* ---------- Главный экран ---------- */
+  function rank(x) {
+    const id = x.c.id, g = get(x.key), r = BY_REASON[Q().reason] || [];
+    if (id === 'H01') return -1; if (id === 'H03') return 0; if (id === 'P06') return 1;
+    if (futureConf(g)) return 3 + (Date.parse(g.date) - Date.now()) / 864e8;
+    if (Object.entries(NOW_CARD).some(([k, c]) => c === id && has(k))) return 8;
+    if (id === 'P03') return 12; if (id === 'P02' && x.it && x.it.state === 'fitting') return 13; if (id === 'D04') return 15;
+    if (r.includes(id)) return 20 + r.indexOf(id);
+    return 60 + ORDER.indexOf(id);
+  }
   function feed() {
+    autoStates();
     const list = instances().filter(isOpen), act = list.filter(x => !waiting(x));
-    const rank = x => {
-      const id = x.c.id, g = get(x.key), r = BY_REASON[Q().reason] || [];
-      if (id === 'H03') return 0; if (id === 'P06') return 1;
-      if (id === 'P03') return 12; if (id === 'P02') return 13; if (id === 'D04') return 15; // событие по изделию и несоответствие ИПРА — раньше общего порядка
-      let n = 10;
-      if (g.date && g.dateConf && g.date >= today()) n = 5 + (Date.parse(g.date) - Date.now()) / 864e8; // подтверждённое по времени
-      else if (r.includes(id)) n = 20 + r.indexOf(id);
-      else n = 60 + ORDER.indexOf(id);
-      return n;
-    };
     act.sort((a, b) => rank(a) - rank(b));
     return { main: act[0] || null, now: act.slice(1, 6), wait: list.filter(waiting) };
   }
   /* ---------- Отрисовка ---------- */
+  let OWN = null; // какая шторка открыта модулем маршрута: { type: 'card', key } | { type: 'anketa', snap }
   const head = (eyebrow, title) => `<div class="sheet-head"><div style="flex:1"><div class="eyebrow">${eyebrow}</div><h2 id="sheetTitle" style="margin-top:8px">${title}</h2></div>
     <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>`;
+  const lbl = x => x.it && items().length > 1 ? ' · ' + esc(itemName(x.it)) : '';
   function waitLine(g) {
-    if (g.st !== 'doing' || !g.who || g.who === 'patient') return '';
-    return `Ждём: ${WHO[g.who]}${g.date ? ' · ' + fd(g.date) + (g.dateConf ? ' (подтверждено)' : ' (не подтверждено)') : ''}`;
+    if (g.st !== 'doing' || !g.who || g.who === 'patient' || futureConf(g)) return '';
+    return 'Ждём: ' + WHO[g.who] + (g.date && g.dateConf ? ' · ' + fd(g.date) : '');
+  }
+  function subLine(x) {
+    const g = get(x.key), w = waitLine(g);
+    if (w) return [w, 'fl-w'];
+    if (futureConf(g)) return [`Назначено на ${fd(g.date)} — дата подтверждена`, 'fl-ok'];
+    if (g.st === 'doing') return ['В процессе — ход за вами', 'fl-w'];
+    if (g.st === 'done') return ['Сделано · ' + (g.conf ? SRC[g.src] : 'пациент сообщил'), 'fl-ok'];
+    if (g.st === 'na') return ['Не актуально', ''];
+    return ['', ''];
   }
   function row(x, opt) {
-    const g = get(x.key), k = x.c.dir, w = waitLine(g);
-    const sub = w || (g.st === 'doing' ? 'В процессе — ход за вами' : g.st === 'done' ? 'Сделано' + (g.conf ? ' · ' + SRC[g.src] : ' · пациент сообщил') : g.st === 'na' ? 'Не актуально' : '');
+    const g = get(x.key), k = x.c.dir, [sub, cls] = subLine(x), w = cls === 'fl-w' && sub.startsWith('Ждём');
+    const label = opt && opt.inDir ? (x.it && items().length > 1 ? `<span class="fl-li-k">${esc(itemName(x.it))}</span>` : '') : `<span class="fl-li-k">${DIRS[k]}${lbl(x)}</span>`;
     return `<button type="button" class="fl-li ${g.st === 'done' ? 'ok' : g.st === 'na' ? 'na' : w ? 'wait' : g.st}" data-fl-card="${esc(x.key)}" style="--c:var(--fl-${k})">
       <span class="fl-num" aria-hidden="true">${g.st === 'done' ? svg(ic.check) : ''}</span>
-      <span class="fl-li-b">${opt && opt.inDir ? (x.it && Q().items.length > 1 ? `<span class="fl-li-k">${esc(itemName(x.it))}</span>` : '') : `<span class="fl-li-k">${DIRS[k]}${x.it && Q().items.length > 1 ? ' · ' + esc(itemName(x.it)) : ''}</span>`}<b>${esc(x.c.t)}</b>
-        ${sub ? `<span class="fl-li-s ${w ? 'fl-w' : ''}">${esc(sub)}</span>` : opt && opt.lead ? `<span class="fl-li-s">${esc(x.c.text.split('. ')[0])}.</span>` : ''}${curNote(x.key)}</span>
+      <span class="fl-li-b">${label}<b>${esc(x.c.t)}</b>${sub ? `<span class="fl-li-s ${cls}">${esc(sub)}</span>` : opt && opt.lead ? `<span class="fl-li-s">${esc(x.c.text.split('. ')[0])}.</span>` : ''}${curNote(x.key)}</span>
       <span class="fl-chev" aria-hidden="true">›</span></button>`;
   }
+  function mainBtn(x) {
+    const id = x.c.id, m = M(id);
+    if (m.act === 'tel') return `<a class="btn btn-primary" href="tel:112">Позвонить 112</a><a class="btn btn-ghost" href="tel:103">Позвонить 103</a>`;
+    if (m.act === 'url') return `<a class="btn btn-primary" href="${esc(DATA.src[m.url].url)}" target="_blank" rel="noopener">${esc(x.c.btn)}</a>`;
+    return `<button type="button" class="btn btn-primary" data-fl-go="${esc(x.key)}">${esc(x.c.btn)}</button>`;
+  }
   function mainCard(x) {
-    const g = get(x.key), k = x.c.dir;
+    const k = x.c.dir, [sub, cls] = subLine(x);
     return `<section class="card fl-main" style="--c:var(--fl-${k})">
-      <div class="fl-li-k">Главное сейчас · ${DIRS[k]}${x.it && Q().items.length > 1 ? ' · ' + esc(itemName(x.it)) : ''}</div>
+      <div class="fl-li-k">Главное сейчас · ${DIRS[k]}${lbl(x)}</div>
       <h2>${esc(x.c.t)}</h2>
       <p>${esc(x.c.text)}</p>
       <div class="fl-kv"><span>Куда обратиться</span>${esc(x.c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(x.c.prep)}</div>
-      ${g.st === 'doing' ? '<p class="small" style="margin:8px 0 0;color:var(--fl-amb);font-weight:600">В процессе — ход за вами</p>' : ''}
-      <div class="fl-btns">${mainBtn(x)}<button class="btn btn-ghost" data-fl-help="${esc(x.key)}">Нужна помощь</button></div>
+      ${sub ? `<p class="small ${cls}" style="margin:8px 0 0">${esc(sub)}</p>` : ''}
+      <div class="fl-btns">${mainBtn(x)}<button type="button" class="btn btn-ghost" data-fl-help="${esc(x.key)}">Нужна помощь</button></div>
       <button type="button" class="fl-inl" data-fl-card="${esc(x.key)}">Отметить статус и подробнее</button>
     </section>`;
   }
-  function mainBtn(x) {
-    const id = x.c.id, m = META[id];
-    if (m.act === 'tel') return `<a class="btn btn-primary" href="tel:112">Позвонить 112</a><a class="btn btn-ghost" href="tel:103">103</a>`;
-    if (m.url) return `<a class="btn btn-primary" href="${esc(DATA.src[m.url].url)}" target="_blank" rel="noopener" data-fl-go="${esc(x.key)}">${esc(x.c.btn)}</a>`;
-    return `<button class="btn btn-primary" data-fl-go="${esc(x.key)}">${esc(x.c.btn)}</button>`;
-  }
-  const curNote = key => { const t = F().tasks.find(x => x.ref === key && x.open); return t ? `<span class="fl-cur">Куратор: ${esc(t.t)}${t.res ? ' · ' + esc(t.res) : ''}</span>` : ''; };
+  const curNote = key => { const t = F().tasks.find(x => x.ref === key && x.open); return t ? `<span class="fl-cur">Куратор: ${esc(t.t)}</span>` : ''; };
 
   window.renderRoute = renderRoute = function () {
     prefill();
-    const { main, now, wait } = feed(), all = instances(), f = F();
-    const unk = Q().items.some(it => !it.limb) ? 1 : 0;
+    const openDet = new Set($$('#scr-route details[open]').map(d => d.dataset.k));
+    const { main, now, wait } = feed(), shown = instances(), f = F();
+    const unk = !Q().reasonOk || items().some(it => !it.limb) ? 1 : 0;
     const section = k => {
-      const list = all.filter(x => x.c.dir === k), others = instances(true).filter(x => x.c.dir === k && !list.some(y => y.key === x.key) && x.c.id !== 'H01');
-      const uniqOthers = [...new Map(others.map(x => [x.c.id, x])).values()];
+      const list = shown.filter(x => x.c.dir === k);
+      const others = DATA.cards.filter(c => c.dir === k && c.id !== 'H01' && !list.some(y => y.c.id === c.id)).map(c => ({ key: keyOf(c.id, issuedItems()[0] || items()[0]), c, it: M(c.id).item ? (issuedItems()[0] || items()[0]) : null }));
       return `<section class="card fl-dir" style="--c:var(--fl-${k})"><div class="fl-dir-h"><div><b>${DIRS[k]}</b><span class="small muted">${DIR_INFO[k]}</span></div></div>
         ${list.length ? `<div class="fl-list fl-plain">${list.map(x => row(x, { inDir: 1 })).join('')}</div>` : '<p class="small muted" style="margin:8px 0">Сейчас здесь для вас ничего нет.</p>'}
-        ${uniqOthers.length ? `<details class="fl-det"><summary>Другие карточки · ${uniqOthers.length}</summary><div class="fl-list fl-plain">${uniqOthers.map(x => row(Object.assign({}, x, { key: x.c.id, it: null }), { lead: 1, inDir: 1 })).join('')}</div></details>` : ''}</section>`;
+        ${others.length ? `<details class="fl-det" data-k="${k}"${openDet.has(k) ? ' open' : ''}><summary>Другие карточки · ${others.length}</summary><div class="fl-list fl-plain">${others.map(x => row(x, { lead: 1, inDir: 1 })).join('')}</div></details>` : ''}</section>`;
     };
     $('#scr-route').innerHTML = `
-    <a class="fl-sos" href="tel:112" data-fl-sos="1"><b>Угроза жизни?</b> Звоните 112 или 103 — не ждите ответа куратора</a>
+    <div class="fl-sos"><a href="tel:112"><b>Угроза жизни?</b> Звоните 112 или 103 — не ждите ответа куратора</a><button type="button" class="fl-sos-i" data-fl-card="H01" aria-label="Что делать при угрозе жизни">?</button></div>
     <div class="fl-top"><div><div class="eyebrow">${isCarer() ? 'Маршрут близкого' : 'Ваш маршрут'}</div><h2 style="font-size:1.35rem;margin:4px 0 0">Ближайший шаг</h2></div>
-      <button class="btn btn-ghost" data-fl-anketa="1">С чем вы обратились${unk ? ' <span class="fl-badge">!</span>' : ''}</button></div>
-    ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>Если появились вопросы — напишите куратору или позвоните в службу: ${PHONE_T}.</p><div class="fl-btns"><button class="btn btn-primary" data-fl-cur="1">Написать куратору</button><a class="btn btn-ghost" href="tel:${PHONE}">${PHONE_T}</a></div></section>`}
+      <button type="button" class="btn btn-ghost" data-fl-anketa="1">С чем вы обратились${unk ? ' <span class="fl-badge">!</span>' : ''}</button></div>
+    ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились</b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>` : ''}
+    ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>Если появились вопросы — напишите куратору или позвоните в службу: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns"><button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button><a class="btn btn-ghost fl-nw" href="tel:${PHONE}">${PHONE_T}</a></div></section>`}
     ${now.length ? `<div class="fl-h2">Сейчас актуально</div><div class="card fl-list">${now.map(x => row(x, { lead: 1 })).join('')}</div>` : ''}
     ${wait.length ? `<div class="fl-h2">Ждём ответа</div><div class="card fl-list">${wait.map(x => row(x)).join('')}</div>` : ''}
     <div class="fl-h2">Все карточки по направлениям</div>
     ${['h', 'd', 'p', 's'].map(section).join('')}
-    ${S.secondary ? myProsthesisCard() : ''}
     ${f.ev.length ? `<button type="button" class="fl-link" data-fl-history="1">История · ${f.ev.length}</button>` : ''}
     ${documentGlossary()}`;
-    bindProsCard($('#scr-route'));
   };
 
   /* ---------- Карточка ---------- */
+  function findX(key) { const [id, iid] = key.split('@'); const it = iid ? items().find(i => i.id === iid) || items()[0] : null; return C[id] ? { key, c: C[id], it } : null; }
+  function inlineQ(x) {
+    const id = x.c.id, q = Q(), b = (attr, v, t, on) => `<button type="button" class="fl-opt" ${attr}="${esc(v)}" aria-pressed="${!!on}">${t}</button>`;
+    if (id === 'D03') return `<div class="fl-box card"><b class="fl-bt">Нужный протез указан в ИПРА?</b><div class="fl-opts">${b('data-fl-ipra', 'да', 'да, указан', q.ipraMatch === 'да')}${b('data-fl-ipra', 'нет', 'нет или параметры не совпали', q.ipraMatch === 'нет')}${b('data-fl-ipra', 'ошибка', 'в ИПРА ошибка', q.ipraMatch === 'ошибка')}${b('data-fl-ipra', '', 'не знаю', !q.ipraMatch)}</div></div>`;
+    if (id === 'P06') return `<div class="fl-box card"><b class="fl-bt">Что ответил сервис?</b><div class="fl-opts">${b('data-fl-svc', 'ok', 'вопрос решён', q.svc === 'ok')}${b('data-fl-svc', 'no', 'гарантия закончилась или не может решить', has('warranty'))}${b('data-fl-svc', '', 'ещё не обращался', !q.svc && !has('warranty'))}</div></div>`;
+    if (id === 'P03' && x.it) return `<div class="fl-box card"><b class="fl-bt">Изделие соответствует согласованному?</b><div class="fl-opts">${b('data-fl-match', 'yes', 'да', x.it.state === 'issued')}${b('data-fl-match', 'no', 'нет, есть замечание', x.it.state === 'remark')}</div>${x.it.state === 'remark' ? '<p class="small" style="margin:8px 0 0">Скажите об отличии до подписания документов о выдаче. Изделие не считается принятым, пока вы не подтвердите.</p>' : ''}</div>`;
+    return '';
+  }
   function openCard(key) {
-    const x = instances(true).find(y => y.key === key) || instances(true).find(y => y.c.id === key.split('@')[0]); if (!x) return;
-    const g = get(key), c = x.c, m = META[c.id];
+    const x = findX(key); if (!x) return;
+    const g = get(key), c = x.c, m = M(c.id);
     const srcs = String(c.src || '').split(/\s+/).filter(s => DATA.src[s] && DATA.src[s].url && !['SPEC', 'LOCAL'].includes(s));
-    sheet(`${head(DIRS[c.dir] + (x.it && Q().items.length > 1 ? ' · ' + esc(itemName(x.it)) : ''), esc(c.t))}
+    sheet(`${head(DIRS[c.dir] + lbl(x), esc(c.t))}
       <p style="margin:0 0 12px">${esc(c.text)}</p>
       <div class="fl-kv"><span>Куда обратиться</span>${esc(c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(c.prep)}</div>
-      <div class="fl-btns">${mainBtn(x)}<button class="btn btn-ghost" data-fl-help="${esc(key)}">Нужна помощь</button></div>
-      ${m.practice && F().planLevel ? '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-go2="practice">Открыть «Практику» — согласованный план</button>' : ''}
-      ${c.id === 'P01' || c.id === 'P06' ? '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-go2="help">Протезные предприятия рядом</button>' : ''}
-      ${c.id === 'S01' || c.id === 'H01' ? '' : `<div class="fl-box card"><b class="fl-bt">Ваша отметка</b>
+      <div class="fl-btns">${mainBtn(x)}${c.id === 'S01' ? '' : `<button type="button" class="btn btn-ghost" data-fl-help="${esc(key)}">Нужна помощь</button>`}</div>
+      ${m.practice && F().planLevel ? '<button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-fl-goto="practice">Открыть «Практику» — согласованный план</button>' : ''}
+      ${inlineQ(x)}
+      ${['S01', 'H01'].includes(c.id) ? '' : `<div class="fl-box card"><b class="fl-bt">Ваша отметка</b>
         <div class="fl-seg" role="group" aria-label="Статус">${Object.entries(ST).map(([v, t]) => `<button type="button" data-fl-st="${v}" aria-pressed="${g.st === v}">${t}</button>`).join('')}</div>
         ${g.st === 'doing' ? `<label class="small fl-lab">За кем ход <select class="registration-input fl-sel" id="flWho">${Object.entries(WHO).map(([v, t]) => `<option value="${v}" ${(g.who || 'patient') === v ? 'selected' : ''}>${v === 'patient' ? 'за мной' : t}</option>`).join('')}</select></label>
-        <div class="fl-form"><label class="small fl-lab">Дата визита или ответа <input type="date" class="registration-input fl-sel" id="flDate" value="${esc(g.date || '')}"></label><label class="small fl-chk"><input type="checkbox" id="flDateConf" ${g.dateConf ? 'checked' : ''}> дату подтвердили</label></div>` : ''}
+        <div class="fl-form"><label class="small fl-lab">Дата визита или ответа <input type="date" class="registration-input fl-sel" id="flDate" value="${esc(g.date || '')}"></label><label class="small fl-chk"><input type="checkbox" id="flDateConf" ${g.dateConf ? 'checked' : ''}> дату подтвердили</label></div>
+        ${g.date && g.date < today() ? '<p class="small fl-w" style="margin:6px 0 0">Дата прошла — отметьте, состоялся ли визит.</p>' : ''}` : ''}
         <p class="small muted" style="margin:8px 0 0">${g.st === 'todo' ? 'Отметку можно исправить в любой момент.' : (g.conf ? SRC[g.src] : 'Пациент сообщил') + (g.upd ? ' · ' + fd(g.upd) : '') + '. Отметку можно исправить.'}</p></div>`}
       ${srcs.length ? `<details class="fl-det"><summary>Источники</summary>${srcs.map(s => `<a class="small" style="display:block;margin:6px 0" href="${esc(DATA.src[s].url)}" target="_blank" rel="noopener">${esc(DATA.src[s].t)}</a>`).join('')}</details>` : ''}
-      ${window.__flowCuratorView ? `<button class="btn btn-primary btn-block" style="margin-top:10px" data-fl-confirm="1">Подтвердить источником</button>` : ''}`);
-    $('#sheetContent').dataset.flCard = key;
+      ${window.__flowCuratorView ? '<button type="button" class="btn btn-primary btn-block" style="margin-top:10px" data-fl-confirm="1">Подтвердить источником</button>' : ''}`);
+    OWN = { type: 'card', key };
   }
 
-  /* ---------- Анкета: два вопроса + поля уточнения ---------- */
+  /* ---------- Анкета ---------- */
   function openAnketa() {
     const q = Q(), yn = k => [['да', 'да'], ['нет', 'нет'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-done="${k}" data-fl-v="${v}" aria-pressed="${(q.done[k] || '') === v}">${t}</button>`).join('');
+    const snap = OWN && OWN.type === 'anketa' ? OWN.snap : JSON.stringify(q);
     sheet(`${head('Анкета маршрута', 'С чем вы обратились?')}
       <p class="small muted" style="margin:0 0 6px">Выберите один основной повод. Остальное можно добавить позже.</p>
-      <div class="fl-opts">${REASONS.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-reason="${v}" aria-pressed="${q.reason === v}">${t}</button>`).join('')}</div>
+      <div class="fl-opts">${REASONS.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-reason="${v}" aria-pressed="${q.reason === v && q.reasonOk ? 'true' : 'false'}">${t}</button>`).join('')}</div>
       <div class="fl-qg">Что вы уже сделали?</div><p class="small muted" style="margin:0">«Не знаю» не считается «нет».</p>
       ${DONE_Q.map(([k, t]) => `<div class="fl-q"><div class="fl-ql"><b>${t}</b></div><div class="fl-opts">${yn(k)}</div></div>`).join('')}
       ${q.done.ipra === 'да' ? `<div class="fl-q"><div class="fl-ql"><b>Нужный протез указан в ИПРА?</b></div><div class="fl-opts">${[['да', 'да, указан'], ['нет', 'нет или параметры не совпали'], ['ошибка', 'в ИПРА ошибка'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-ipra="${v}" aria-pressed="${(q.ipraMatch || '') === v}">${t}</button>`).join('')}</div></div>` : ''}
-      <div class="fl-qg">Что сейчас беспокоит или нужно</div><p class="small muted" style="margin:0">Можно несколько.</p>
+      <div class="fl-qg">Что сейчас беспокоит или нужно</div><p class="small muted" style="margin:0">Можно несколько. При угрозе жизни сразу звоните 112 или 103.</p>
       <div class="fl-opts" style="margin-top:8px">${NOW_Q.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-now="${v}" aria-pressed="${q.now.includes(v)}">${t}</button>`).join('')}</div>
-      <div class="fl-qg">Конечность и изделие</div><p class="small muted" style="margin:0">Можно несколько. Для каждого изделия — своё состояние.</p>
-      ${q.items.map((it, i) => `<div class="card fl-box"><b class="fl-bt">${esc(itemName(it))}</b>
-        <div class="fl-opts">${[['leg', 'нога'], ['arm', 'рука'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|limb|${v}" aria-pressed="${it.limb === v}">${t}</button>`).join('')}</div>
-        <div class="fl-opts" style="margin-top:6px">${[['R', 'справа'], ['L', 'слева'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|side|${v}" aria-pressed="${it.side === v}">${t}</button>`).join('')}</div>
-        <div class="fl-opts" style="margin-top:6px">${ITEM_ST.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|state|${v}" aria-pressed="${it.state === v}">${t}</button>`).join('')}</div>
-        ${q.items.length > 1 ? `<button type="button" class="fl-inl" data-fl-itdel="${i}">Убрать это изделие</button>` : ''}</div>`).join('')}
+      <div class="fl-qg">Конечность и изделие</div><p class="small muted" style="margin:0">Можно несколько. У каждого изделия — своё состояние.</p>
+      ${items().map((it, i) => `<div class="card fl-box"><b class="fl-bt">${esc(itemName(it))}</b>
+        <div class="fl-sub">Конечность</div><div class="fl-opts">${[['leg', 'нога'], ['arm', 'рука'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|limb|${v}" aria-pressed="${it.limb === v}">${t}</button>`).join('')}</div>
+        <div class="fl-sub">Сторона</div><div class="fl-opts">${[['R', 'справа'], ['L', 'слева'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|side|${v}" aria-pressed="${it.side === v}">${t}</button>`).join('')}</div>
+        <div class="fl-sub">Где вы с этим протезом</div><div class="fl-opts">${ITEM_ST.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|state|${v}" aria-pressed="${it.state === v}">${t}</button>`).join('')}</div>
+        ${['issued', 'remark'].includes(it.state) ? `<div class="fl-sub">Как получен</div><div class="fl-opts">${ITEM_SRC.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-it="${i}|src|${v}" aria-pressed="${(it.src || '') === v}">${t}</button>`).join('')}</div>` : ''}
+        ${items().length > 1 ? `<button type="button" class="fl-inl" data-fl-itdel="${i}">Убрать это изделие</button>` : ''}</div>`).join('')}
       <button type="button" class="btn btn-ghost btn-block" data-fl-itadd="1">Добавить изделие</button>
-      <button class="btn btn-primary btn-block" style="margin-top:14px;position:sticky;bottom:8px" data-fl-save="1">Готово</button>`);
-    $('#sheetContent').dataset.flCard = '';
+      <p class="small muted" style="margin:10px 0 0">Особый случай — ребёнок, производственная травма, ветеранские основания? Порядок может отличаться: уточните у куратора или в СФР.</p>
+      <div class="fl-sticky"><button type="button" class="btn btn-primary btn-block" data-fl-save="1">Готово</button></div>`);
+    OWN = { type: 'anketa', snap };
   }
   function openHistory() {
     sheet(`${head('Маршрут', 'История')}${F().ev.slice().reverse().map(e => `<div class="fl-ev"><b class="num">${fd(e.d)}</b><div>${esc(e.t)}</div></div>`).join('')}`);
@@ -368,65 +442,94 @@
 
   /* ---------- «Нужна помощь»: «отправлено» — только после ответа сервера ---------- */
   async function needHelp(key) {
-    const x = instances(true).find(y => y.key === key) || { c: C[key.split('@')[0]] };
+    const x = findX(key) || { c: C.S01 };
     const API = window.OSNOVA_API;
     if (API && API.on() && API.token) {
       try {
         await API.post('/me/appeals', { channel: 'card', card: key, text: 'Нужна помощь: ' + x.c.t });
-        F().tasks.push({ id: uid('t'), ref: key, t: 'получил ваш запрос «' + x.c.t + '»', open: 1, d: today() });
+        F().tasks.push({ id: uid('t'), ref: key, t: 'получил ваш запрос', open: 1, d: today() });
         log('Запрос куратору: ' + x.c.t); toast('Отправлено куратору'); return refresh();
       } catch (e) { /* ниже — запасной контакт */ }
     }
     sheet(`${head('Нужна помощь', esc(x.c.t))}<p><b>Сообщение не отправлено</b> — сейчас нет связи с сервером службы.</p>
-      <p>Позвоните в службу «Основа»: <a href="tel:${PHONE}"><b>${PHONE_T}</b></a>. Назовите карточку: «${esc(x.c.t)}».</p>
+      <p>Позвоните в службу «Основа»: <a class="fl-nw" href="tel:${PHONE}"><b>${PHONE_T}</b></a>. Назовите карточку: «${esc(x.c.t)}».</p>
       <p class="small muted">При угрозе жизни звоните 112 или 103, не ждите ответа.</p>
-      <a class="btn btn-primary btn-block" href="tel:${PHONE}">Позвонить ${PHONE_T}</a>`);
+      <a class="btn btn-primary btn-block fl-nw" href="tel:${PHONE}">Позвонить ${PHONE_T}</a>`);
   }
 
-  /* ---------- Обработка ---------- */
+  /* ---------- Шторки: свой учёт открытой карточки, закрытие обновляет экран ---------- */
   const log = t => F().ev.push({ d: today(), t });
-  const refresh = () => { if (S.tab === 'route') renderRoute(); renderAside(); const k = $('#sheetContent').dataset.flCard; if (k && !$('#sheet').hidden) { const sc = $('#sheet').scrollTop; openCard(k); $('#sheet').scrollTop = sc; } };
-  const setSt = (key, patch) => { F().st[key] = Object.assign({}, get(key), patch, { upd: today() }); };
-  const keepAnketa = () => { const a = $('#sheet').scrollTop, b = $('#sheetContent').scrollTop; openAnketa(); $('#sheet').scrollTop = a; $('#sheetContent').scrollTop = b; };
+  const _sheet = window.sheet;
+  window.sheet = sheet = function (h) { OWN = null; _sheet(h); };
+  const _closeSheet = window.closeSheet;
+  window.closeSheet = closeSheet = function () {
+    const o = OWN; OWN = null; _closeSheet();
+    if (o && o.type === 'anketa') { Q().reasonOk = Q().reasonOk || !!Q().reasonPicked; if (o.snap !== JSON.stringify(Q())) log('Обновлены ответы анкеты маршрута'); }
+    if (o && S.tab === 'route') renderRoute();
+  };
+  $('#sheetBg') && $('#sheetBg').addEventListener('click', () => { if (OWN) closeSheet(); });
+  const reopen = () => { if (!OWN || $('#sheet').hidden) return; const a = $('#sheet').scrollTop, b = $('#sheetContent').scrollTop; if (OWN.type === 'card') openCard(OWN.key); else openAnketa(); $('#sheet').scrollTop = a; $('#sheetContent').scrollTop = b; };
+  const refresh = () => { if (S.tab === 'route') renderRoute(); renderAside(); reopen(); };
+  const setSt = (key, patch) => { F().st[key] = Object.assign({}, get(key), patch, { upd: today() }); delete F().st[key].auto; };
+  function onDone(key) { // отметка «Сделано» двигает состояние изделия
+    const [id, iid] = key.split('@'), it = iid && items().find(i => i.id === iid); if (!it) return;
+    if (id === 'P01' && ['', 'booked'].includes(it.state)) it.state = 'consult';
+    if (id === 'P03' && it.state === 'ready') it.state = 'issued';
+  }
+
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-sos]');
+    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto]');
     if (!t) return;
-    const d = t.dataset, key = $('#sheetContent').dataset.flCard;
-    if (d.flSos) { e.preventDefault(); return openCard('H01'); }
-    if (d.flCard !== undefined && t.hasAttribute('data-fl-card')) return openCard(d.flCard);
+    const d = t.dataset, key = OWN && OWN.type === 'card' ? OWN.key : null, q = Q();
+    if (t.hasAttribute('data-fl-card')) return openCard(d.flCard);
     if (d.flAnketa) return openAnketa();
     if (d.flHistory) return openHistory();
     if (d.flCur) return openCurator();
     if (d.flHelp) return needHelp(d.flHelp);
-    if (d.flGo) { const k = d.flGo, id = k.split('@')[0], m = META[id];
+    if (d.flGoto) { OWN = null; closeSheet(); return go(d.flGoto); }
+    if (d.flGo) { const k = d.flGo, id = k.split('@')[0], m = M(id);
       if (m.act === 'curator') return openCurator();
-      if (get(k).st === 'todo') { setSt(k, { st: 'doing', who: m.who || 'patient', src: 'patient' }); log('В процессе: ' + C[id].t); }
-      if (!m.url) toast('Отмечено: в процессе. Укажите, за кем ход и дату, если её назначили'); refresh(); if (!m.url) openCard(k); return; }
-    if (d.flSt && key) { const was = get(key).st; setSt(key, { st: d.flSt, src: window.__flowCuratorView ? 'spec' : 'patient', conf: window.__flowCuratorView ? 1 : 0, who: d.flSt === 'doing' ? (get(key).who || 'patient') : get(key).who });
-      if (was !== d.flSt) log(ST[d.flSt] + ': ' + C[key.split('@')[0]].t); return refresh(); }
+      if (get(k).st === 'todo') { setSt(k, { st: 'doing', who: 'patient', src: 'patient' }); log('В процессе: ' + C[id].t); }
+      if (m.act === 'help') { OWN = null; closeSheet(); go('help'); return toast('Выберите протезную организацию и нажмите «Подробнее»'); }
+      renderRoute(); return openCard(k); }
+    if (t.hasAttribute('data-fl-st') && key) { const was = get(key).st; setSt(key, { st: d.flSt, src: window.__flowCuratorView ? 'spec' : 'patient', conf: window.__flowCuratorView ? 1 : 0, who: d.flSt === 'doing' ? (get(key).who || 'patient') : get(key).who });
+      if (d.flSt === 'done') onDone(key); if (was !== d.flSt) log(ST[d.flSt] + ': ' + C[key.split('@')[0]].t); return refresh(); }
     if (d.flConfirm && key) { setSt(key, { conf: 1, src: 'spec' }); if (/^P03/.test(key) && get(key).st === 'done') S.stageDone.add(10); log('Подтверждено специалистом: ' + C[key.split('@')[0]].t); toast('Подтверждено'); return refresh(); }
-    const q = Q();
-    if (d.flReason) { q.reason = d.flReason; return keepAnketa(); }
-    if (d.flDone) { q.done[d.flDone] = d.flV; if (d.flDone === 'ipra' && d.flV !== 'да') q.ipraMatch = ''; return keepAnketa(); }
-    if (d.flIpra !== undefined && t.hasAttribute('data-fl-ipra')) { q.ipraMatch = d.flIpra; return keepAnketa(); }
-    if (d.flNow) { const i = q.now.indexOf(d.flNow); i > -1 ? q.now.splice(i, 1) : q.now.push(d.flNow); return keepAnketa(); }
-    if (d.flIt) { const [i, f, v] = d.flIt.split('|'); q.items[+i][f] = v; return keepAnketa(); }
-    if (d.flItadd) { q.items.push({ id: uid('i'), limb: '', side: '', level: '', state: '' }); return keepAnketa(); }
-    if (d.flItdel) { q.items.splice(+d.flItdel, 1); return keepAnketa(); }
-    if (d.flSave) { log('Обновлена анкета маршрута'); closeSheet(); toast('Маршрут обновлён'); return refresh(); }
+    if (t.hasAttribute('data-fl-ipra')) { q.ipraMatch = d.flIpra; if (d.flIpra === 'да') docItem('ipra-1', true); return refresh(); }
+    if (t.hasAttribute('data-fl-svc')) { q.svc = d.flSvc; const i = q.now.indexOf('warranty'); if (d.flSvc === 'no' && i < 0) q.now.push('warranty'); if (d.flSvc !== 'no' && i > -1) q.now.splice(i, 1); return refresh(); }
+    if (d.flMatch && key) { const it = findX(key).it; if (it) { it.state = d.flMatch === 'yes' ? (get(key).st === 'done' ? 'issued' : 'ready') : 'remark'; } return refresh(); }
+    if (d.flReason) { q.reason = d.flReason; q.reasonPicked = 1; q.reasonOk = 1; delete q.reasonGuess; return reopen(); }
+    if (d.flDone) { q.done[d.flDone] = d.flV; docToApp(d.flDone, d.flV); if (d.flDone === 'ipra' && d.flV !== 'да') q.ipraMatch = ''; return reopen(); }
+    if (d.flNow) { const i = q.now.indexOf(d.flNow); i > -1 ? q.now.splice(i, 1) : q.now.push(d.flNow); return reopen(); }
+    if (d.flIt) { const [i, f, v] = d.flIt.split('|'); items()[+i][f] = v; return reopen(); }
+    if (d.flItadd) { items().push({ id: uid('i'), limb: '', side: '', level: '', state: '', src: '' }); return reopen(); }
+    if (d.flItdel) { const it = items()[+d.flItdel]; Object.keys(F().st).forEach(k => { if (k.endsWith('@' + it.id)) delete F().st[k]; }); items().splice(+d.flItdel, 1); return reopen(); }
+    if (d.flSave) { q.reasonOk = 1; closeSheet(); return toast('Маршрут обновлён'); }
   });
+  function docItem(id, on) { if (S.secondary) return; const all = DOCS.flatMap(g => g.items), it = all.find(i => i.id === id); if (!it || on === S.docsDone.includes(id)) return;
+    const done = toggleDocumentCodes(all.filter(i => S.docsDone.includes(i.id)).map(i => i.code), it.code, on); S.docsDone = all.filter(i => done.includes(i.code)).map(i => i.id); }
   document.addEventListener('change', e => {
-    const t = e.target, key = $('#sheetContent') && $('#sheetContent').dataset.flCard; if (!key) return;
-    if (t.id === 'flWho') { setSt(key, { who: t.value }); refresh(); }
-    if (t.id === 'flDate') { setSt(key, { date: t.value }); refresh(); }
-    if (t.id === 'flDateConf') { setSt(key, { dateConf: t.checked ? 1 : 0 }); refresh(); }
+    const t = e.target, key = OWN && OWN.type === 'card' ? OWN.key : null; if (!key) return;
+    if (t.id === 'flWho') { setSt(key, { who: t.value }); renderRoute(); }
+    if (t.id === 'flDate') { if (/^\d{4}-\d{2}-\d{2}$/.test(t.value) && +t.value.slice(0, 4) >= 2000) { setSt(key, { date: t.value }); renderRoute(); } }
+    if (t.id === 'flDateConf') { setSt(key, { dateConf: t.checked ? 1 : 0 }); renderRoute(); }
   });
 
-  /* ---------- «Практика»: только согласованный план; нагрузку не открывает отметка пациента ---------- */
+  /* ---------- «Практика»: только согласованный план ---------- */
   const _currentStage = window.currentStage;
   window.currentStage = currentStage = function () { return S.secondary ? _currentStage() : Math.min(F().planLevel || 1, STAGES.length); };
-  /* Без баллов и наград */
-  window.checkAchievements = checkAchievements = function () {};
+  window.checkAchievements = checkAchievements = function () {}; // без баллов и наград
+
+  /* ---------- Настройки доступности сохраняются между заходами ---------- */
+  try { const a = JSON.parse(localStorage.getItem('osnova-a11y') || 'null'); if (a) Object.entries(a).forEach(([k, v]) => { document.documentElement.dataset[k] = v; }); } catch (e) { /* нет хранилища */ }
+  new MutationObserver(() => { try { const h = document.documentElement.dataset; localStorage.setItem('osnova-a11y', JSON.stringify({ scale: h.scale, contrast: h.contrast, motion: h.motion, targets: h.targets, hand: h.hand })); } catch (e) { /* нет хранилища */ } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-scale', 'data-contrast', 'data-motion', 'data-targets', 'data-hand'] });
+
+  /* ---------- 112/103 до входа ---------- */
+  const sos = document.createElement('a'); sos.className = 'fl-sos-pre'; sos.href = 'tel:112'; sos.textContent = 'Угроза жизни? 112 или 103';
+  document.body.appendChild(sos);
+  const sosTick = () => { const app = $('#app'); sos.hidden = !!(app && !app.hidden); };
+  setInterval(sosTick, 800); sosTick();
 
   /* ---------- Кабинет службы ---------- */
   const _openPatientCard = window.openPatientCard;
@@ -434,39 +537,46 @@
     _openPatientCard();
     const host = $('#sheetContent'); if (!host || !S.flow) return;
     prefill();
-    const { main, now, wait } = feed(), marked = Object.entries(F().st).filter(([, v]) => v.st !== 'todo');
+    const { main, now, wait } = feed(), marked = Object.entries(F().st).filter(([, v]) => v.st !== 'todo' && !v.auto);
     host.insertAdjacentHTML('beforeend', `<div class="card"><div class="eyebrow">Маршрут — карточки</div>
       <p class="small" style="margin:6px 0"><b>Главное:</b> ${main ? esc(main.c.t) : 'действий нет'}${now.length ? ' · далее: ' + now.map(x => esc(x.c.t)).join(' · ') : ''}</p>
       ${wait.length ? `<p class="small muted" style="margin:0 0 6px">Ждём: ${wait.map(x => esc(x.c.t) + ' — ' + WHO[get(x.key).who]).join(' · ')}</p>` : ''}
-      ${marked.map(([k, v]) => `<div class="fl-cond"><span>${esc(C[k.split('@')[0]].t)} · ${ST[v.st]}${v.conf ? ' · подтверждено' : ' · со слов пациента'}</span>${v.conf ? '' : `<button class="btn btn-ghost" data-fl-cc="${esc(k)}">Подтвердить</button>`}</div>`).join('') || '<p class="small muted">Отметок пока нет.</p>'}
-      <label class="small fl-lab" style="margin-top:10px">Согласованный план «Практики» (уровень нагрузки) <select class="registration-input fl-sel" id="flPlan">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(F().planLevel || 0) === n ? 'selected' : ''}>${n ? 'уровень ' + n + ' — ' + esc(STAGES[n - 1].title) : 'не согласован'}</option>`).join('')}</select></label>
+      ${marked.map(([k, v]) => `<div class="fl-cond"><span>${esc(C[k.split('@')[0]].t)} · ${ST[v.st]}${v.conf ? ' · подтверждено' : ' · со слов пациента'}</span>${v.conf ? '' : `<button type="button" class="btn btn-ghost" data-fl-cc="${esc(k)}">Подтвердить</button>`}</div>`).join('') || '<p class="small muted">Отметок пока нет.</p>'}
+      <label class="small fl-lab" style="margin-top:10px">Согласованный план «Практики» (уровень нагрузки) <select class="registration-input fl-sel" id="flPlan">${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${(F().planLevel || 0) === n ? 'selected' : ''}>${n ? 'уровень ' + n : 'не согласован'}</option>`).join('')}</select></label>
       <p class="small muted" style="margin:4px 0 0">Нагрузку в «Практике» открывает только специалист.</p></div>`);
     $$('[data-fl-cc]', host).forEach(b => b.addEventListener('click', () => { const k = b.dataset.flCc; setSt(k, { conf: 1, src: 'spec' }); if (/^P03/.test(k) && get(k).st === 'done') S.stageDone.add(10);
       const API = window.OSNOVA_API; if (API && API.on() && API.staff && window.__flowPid) API.post(`/curator/patients/${encodeURIComponent(window.__flowPid)}/route`, { card: k, confirmed: true }, true).catch(() => {});
       b.replaceWith(Object.assign(document.createElement('b'), { className: 'small fl-v-yes', textContent: 'подтверждено' })); }));
-    const sel = $('#flPlan'); if (sel) sel.addEventListener('change', () => { F().planLevel = +sel.value || 0; toast('План «Практики» сохранён'); });
+    const sel = $('#flPlan'); if (sel) sel.addEventListener('change', () => { const n = +sel.value || 0; F().planLevel = n; S.rehab = { leg: Math.max(1, n), arm: Math.max(1, n) }; toast('План «Практики» сохранён'); });
   };
 
   /* ---------- Проверки из Excel врача (консоль: osnovaFlowSelfTest()) ---------- */
   window.osnovaFlow = { feed, instances, shows, prefill, openCard, openAnketa, C };
   window.osnovaFlowSelfTest = function () {
     const keep = JSON.stringify(S.flow || {}), res = [];
-    const run = (name, q, check) => { S.flow = { v3: 1, q: Object.assign({ done: {}, now: [], items: [{ id: 'i1', limb: 'leg', side: 'R', state: '' }] }, q), st: {}, ev: [], tasks: [] };
-      const fd_ = feed(), ids = [fd_.main && fd_.main.c.id, ...fd_.now.map(x => x.c.id)].filter(Boolean), all = instances().map(x => x.key); let ok = false; try { ok = check(fd_, ids, all); } catch (e) { ok = false; } res.push([name, ok, ids.join(' ')]); };
+    const run = (name, q, check) => { S.flow = { v4: 1, q: Object.assign({ reasonOk: 1, done: {}, now: [], items: [{ id: 'i1', limb: 'leg', side: 'R', state: '' }] }, q), st: {}, ev: [], tasks: [] };
+      const f = feed(), ids = [f.main && f.main.c.id, ...f.now.map(x => x.c.id)].filter(Boolean), all = instances().map(x => x.key); let ok = false; try { ok = check(f, ids, all); } catch (e) { ok = false; } res.push([name, ok, ids.join(' ')]); };
     try {
-      run('После выписки, ИПРА нет → H02, D01, P01', { reason: 'post_op' }, (f, ids) => ids[0] === 'H02' && ids.includes('D01') && ids.includes('P01'));
+      run('После выписки, ИПРА нет → H02, затем D01 и P01', { reason: 'post_op' }, (f, ids) => ids[0] === 'H02' && ids.includes('D01') && ids.includes('P01'));
       run('Модуль ненадёжный → P06, без МТК/МСЭ/замены', { reason: 'broken', done: { issued: 'да' }, items: [{ id: 'i1', limb: 'leg', state: 'issued' }] }, (f, ids) => ids[0] === 'P06' && !ids.some(i => ['D05', 'D01', 'P08'].includes(i)));
       run('… сервис не решил → P07', { reason: 'broken', now: ['warranty'], done: { issued: 'да' }, items: [{ id: 'i1', limb: 'leg', state: 'issued' }] }, (f, ids) => ids[0] === 'P06' && ids.includes('P07'));
       run('ИПРА есть, изделия нет → D04, без D06', { reason: 'first', done: { ipra: 'да' }, ipraMatch: 'нет' }, (f, ids) => ids[0] === 'D04' && !ids.includes('D06'));
       run('Рана ухудшается, ждёт примерку → H03 выше P02', { reason: 'first', now: ['wound'], items: [{ id: 'i1', limb: 'leg', state: 'fitting' }] }, (f, ids) => ids[0] === 'H03' && ids.includes('P02'));
-      run('Нога — примерка, рука — консультация', { reason: 'first', items: [{ id: 'i1', limb: 'leg', state: 'fitting' }, { id: 'i2', limb: 'arm', state: '' }] }, (f, ids, all) => all.includes('P02@i1') && all.includes('P01@i2') && !all.includes('P01@i1'));
-      run('Заявление подано → D07', { reason: 'docs', done: { ipra: 'да', applied: 'да' }, ipraMatch: 'да' }, (f, ids) => ids.includes('D07') && !ids.includes('D06'));
-      run('Позднее обращение с ИПРА → D03, P01, без послеоперационных', { reason: 'other', done: { ipra: 'да' } }, (f, ids, all) => ids[0] === 'D03' && all.includes('P01') && !all.some(k => /^H0[26]/.test(k)));
-      run('Опечатка в ИПРА → D04', { reason: 'docs', done: { ipra: 'да' }, ipraMatch: 'ошибка' }, (f, ids) => ids.includes('D04'));
+      run('Нога — примерка, рука — консультация', { reason: 'first', items: [{ id: 'i1', limb: 'leg', state: 'fitting' }, { id: 'i2', limb: 'arm', state: '' }] }, (f, ids, all) => all.includes('P02@i1') && all.includes('P01@i2') && !all.includes('P01@i1') && !all.includes('P02@i2'));
+      run('Рука — консультация была, ждём примерку', { reason: 'first', items: [{ id: 'i1', limb: 'leg', state: 'fitting' }, { id: 'i2', limb: 'arm', state: 'consult' }] }, (f, ids, all) => all.includes('P02@i2') && f.wait.some(x => x.key === 'P02@i2'));
+      run('Заявление подано → D07, без «выдано»', { reason: 'docs', done: { ipra: 'да', applied: 'да' }, ipraMatch: 'да' }, (f, ids) => ids.includes('D07') && !ids.includes('D06'));
+      run('Сертификат получен без отметки о заявлении → D07', { reason: 'docs', done: { ipra: 'да', cert: 'да' }, ipraMatch: 'да' }, (f, ids) => ids.includes('D07') && !ids.includes('D06'));
+      run('Позднее обращение с ИПРА → D03 первым, P01 доступна', { reason: 'other', done: { ipra: 'да' } }, (f, ids, all) => ids[0] === 'D03' && all.some(k => k.startsWith('P01')) && !all.some(k => /^H0[26]/.test(k)));
+      run('Первый протез с ИПРА → D03 первым', { reason: 'first', done: { ipra: 'да' } }, (f, ids) => ids[0] === 'D03');
+      run('Опечатка в ИПРА → D04', { reason: 'docs', done: { ipra: 'да' }, ipraMatch: 'ошибка' }, (f, ids) => ids[0] === 'D04');
       run('Срок подходит, протез исправен → P08', { reason: 'replace', done: { issued: 'да' }, items: [{ id: 'i1', limb: 'leg', state: 'issued' }] }, (f, ids) => ids[0] === 'P08');
-      run('Изделие отличается → P03', { reason: 'first', items: [{ id: 'i1', limb: 'leg', state: 'ready' }] }, (f, ids) => ids[0] === 'P03');
-      run('Помощь с визитом → S02', { reason: 'support', now: ['travel'] }, (f, ids) => ids.includes('S02'));
-      run('Нет «Этап N из M»', {}, () => !/Этап \d+ из/.test(document.querySelector('#scr-route').textContent));
+      run('Изделие отличается → P03', { reason: 'first', items: [{ id: 'i1', limb: 'leg', state: 'remark' }] }, (f, ids) => ids[0] === 'P03');
+      run('Помощь с визитом → S02 главной', { reason: 'support', now: ['travel'] }, (f, ids) => ids[0] === 'S02');
+      run('Повод «болит» без уточнений → P05/H04, не пусто', { reason: 'pain', done: { issued: 'да' }, items: [{ id: 'i1', limb: 'leg', state: 'issued' }] }, (f, ids) => ids[0] === 'P05');
+      run('Поломка ноги не показывается для руки без протеза', { reason: 'broken', items: [{ id: 'i1', limb: 'leg', state: 'issued' }, { id: 'i2', limb: 'arm', state: '' }] }, (f, ids, all) => all.includes('P06@i1') && !all.includes('P06@i2'));
+      run('Протез выдан → нет «Начать оформление инвалидности»', { reason: 'first', items: [{ id: 'i1', limb: 'leg', state: 'issued' }] }, (f, ids, all) => !all.includes('D01'));
+      run('Угроза жизни → H01 главной', { reason: 'post_op', now: ['danger', 'wound'] }, (f, ids) => ids[0] === 'H01');
+      run('Нет «Этап N из M» на экранах', {}, () => !/Этап \d+ из \d+|этап \d+ из \d+/i.test(document.body.textContent));
     } finally { S.flow = JSON.parse(keep); }
     console.table(res.map(([t, ok, ids]) => ({ сценарий: t, результат: ok ? 'проходит' : 'НЕ проходит', карточки: ids })));
     return res;
