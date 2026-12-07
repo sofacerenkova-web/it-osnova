@@ -2374,14 +2374,13 @@ const STEPS_ALL = [
   { key: 'done', req: false, render: () => {
     const cs = currentStage(), amp = ampList();
     return `<div class="built">
-      <div style="display:grid;place-items:center;margin:10px 0 18px">${ring(pctDone(), 128, 10, 'пути')}</div>
       <div class="eyebrow">Готово</div>
       <h2 style="font-size:1.7rem;margin:8px 0 10px">Маршрут собран</h2>
-      <p class="muted" style="margin:0 0 20px">${STAGES.length} этапов по трём направлениям — здоровье, документы, протез — идут параллельно, без жёсткой очереди${S.secondary ? '. Маршрут замены и обслуживания протеза' : ''}. Стартовая точка — по вашим ответам.</p>
+      <p class="muted" style="margin:0 0 20px">Здоровье, документы, протез и поддержка — карточки с одним ближайшим шагом: что сделать, куда обратиться, что подготовить. Уточнить повод обращения можно на экране «Маршрут».</p>
     </div>
     <div class="card" style="text-align:left">
       ${[['Маршрут', S.secondary ? 'Замена и обслуживание протеза' : { leg: 'Протезирование ноги', arm: 'Протезирование руки', both: 'Протезирование ноги и руки' }[routeBranch()]],
-         ['Сейчас актуально', (window.osnovaFlow ? osnovaFlow.nowList().slice(0, 3).map(x => x.reason ? x.reason.t : 'этап ' + x.n + ' «' + STAGES[x.n - 1].title + '»').join(' · ') : `Этап ${cs} — ${STAGES[cs - 1].title}`)],
+         ['Ближайший шаг', (window.osnovaFlow ? (osnovaFlow.prefill(), (osnovaFlow.feed().main || { c: { t: 'уточните повод обращения' } }).c.t) : '')],
          ['Ближайшая цель', S.goal || defaultGoal()],
          ['Ваш куратор', 'Игорь Сергеевич, на связи с 9:00 до 18:00']]
         .map(([a, b], i) => `<div style="display:flex;justify-content:space-between;gap:14px;padding:12px 0;${i ? 'border-top:1px solid var(--line)' : ''}">
@@ -3462,7 +3461,7 @@ function renderPractice() {
     <div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <b style="font-size:1.02rem">Готово ${done} из ${EXS.length}</b>
-        <span class="tag">+${done * 15} баллов сегодня</span>
+        
       </div>
       <div class="bar" style="margin-top:14px"><i style="width:${done / EXS.length * 100}%"></i></div>
     </div>
@@ -3729,7 +3728,7 @@ function complete(e) {
   seedDiary(); syncPracticeToDiary();
   checkAchievements();
   closeSheet(); flash();
-  toast(S.practiceDone.length === EXS.length ? 'Плейлист дня завершён · +15' : 'Засчитано · +15 баллов');
+  toast(S.practiceDone.length === EXS.length ? 'Все занятия дня отмечены' : 'Отмечено');
   renderPractice(); renderAside();
 }
 
@@ -4316,11 +4315,7 @@ function openPatientCard() {
 
     <div class="card">
       <div class="eyebrow" style="margin-bottom:8px">Где пациент на маршруте</div>
-      <div style="display:flex;gap:14px;align-items:center">
-        ${ring(pctDone(), 64, 6, 'пути')}
-        <div style="flex:1;min-width:0"><b style="display:block">Этап ${st.n} из ${STAGES.length} · ${esc(st.title)}</b>
-          <span class="small muted">${esc(st.phase)}</span></div>
-      </div>
+      <p class="small" style="margin:0">Ближайший шаг и отметки по карточкам — в блоке «Маршрут — карточки» ниже.</p>
       <div class="pc-grid" style="margin-top:10px">
         ${row('Документы', `${done} из ${total} · далее: ${next?.t || 'всё готово'}`)}
         ${row('Практика', S.streak ? `${S.streak} дн. подряд` : 'ещё не начата', !S.streak)}
@@ -5510,13 +5505,7 @@ function renderMe() {
       <span class="handbook-arrow" aria-hidden="true">→</span>
     </button>
 
-    <div class="card">
-      <div class="eyebrow" style="margin-bottom:6px">Достижения</div>
-      ${achs.map(a => `<div class="ach ${a.on ? '' : 'off'} ${a.g ? 'gold' : ''}">
-        <div class="ach-ic">${svg(a.g ? ic.medal : ic.check)}</div>
-        <div style="flex:1"><b>${a.t}</b><span>${a.d}</span></div></div>`).join('')}
-    </div>
-
+    
     <div class="cabinet-tools">
       <button class="btn btn-ghost" data-guide="1">Навигация по приложению</button>
       <button class="btn btn-ghost" data-a11y="1">Настройки доступности</button>
