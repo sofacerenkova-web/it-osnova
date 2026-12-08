@@ -1487,6 +1487,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 const S = {
   account: { name: '', phone: '', city: '', consent: false, birthDate: null, gender: null },
   role: null,
+  ageGroup: null, // 'child' — до 18 лет, 'adult' — 18–59, 'senior' — 60 и старше
   svo: null, // участник СВО: null — не отвечали, true/false — ответ (хранится в профиле на сервере)
   amp: { 'R-leg': null, 'L-leg': null, 'R-arm': null, 'L-arm': null },
   digits: new Set(),
@@ -2220,6 +2221,12 @@ const useLevels = limb => (isCarer() ? USE_LEVELS_CARER : USE_LEVELS)[limb];
 const PROS_ISSUES = ['Гильза стала свободной', 'Натирает', 'Протез неисправен', 'Срок пользования истёк', 'Хочу более функциональный', 'Другое', 'Всё в порядке'];
 /* Шаги анкеты: when() — условие показа; STEPS — только активные для этого пациента */
 Object.defineProperty(globalThis, 'STEPS', { get: () => STEPS_ALL.filter(st => !st.when || st.when()) });
+const AGE_GROUPS = [
+  ['child', 'Ребёнок — до 18 лет', 'Заявления подаёт родитель или опекун; занятия — вместе со взрослым'],
+  ['adult', 'Взрослый — от 18 до 59 лет', 'Основной маршрут и комплекс упражнений'],
+  ['senior', 'Старший возраст — 60 лет и старше', 'Спокойный темп, упражнения стоя — у опоры, больше внимания безопасности']
+];
+const AGE_T = { child: 'ребёнок', adult: 'взрослый', senior: 'старший возраст' };
 const STEPS_ALL = [
   { key: 'hello', req: false, render: () => `
     <div style="display:flex;align-items:center;gap:13px;margin-bottom:22px">
@@ -2239,6 +2246,14 @@ const STEPS_ALL = [
     <div class="chips" style="flex-direction:column;align-items:stretch">
       ${['Я прохожу восстановление', 'Я близкий человек и помогаю']
         .map(t => `<button class="chip" role="button" aria-pressed="${S.role === t}" data-role="${t}" style="justify-content:flex-start">${t}</button>`).join('')}
+    </div>` },
+
+  { key: 'age', req: true, render: () => `
+    <div class="eyebrow">Шаг 2</div>
+    <h1 class="onb-q">${isCarer() ? 'Сколько лет человеку, которому вы помогаете?' : 'Сколько вам лет?'}</h1>
+    <p class="onb-hint">От возраста зависят документы, подсказки маршрута и то, как подаются упражнения. Нагрузку всё равно определяет специалист.</p>
+    <div class="chips" style="flex-direction:column;align-items:stretch">
+      ${AGE_GROUPS.map(([v, t, d]) => `<button class="chip" aria-pressed="${S.ageGroup === v}" data-age="${v}" style="justify-content:flex-start;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;gap:4px"><b>${t}</b><span class="small muted" style="font-weight:400">${d}</span></button>`).join('')}
     </div>` },
 
   /* Номер в «Шаг N» renderStep проставляет сам по позиции шага — при вставке шагов ничего перенумеровывать не нужно */
@@ -2430,6 +2445,7 @@ function updateNext() {
   const s = STEPS[step]; let ok = true;
   if (s.req) {
     if (s.key === 'role') ok = !!S.role;
+    if (s.key === 'age') ok = !!S.ageGroup;
     if (s.key === 'svo') ok = S.svo !== null;
     if (s.key === 'prosthesis') ok = S.secondary !== null;
     if (s.key === 'pros') ok = S.pros.length > 0 && S.pros.every(pr => !!pr.type);
@@ -2449,6 +2465,7 @@ $('#onbBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
   if (d.role) { S.role = d.role; renderStep(); autoNext(); }
+  if (d.age) { S.ageGroup = d.age; renderStep(); autoNext(); }
   if (d.svo !== undefined) { S.svo = d.svo === '1'; renderStep(); }
   if (d.secondary !== undefined) {
     S.secondary = d.secondary === '1';
@@ -3456,7 +3473,19 @@ function exsFor() {
   const list = leg(); arm().forEach(e => { if (!list.some(x => x.id === e.id)) list.push(e); });
   return list;
 }
-Object.defineProperty(globalThis, 'EXS', { get: exsFor });
+/* Возраст меняет подачу и объём обязательного комплекса дня; конкретную нагрузку всё равно назначает специалист */
+const SENIOR_EXTRA = ['full', 'stairs', 'coord', 'turns', 'nordic']; // в старшем возрасте — не в обязательном комплексе, а по разрешению и со страховкой
+function ageAdjust(list) {
+  const g = S.ageGroup;
+  if (g === 'senior') return list.filter(e => !SENIOR_EXTRA.includes(e.id)).map(e => ({ ...e, d: e.d + ' · в спокойном темпе, с отдыхом между подходами' }));
+  if (g === 'child') return list.map(e => ({ ...e, d: e.d + ' · вместе со взрослым, в игровой форме' }));
+  return list;
+}
+function ageExtras() { // упражнения, вынесенные из комплекса дня для старшего возраста
+  if (S.ageGroup !== 'senior') return [];
+  return exsFor().filter(e => SENIOR_EXTRA.includes(e.id));
+}
+Object.defineProperty(globalThis, 'EXS', { get: () => ageAdjust(exsFor()) });
 function practiceSubtitle() {
   const b = routeBranch(), lvl = ampList()[0]?.toLowerCase();
   if (hasProsthesis()) return 'Упражнения по плану специалиста и ежедневный уход за культёй и гильзой. Уровень нагрузки меняет только специалист.';
@@ -3464,6 +3493,13 @@ function practiceSubtitle() {
   if (b === 'both') return 'Подобран под ампутацию руки и ноги: уход, подвижность суставов и навыки одной рукой.' + note;
   if (b === 'arm') return `Подобран под ${lvl || 'ампутацию руки'}: отёк, компрессия до ближайшего сустава, мышцы для управления протезом и навыки одной рукой.` + note;
   return `Подобран под ${lvl || 'ваш уровень ампутации'}. Нагрузку расширяют по плану специалиста. Короткие занятия каждый день дают больше, чем редкие длинные.` + note;
+}
+function ageModeCard() {
+  const m = {
+    child: ['Занятия для ребёнка', 'Упражнения выполняются вместе со взрослым и в игровой форме: так проще удержать внимание и следить за техникой. Программу и нагрузку подбирает детский специалист по реабилитации. Ребёнок растёт — если протез или бинт стали тесными, натирают или ребёнок начал хромать, покажите его протезисту.'],
+    senior: ['Режим для старшего возраста', 'Занимайтесь в спокойном темпе, отдыхайте между подходами. Упражнения стоя — только у надёжной опоры или со страховкой. Остановитесь и обратитесь к врачу, если появились головокружение, одышка, боль в груди или сильная слабость. Сложные упражнения вынесены в «Дополнительно» — их разрешает специалист.']
+  }[S.ageGroup];
+  return m ? `<div class="card" style="border-left:5px solid ${S.ageGroup === 'senior' ? '#e8a33a' : '#5A6BE0'}"><div class="eyebrow">${AGE_T[S.ageGroup]}</div><b style="display:block;margin:6px 0">${m[0]}</b><p class="small muted" style="margin:0">${m[1]}</p></div>` : '';
 }
 function renderPractice() {
   const done = EXS.filter(e => S.practiceDone.includes(e.id)).length, allDone = EXS.length > 0 && done === EXS.length;
@@ -3481,6 +3517,7 @@ function renderPractice() {
       <h2 style="font-size:1.5rem;margin-top:6px">Комплекс упражнений на день</h2>
       <p class="small muted" style="margin:6px 0 0">${isCarer() ? 'Упражнения выполняет ваш близкий, вы помогаете и страхуете. ' : ''}${practiceSubtitle()} Пропуск не обнуляет прогресс.</p>
     </div>
+    ${ageModeCard()}
     ${hasProsthesis() ? (routeBranch() === 'both' ? phaseCard('leg') + phaseCard('arm') : phaseCard(routeBranch() === 'arm' ? 'arm' : 'leg')) : ''}
     ${surveyNotesCard('С учётом вашей анкеты', 'practice')}
     ${allDone ? `<section class="card day-done" aria-live="polite">
@@ -3503,6 +3540,9 @@ function renderPractice() {
       <div class="bar" style="margin-top:14px"><i style="width:${done / EXS.length * 100}%"></i></div>
     </div>
     <div class="card">${exList()}</div>`}
+    ${ageExtras().length ? `<details class="card day-repeat"><summary><b>Дополнительно — только с разрешения специалиста</b></summary>
+      <p class="small muted" style="margin:0 0 8px">В старшем возрасте эти упражнения не входят в обязательный комплекс дня. Выполняйте их, если специалист разрешил, — со страховкой и у опоры.</p>
+      ${ageExtras().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Открыть: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
     ${complexesCard()}
     ${(() => { seedDiary(); syncPracticeToDiary();
       const marked = Object.entries(diaryDay(todayKey()).sym);
@@ -3683,7 +3723,8 @@ function openPain() {
 
 let timer = null;
 function openEx(id) {
-  const e = EXS.find(x => x.id === id);
+  const e = EXS.find(x => x.id === id) || ageExtras().find(x => x.id === id);
+  if (!e) return;
   let left = e.val, run = false;
   sheet(`
     <div class="sheet-head">

@@ -155,6 +155,9 @@
   /* крупные кнопки: все нажимаемые элементы маршрута не меньше выбранного размера */
   html[data-targets="large"] :is(#scr-route,#sheet,#scr-practice,#scr-docs,#scr-help,#scr-me,#aside) :is(.btn,.fl-opt,.fl-seg button,.fl-li,.fl-inl,.fl-kbn,.fl-link,.fl-art,.chip,.fl-due,.fl-up,.doc){min-height:var(--tap)}
   html[data-targets="large"] .fl-inl,html[data-targets="large"] .fl-kbn{display:inline-flex;align-items:center}
+  .fl-age{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:rgba(90,107,224,.09);font-size:.9rem;line-height:1.4}
+  .fl-age b{display:block;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:var(--fl-d);margin-bottom:2px}
+  html[data-contrast="high"] .fl-age{background:#000;border:1px solid #FFE100}
   .fl-kb{margin-top:14px}.fl-kb-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
   .fl-art{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:8px;margin:0 0 8px;font:inherit;color:inherit;cursor:pointer}
   .fl-art img{width:96px;height:64px;object-fit:cover;border-radius:11px;flex:none;background:#eef0f7}
@@ -165,6 +168,7 @@
   html[data-contrast="high"] .fl-art{background:#000;border-color:#FFE100}
   @media(max-width:360px){.fl-art img{width:72px;height:50px}}
   #curTabbar{grid-template-columns:repeat(6,minmax(0,1fr))!important}#curTabbar .tab span{font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  @media(max-width:899px){.fl-sos-pre{top:auto;bottom:calc(104px + env(safe-area-inset-bottom));left:auto;right:12px;transform:none;font-size:13px;padding:7px 12px}}
   @media(min-width:900px){.fl-sos-pre{top:auto;bottom:16px;left:16px;transform:none}}
   html[data-scale] .community-head-side{flex-wrap:wrap;min-width:0;max-width:100%}html[data-scale] .community-head-side>*{min-width:0;max-width:100%;white-space:normal}
   html[data-scale] #scr-help{overflow-x:clip}
@@ -237,7 +241,7 @@
     syncDocs();
   }
   /* Повторная анкета («Пройти опрос заново») меняет изделия, сторону или поломку — маршрут пересобирается по новым ответам */
-  function surveySig() { return JSON.stringify([!!S.secondary, S.amp, (S.pros || []).map(p => [p.type, p.side, p.issues])]); }
+  function surveySig() { return JSON.stringify([!!S.secondary, S.ageGroup || '', S.amp, (S.pros || []).map(p => [p.type, p.side, p.issues])]); }
   function resyncFromSurvey() {
     const f = F(); if (!f.v4 || f.sig === surveySig()) return;
     Object.keys(f.st).forEach(k => { if (k.includes('@')) delete f.st[k]; }); // отметки по старым изделиям
@@ -300,9 +304,9 @@
       case 'P07': return has('warranty') && own();
       case 'P08': return (r === 'replace' || has('term')) && own();
       case 'S01': return r === 'support' || r === 'other';
-      case 'S02': return has('travel');
+      case 'S02': return has('travel') || S.ageGroup === 'senior'; // старшему возрасту чаще нужна помощь с дорогой
       case 'S03': return has('hard');
-      case 'S04': return has('close') || isCarer();
+      case 'S04': return has('close') || isCarer() || S.ageGroup === 'child'; // у ребёнка всегда участвует взрослый
       case 'S05': return has('goal');
     }
     return false;
@@ -344,6 +348,35 @@
     act.sort((a, b) => rank(a) - rank(b));
     return { main: act[0] || null, now: act.slice(1, 6), wait: list.filter(waiting) };
   }
+  /* ---------- Возраст: что меняется в карточках ---------- */
+  const AGE_NOTE = {
+    child: {
+      _: 'Для ребёнка все обращения и заявления оформляет законный представитель — родитель или опекун.',
+      H02: 'Осмотр после выписки проводит детский хирург или педиатр по месту наблюдения.',
+      H04: 'Ребёнок не всегда может описать боль словами — замечайте, если он бережёт культю, плохо спит или отказывается от протеза.',
+      H05: 'Занятия для ребёнка — в игровой форме и вместе со взрослым. Программу подбирает детский специалист по реабилитации.',
+      H06: 'Осматривайте кожу культи ребёнка ежедневно: сам он может не заметить натёртость.',
+      D01: 'Для ребёнка направление на МСЭ оформляет детская поликлиника; на освидетельствовании присутствует законный представитель.',
+      D02: 'Документы для МСЭ ребёнка собирает и подаёт законный представитель.',
+      D06: 'Заявление на протез подаёт законный представитель от имени ребёнка.',
+      P01: 'На консультацию с ребёнком приходит законный представитель — возьмите документы ребёнка и свой паспорт.',
+      P05: 'Ребёнок растёт: протез, который стал мал или жмёт, нужно показать протезисту, не дожидаясь срока.',
+      P08: 'Ребёнок растёт, поэтому протез может понадобиться раньше срока. Если протез стал мал — обратитесь к протезисту; о досрочной замене решает СФР.',
+      S04: 'Взрослый рядом — часть маршрута ребёнка: он ходит на приёмы, учится помогать с протезом и занятиями.'
+    },
+    senior: {
+      H03: 'В старшем возрасте раны заживают медленнее, особенно при диабете или плохом кровообращении, — сообщайте врачу о любом изменении кожи.',
+      H05: 'Программу подбирают с учётом давления, сердца и равновесия: спокойный темп, отдых между подходами, упражнения стоя — у опоры.',
+      H06: 'Осматривайте кожу культи ежедневно, при плохом зрении — с зеркалом или с помощью близкого.',
+      P01: 'Расскажите протезисту о хронических болезнях, давлении и равновесии — от этого зависит выбор протеза и обучения.',
+      P04: 'Обучение ходьбе — со страховкой. Остановитесь, если появились головокружение, одышка или боль в груди.',
+      S02: 'Если до места приёма трудно добраться самостоятельно, попросите помощи с дорогой заранее.',
+      S04: 'Близкий человек может помочь с поездками, документами и занятиями.'
+    }
+  };
+  const ageNote = id => { const m = AGE_NOTE[S.ageGroup]; return m ? (m[id] || (/^D0[1-8]$/.test(id) ? m._ : '') || '') : ''; };
+  const ageBox = id => { const t = ageNote(id); return t ? `<div class="fl-age"><b>${S.ageGroup === 'child' ? 'Для ребёнка' : 'В старшем возрасте'}</b>${esc(t)}</div>` : ''; };
+
   /* ---------- Дата приёма и напоминание ---------- */
   const REM = [['both', 'за день и в день приёма'], ['day', 'за день'], ['same', 'в день приёма'], ['off', 'не напоминать']];
   const NO_APPT = ['H01', 'S01', 'S03', 'S04', 'S05'];
@@ -510,6 +543,7 @@
       <div class="fl-li-k">Главное сейчас · ${DIRS[k]}${lbl(x)}</div>
       <h2>${esc(x.c.t)}</h2>
       <p>${esc(x.c.text)}</p>
+      ${ageBox(x.c.id)}
       <div class="fl-kv"><span>Куда обратиться</span>${esc(x.c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(x.c.prep)}</div>
       ${sub ? `<p class="small ${cls}" style="margin:8px 0 0">${esc(sub)}</p>` : ''}
@@ -524,7 +558,7 @@
     prefill();
     const openDet = new Set($$('#scr-route details[open]').map(d => d.dataset.k));
     const { main, now, wait } = feed(), shown = instances(), f = F();
-    const unk = !Q().reasonOk || items().some(it => !it.limb) ? 1 : 0;
+    const unk = !Q().reasonOk || !S.ageGroup || items().some(it => !it.limb) ? 1 : 0;
     const section = k => {
       const list = shown.filter(x => x.c.dir === k);
       const others = DATA.cards.filter(c => c.dir === k && c.id !== 'H01' && !list.some(y => y.c.id === c.id)).map(c => ({ key: keyOf(c.id, issuedItems()[0] || items()[0]), c, it: M(c.id).item ? (issuedItems()[0] || items()[0]) : null }));
@@ -565,6 +599,7 @@
     const srcs = String(c.src || '').split(/\s+/).filter(s => DATA.src[s] && DATA.src[s].url && !['SPEC', 'LOCAL'].includes(s));
     sheet(`${head(DIRS[c.dir] + lbl(x), esc(c.t))}
       <p style="margin:0 0 12px">${esc(c.text)}</p>
+      ${ageBox(c.id)}
       <div class="fl-kv"><span>Куда обратиться</span>${esc(c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(c.prep)}</div>
       <div class="fl-btns">${mainBtn(x, 1)}${c.id === 'S01' ? '' : helpBtn(key)}</div>
@@ -586,6 +621,9 @@
     const q = Q(), yn = k => [['да', 'да'], ['нет', 'нет'], ['', 'не знаю']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-done="${k}" data-fl-v="${v}" aria-pressed="${(q.done[k] || '') === v}">${t}</button>`).join('');
     const snap = OWN && OWN.type === 'anketa' ? OWN.snap : JSON.stringify(q);
     sheet(`${head('Анкета маршрута', 'С чем вы обратились?')}
+      <div class="fl-qg" style="margin-top:0">Возраст</div>
+      <div class="fl-opts">${(typeof AGE_GROUPS !== 'undefined' ? AGE_GROUPS : []).map(([v, t]) => `<button type="button" class="fl-opt" data-fl-age="${v}" aria-pressed="${S.ageGroup === v}">${esc(t)}</button>`).join('')}</div>
+      <div class="fl-qg">С чем вы обратились</div>
       <p class="small muted" style="margin:0 0 6px">Выберите один основной повод. Остальное можно добавить позже.</p>
       <div class="fl-opts">${REASONS.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-reason="${v}" aria-pressed="${q.reason === v && q.reasonOk ? 'true' : 'false'}">${t}</button>`).join('')}</div>
       <div class="fl-qg">Что вы уже сделали?</div><p class="small muted" style="margin:0">«Не знаю» не считается «нет».</p>
@@ -654,7 +692,7 @@
     const art = e.target.closest('[data-fl-art]');
     if (art) { const id = art.dataset.flArt, from = art.dataset.flFrom; OWN = null; closeSheet();
       return setTimeout(() => openArticle(id, () => { go('route'); setTimeout(() => openCard(from), 60); }), 320); }
-    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto]');
+    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-age],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto]');
     if (!t) return;
     const d = t.dataset, key = OWN && OWN.type === 'card' ? OWN.key : null, q = Q();
     if (t.hasAttribute('data-fl-card')) return openCard(d.flCard);
@@ -674,6 +712,7 @@
     if (t.hasAttribute('data-fl-ipra')) { q.ipraMatch = d.flIpra; if (d.flIpra === 'да') docItem('ipra-1', true); return refresh(); }
     if (t.hasAttribute('data-fl-svc')) { q.svc = d.flSvc; const i = q.now.indexOf('warranty'); if (d.flSvc === 'no' && i < 0) q.now.push('warranty'); if (d.flSvc !== 'no' && i > -1) q.now.splice(i, 1); return refresh(); }
     if (d.flMatch && key) { const it = findX(key).it; if (it) { it.state = d.flMatch === 'yes' ? (get(key).st === 'done' ? 'issued' : 'ready') : 'remark'; } return refresh(); }
+    if (d.flAge) { S.ageGroup = d.flAge; F().sig = surveySig(); return reopen(); }
     if (d.flReason) { q.reason = d.flReason; q.reasonPicked = 1; q.reasonOk = 1; delete q.reasonGuess; return reopen(); }
     if (d.flDone) { q.done[d.flDone] = d.flV; docToApp(d.flDone, d.flV); if (d.flDone === 'ipra' && d.flV !== 'да') q.ipraMatch = ''; return reopen(); }
     if (d.flNow) { const i = q.now.indexOf(d.flNow); i > -1 ? q.now.splice(i, 1) : q.now.push(d.flNow); return reopen(); }
@@ -732,6 +771,7 @@
     prefill();
     const { main, now, wait } = feed(), marked = Object.entries(F().st).filter(([, v]) => v.st !== 'todo' && !v.auto);
     host.insertAdjacentHTML('beforeend', `<div class="card"><div class="eyebrow">Маршрут — карточки</div>
+      <p class="small" style="margin:6px 0"><b>Возраст:</b> ${S.ageGroup ? AGE_T[S.ageGroup] : 'не указан'}</p>
       <p class="small" style="margin:6px 0"><b>Главное:</b> ${main ? esc(main.c.t) : 'действий нет'}${now.length ? ' · далее: ' + now.map(x => esc(x.c.t)).join(' · ') : ''}</p>
       ${wait.length ? `<p class="small muted" style="margin:0 0 6px">Ждём: ${wait.map(x => esc(x.c.t) + ' — ' + WHO[get(x.key).who]).join(' · ')}</p>` : ''}
       ${marked.map(([k, v]) => `<div class="fl-cond"><span>${esc(C[k.split('@')[0]].t)} · ${ST[v.st]}${v.conf ? ' · подтверждено' : ' · со слов пациента'}</span>${v.conf ? '' : `<button type="button" class="btn btn-ghost" data-fl-cc="${esc(k)}">Подтвердить</button>`}</div>`).join('') || '<p class="small muted">Отметок пока нет.</p>'}
