@@ -1487,7 +1487,8 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;
 const S = {
   account: { name: '', phone: '', city: '', consent: false, birthDate: null, gender: null },
   role: null,
-  ageGroup: null, // 'child' — до 18 лет, 'adult' — 18–59, 'senior' — 60 и старше
+  ageGroup: null,
+  gender: null, // 'm' | 'f' — для персонажа в «Практике» // 'child' — до 18 лет, 'adult' — 18–59, 'senior' — 60 и старше
   svo: null, // участник СВО: null — не отвечали, true/false — ответ (хранится в профиле на сервере)
   amp: { 'R-leg': null, 'L-leg': null, 'R-arm': null, 'L-arm': null },
   digits: new Set(),
@@ -2256,6 +2257,14 @@ const STEPS_ALL = [
       ${AGE_GROUPS.map(([v, t, d]) => `<button class="chip" aria-pressed="${S.ageGroup === v}" data-age="${v}" style="justify-content:flex-start;flex-direction:column;align-items:flex-start;text-align:left;white-space:normal;gap:4px"><b>${t}</b><span class="small muted" style="font-weight:400">${d}</span></button>`).join('')}
     </div>` },
 
+  { key: 'gender', req: true, render: () => `
+    <div class="eyebrow">Шаг 3</div>
+    <h1 class="onb-q">${isCarer() ? 'Пол человека, которому вы помогаете' : 'Ваш пол'}</h1>
+    <p class="onb-hint">В «Практике» есть персонаж, который становится сильнее с каждым выполненным комплексом дня. Ответ нужен, чтобы персонаж был похож на ${isCarer() ? 'вашего близкого' : 'вас'}.</p>
+    <div class="chips" style="flex-direction:column;align-items:stretch">
+      ${[['m', 'Мужской'], ['f', 'Женский']].map(([v, t]) => `<button class="chip" aria-pressed="${S.gender === v}" data-gender="${v}" style="justify-content:flex-start">${t}</button>`).join('')}
+    </div>` },
+
   /* Номер в «Шаг N» renderStep проставляет сам по позиции шага — при вставке шагов ничего перенумеровывать не нужно */
   { key: 'svo', req: true, render: () => {
     const forOther = isCarer();
@@ -2446,6 +2455,7 @@ function updateNext() {
   if (s.req) {
     if (s.key === 'role') ok = !!S.role;
     if (s.key === 'age') ok = !!S.ageGroup;
+    if (s.key === 'gender') ok = !!S.gender;
     if (s.key === 'svo') ok = S.svo !== null;
     if (s.key === 'prosthesis') ok = S.secondary !== null;
     if (s.key === 'pros') ok = S.pros.length > 0 && S.pros.every(pr => !!pr.type);
@@ -2466,6 +2476,7 @@ $('#onbBody').addEventListener('click', e => {
   const d = b.dataset;
   if (d.role) { S.role = d.role; renderStep(); autoNext(); }
   if (d.age) { S.ageGroup = d.age; renderStep(); autoNext(); }
+  if (d.gender) { S.gender = d.gender; renderStep(); autoNext(); }
   if (d.svo !== undefined) { S.svo = d.svo === '1'; renderStep(); }
   if (d.secondary !== undefined) {
     S.secondary = d.secondary === '1';
@@ -6000,6 +6011,9 @@ function designerScreen() {
 
 <script src="config.js"></script>
 <script src="route-flow.js"></script>
+<script src="avatar-m.js"></script>
+<script src="avatar-f.js"></script>
+<script src="game.js"></script>
 <script src="app-live.js"></script>
 </body>
 </html>

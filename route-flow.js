@@ -306,7 +306,7 @@
       case 'S01': return r === 'support' || r === 'other';
       case 'S02': return has('travel') || S.ageGroup === 'senior'; // старшему возрасту чаще нужна помощь с дорогой
       case 'S03': return has('hard');
-      case 'S04': return has('close') || isCarer() || S.ageGroup === 'child'; // у ребёнка всегда участвует взрослый
+      case 'S04': return has('close'); // только если человек сам отметил, что нужно подключить близкого
       case 'S05': return has('goal');
     }
     return false;
@@ -338,6 +338,7 @@
     if (id === 'H01') return -1; if (id === 'H03') return 0; if (id === 'P06') return 1;
     if (futureConf(g)) return 3 + (Date.parse(g.date) - Date.now()) / 864e8;
     if (Object.entries(NOW_CARD).some(([k, c]) => c === id && has(k))) return 8;
+    if (id === 'S02' || id === 'S04') return 95; // поддержка без явного запроса — в конце, не главной
     if (id === 'P03') return 12; if (id === 'P02' && x.it && x.it.state === 'fitting') return 13; if (id === 'D04') return 15;
     if (r.includes(id)) return 20 + r.indexOf(id);
     return 60 + ORDER.indexOf(id);
@@ -346,6 +347,8 @@
     autoStates();
     const list = instances().filter(isOpen), act = list.filter(x => !waiting(x));
     act.sort((a, b) => rank(a) - rank(b));
+    const firstOk = act.findIndex(x => rank(x) < 95); // главной не бывает карточка поддержки, о которой не просили
+    if (firstOk > 0) act.unshift(act.splice(firstOk, 1)[0]);
     return { main: act[0] || null, now: act.slice(1, 6), wait: list.filter(waiting) };
   }
   /* ---------- Возраст: что меняется в карточках ---------- */
@@ -623,6 +626,8 @@
     sheet(`${head('Анкета маршрута', 'С чем вы обратились?')}
       <div class="fl-qg" style="margin-top:0">Возраст</div>
       <div class="fl-opts">${(typeof AGE_GROUPS !== 'undefined' ? AGE_GROUPS : []).map(([v, t]) => `<button type="button" class="fl-opt" data-fl-age="${v}" aria-pressed="${S.ageGroup === v}">${esc(t)}</button>`).join('')}</div>
+      <div class="fl-qg">Пол — для персонажа в «Практике»</div>
+      <div class="fl-opts">${[['m', 'мужской'], ['f', 'женский']].map(([v, t]) => `<button type="button" class="fl-opt" data-fl-gender="${v}" aria-pressed="${S.gender === v}">${t}</button>`).join('')}</div>
       <div class="fl-qg">С чем вы обратились</div>
       <p class="small muted" style="margin:0 0 6px">Выберите один основной повод. Остальное можно добавить позже.</p>
       <div class="fl-opts">${REASONS.map(([v, t]) => `<button type="button" class="fl-opt" data-fl-reason="${v}" aria-pressed="${q.reason === v && q.reasonOk ? 'true' : 'false'}">${t}</button>`).join('')}</div>
@@ -692,7 +697,7 @@
     const art = e.target.closest('[data-fl-art]');
     if (art) { const id = art.dataset.flArt, from = art.dataset.flFrom; OWN = null; closeSheet();
       return setTimeout(() => openArticle(id, () => { go('route'); setTimeout(() => openCard(from), 60); }), 320); }
-    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-age],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto]');
+    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-age],[data-fl-gender],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto]');
     if (!t) return;
     const d = t.dataset, key = OWN && OWN.type === 'card' ? OWN.key : null, q = Q();
     if (t.hasAttribute('data-fl-card')) return openCard(d.flCard);
@@ -712,6 +717,7 @@
     if (t.hasAttribute('data-fl-ipra')) { q.ipraMatch = d.flIpra; if (d.flIpra === 'да') docItem('ipra-1', true); return refresh(); }
     if (t.hasAttribute('data-fl-svc')) { q.svc = d.flSvc; const i = q.now.indexOf('warranty'); if (d.flSvc === 'no' && i < 0) q.now.push('warranty'); if (d.flSvc !== 'no' && i > -1) q.now.splice(i, 1); return refresh(); }
     if (d.flMatch && key) { const it = findX(key).it; if (it) { it.state = d.flMatch === 'yes' ? (get(key).st === 'done' ? 'issued' : 'ready') : 'remark'; } return refresh(); }
+    if (d.flGender) { S.gender = d.flGender; return reopen(); }
     if (d.flAge) { S.ageGroup = d.flAge; F().sig = surveySig(); return reopen(); }
     if (d.flReason) { q.reason = d.flReason; q.reasonPicked = 1; q.reasonOk = 1; delete q.reasonGuess; return reopen(); }
     if (d.flDone) { q.done[d.flDone] = d.flV; docToApp(d.flDone, d.flV); if (d.flDone === 'ipra' && d.flV !== 'да') q.ipraMatch = ''; return reopen(); }
