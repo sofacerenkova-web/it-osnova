@@ -1,7 +1,7 @@
 /* Офлайн-кэш оболочки приложения «Основа». Данные пациента в кэш не попадают.
    Сначала сеть (чтобы обновления приходили сразу), без сети — сохранённая копия. */
-const CACHE = 'osnova-shell-v5';
-const SHELL = ['./', 'index.html', 'route-flow.js', 'avatar-m.js', 'avatar-f.js', 'game.js', 'app-live.js', 'config.js', 'manifest.webmanifest'];
+const CACHE = 'osnova-shell-v6';
+const SHELL = ['./', 'index.html', 'route-flow.js', 'avatar-m.js', 'avatar-f.js', 'game.js', 'ux.js', 'app-live.js', 'config.js', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

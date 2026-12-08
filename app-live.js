@@ -74,7 +74,7 @@
     registrationDone = true;
     try { applyHandFromAmp(); } catch (e) { /* без ампутации руки */ }
     $('#onb').hidden = true; $('#app').hidden = false;
-    achAbsorb(); buildNav(); go(S.tab && S.tab !== 'curator' ? S.tab : 'route');
+    achAbsorb(); buildNav(); go(S.tab && S.tab !== 'curator' ? S.tab : 'today');
   }
   const _finishOnb = window.finishOnb;
   window.finishOnb = function () { S.onbDone = true; _finishOnb(); save(true); };

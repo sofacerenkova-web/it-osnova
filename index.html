@@ -1210,6 +1210,9 @@ html[data-contrast="high"] .day-done{background:#000;border-color:#FFE100}
 .toast .toast-ic{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2fb67c;color:#fff;font-size:1rem;font-weight:800}
 .toast.warn .toast-ic{background:#e8a33a}
 .toast .toast-t{flex:1;min-width:0;text-align:left}
+.toast{flex-wrap:wrap}.toast .toast-acts{flex:1 0 100%;display:flex;gap:8px;padding-left:44px}
+.toast .toast-act{flex:none;border:0;border-radius:99px;background:rgba(255,255,255,.16);color:#fff;font:inherit;font-weight:700;font-size:.84rem;padding:7px 12px;cursor:pointer;white-space:nowrap}
+html[data-contrast="high"] .toast .toast-act{background:#FFE100;color:#000}
 .toast .toast-x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:rgba(255,255,255,.12);color:#fff;font-size:1.1rem;line-height:1;cursor:pointer}
 html[data-contrast="high"] .toast{background:#000;color:#FFE100;border:2px solid #FFE100}
 html[data-contrast="high"] .toast .toast-ic{background:#FFE100;color:#000}
@@ -1667,13 +1670,14 @@ function currentStage() {
 }
 const pctDone = () => Math.round((currentStage() - 1) / STAGES.length * 100);
 
-function toast(t) {
+function toast(t, acts) { // acts — необязательные кнопки: [{ t: 'Отменить', fn }]
   const el = $('#toast'), warn = /не удалось|не отправлен|нет связи|нет мест|мест на эту|ошибк|проверьте|укажите/i.test(t);
   el.className = 'toast' + (warn ? ' warn' : '');
-  el.innerHTML = `<span class="toast-ic" aria-hidden="true">${warn ? '!' : '✓'}</span><span class="toast-t">${esc(t)}</span><button type="button" class="toast-x" aria-label="Скрыть уведомление">×</button>`;
+  el.innerHTML = `<span class="toast-ic" aria-hidden="true">${warn ? '!' : '✓'}</span><span class="toast-t">${esc(t)}</span><button type="button" class="toast-x" aria-label="Скрыть уведомление">×</button>${(acts || []).length ? `<span class="toast-acts">${acts.map((a, i) => `<button type="button" class="toast-act" data-ti="${i}">${esc(a.t)}</button>`).join('')}</span>` : ''}`;
   el.querySelector('.toast-x').onclick = () => el.classList.remove('on');
+  el.querySelectorAll('.toast-act').forEach(b => b.onclick = () => { el.classList.remove('on'); acts[+b.dataset.ti].fn(); });
   requestAnimationFrame(() => el.classList.add('on'));
-  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), Math.min(6000, 2600 + t.length * 30));
+  clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), (acts && acts.length) ? 7000 : Math.min(6000, 2600 + t.length * 30));
 }
 function ring(pct, size = 92, sw = 8, label = 'пути') {
   const r = (size - sw) / 2, c = 2 * Math.PI * r;
@@ -2577,7 +2581,7 @@ function finishOnb() {
   seedCommunityNotifs();
   achAbsorb(); // стартовая база достижений — без попапов при входе
   buildNav(); go('route'); flash();
-  toast('Маршрут готов — начните с карточки «Главное сейчас»');
+  toast('Готово! Начните с главного дела на экране «Сегодня»');
   if (!S.guideSeen) setTimeout(openGuide, 1400);
 }
 
@@ -3922,11 +3926,11 @@ function renderDocs() {
    ПОДСКАЗКИ ПО ИНТЕРФЕЙСУ
    ============================================================ */
 const GUIDE_TABS = [
-  ['help', 'Сообщество', 'Куратор, специалисты, встречи и протезные предприятия. Справочник со статьями — в «Кабинете».'],
-  ['practice', 'Практика', 'Упражнения и уход на день: дыхание, бинтование, профилактика контрактур. Нагрузку согласует специалист.'],
+  ['today', 'Сегодня', 'Главное на сегодня: одно дело из маршрута, комплекс упражнений и ближайший приём. «Сделано» — одним нажатием, отметку можно отменить.'],
   ['route', 'Маршрут', 'Карточки по четырём направлениям: здоровье, документы, протез, поддержка. Без жёсткой очереди — сверху главное сейчас.'],
-  ['docs', 'Мои документы', 'Чек-листы по МСЭ, ИПРА и электронному сертификату. Отметки учитываются в карточках маршрута.'],
-  ['me', 'Кабинет', 'Профиль, ваши изделия, документы и настройки.']
+  ['practice', 'Практика', 'Упражнения и уход на день: дыхание, бинтование, профилактика контрактур. Персонаж становится сильнее с каждым комплексом дня.'],
+  ['me', 'Я', 'Профиль, изделия, мои документы (МСЭ, ИПРА, сертификат), сообщество и настройки.'],
+  ['help', 'Помощь', 'Красная кнопка «Помощь» внизу экрана: 112 и 103, телефон службы, консультант, специалисты.']
 ];
 function guideTabs() {
   const arm = routeBranchSafe() === 'arm';
@@ -3939,9 +3943,9 @@ function guideTabs() {
   });
 }
 const GUIDE_ICONS = [
-  ['spark', 'Консультант', 'Кнопка «Консультант» в нижнем углу экрана. Отвечает про уход, документы и протез круглосуточно, по материалам службы. Это помощник, а не врач: при тревожных симптомах — к куратору.'],
+  ['spark', 'Консультант', 'Внутри красной кнопки «Помощь»: отвечает про уход, документы и протез по материалам службы. Это помощник, а не врач: при тревожных симптомах — к врачу, при угрозе жизни — 112 или 103.'],
   ['a11y', 'Доступность', 'Значок доступности в шапке: размер текста, высокий контраст, крупные кнопки и режим одной руки. Настройки сохраняются.'],
-  ['help', 'Связь с куратором', 'Значок сообщения в шапке: связь с куратором. Пока переписка не подключена — телефон службы 8 800 201-55-04.']
+  ['help', 'Куратор', 'Тоже в «Помощи». Пока переписка не подключена — телефон службы 8 800 201-55-04.']
 ];
 function openGuide() {
   S.guideSeen = true;
@@ -3955,7 +3959,7 @@ function openGuide() {
         <h2 id="sheetTitle" style="margin-top:6px">Что где находится</h2></div>
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
-    <p class="muted small" style="margin:0 0 14px">Пять разделов внизу экрана и несколько кнопок без подписи. Коротко о каждой. Сюда всегда можно вернуться: «Кабинет» → «Навигация по приложению».</p>
+    <p class="muted small" style="margin:0 0 14px">Четыре раздела внизу экрана и красная кнопка «Помощь». Коротко о каждом. Сюда всегда можно вернуться: «Я» → «Навигация по приложению».</p>
     <div class="card video-guide">
       <div class="eyebrow" style="margin-bottom:4px">Видео-гид</div>
       <b style="display:block;font-size:1rem">Короткие ролики о каждом разделе</b>
@@ -6014,6 +6018,7 @@ function designerScreen() {
 <script src="avatar-m.js"></script>
 <script src="avatar-f.js"></script>
 <script src="game.js"></script>
+<script src="ux.js"></script>
 <script src="app-live.js"></script>
 </body>
 </html>

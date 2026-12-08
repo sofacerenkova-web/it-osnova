@@ -550,7 +550,7 @@
       <div class="fl-kv"><span>Куда обратиться</span>${esc(x.c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(x.c.prep)}</div>
       ${sub ? `<p class="small ${cls}" style="margin:8px 0 0">${esc(sub)}</p>` : ''}
-      <div class="fl-btns">${mainBtn(x)}${helpBtn(x.key)}</div>
+      <div class="fl-btns">${mainBtn(x)}<button type="button" class="btn btn-ghost" data-quick-done="${esc(x.key)}">${svg(ic.check, 'ck')} Сделано</button>${helpBtn(x.key)}</div>
       <button type="button" class="fl-inl" data-fl-card="${esc(x.key)}">Отметить статус и подробнее</button>
       ${kbTeaser(x)}
     </section>`;
@@ -566,6 +566,7 @@
       const list = shown.filter(x => x.c.dir === k);
       const others = DATA.cards.filter(c => c.dir === k && c.id !== 'H01' && !list.some(y => y.c.id === c.id)).map(c => ({ key: keyOf(c.id, issuedItems()[0] || items()[0]), c, it: M(c.id).item ? (issuedItems()[0] || items()[0]) : null }));
       return `<section class="card fl-dir" style="--c:var(--fl-${k})"><div class="fl-dir-h"><div><b>${DIRS[k]}</b><span class="small muted">${DIR_INFO[k]}</span></div></div>
+        ${k === 'd' ? '<button type="button" class="fl-inl" data-goto-docs="1">Мои документы — чек-листы МСЭ, ИПРА и сертификата →</button>' : ''}
         ${list.length ? `<div class="fl-list fl-plain">${list.map(x => row(x, { inDir: 1 })).join('')}</div>` : '<p class="small muted" style="margin:8px 0">Сейчас здесь для вас ничего нет.</p>'}
         ${others.length ? `<details class="fl-det" data-k="${k}"${openDet.has(k) ? ' open' : ''}><summary>Другие карточки · ${others.length}</summary><div class="fl-list fl-plain">${others.map(x => row(x, { lead: 1, inDir: 1 })).join('')}</div></details>` : ''}</section>`;
     };
@@ -790,7 +791,13 @@
   };
 
   /* ---------- Проверки из Excel врача (консоль: osnovaFlowSelfTest()) ---------- */
-  window.osnovaFlow = { feed, instances, shows, prefill, openCard, openAnketa, C };
+  /* Отметить «Сделано» одним нажатием; возвращает функцию «Отменить» */
+  function quickDone(key) {
+    const prevSt = F().st[key] ? JSON.parse(JSON.stringify(F().st[key])) : null, prevItems = JSON.stringify(items()), evN = F().ev.length;
+    setSt(key, { st: 'done', src: 'patient', conf: 0 }); onDone(key); log('Сделано: ' + C[key.split('@')[0]].t);
+    return () => { if (prevSt) F().st[key] = prevSt; else delete F().st[key]; Q().items = JSON.parse(prevItems); F().ev.length = evN; };
+  }
+  window.osnovaFlow = { feed, instances, shows, prefill, openCard, openAnketa, C, quickDone, get, apptText, apptT, upcoming, DIRS, findX, subLine };
   window.osnovaFlowSelfTest = function () {
     const keep = JSON.stringify(S.flow || {}), res = [];
     const run = (name, q, check) => { S.flow = { v4: 1, q: Object.assign({ reasonOk: 1, done: {}, now: [], items: [{ id: 'i1', limb: 'leg', side: 'R', state: '' }] }, q), st: {}, ev: [], tasks: [] };
