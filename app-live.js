@@ -39,7 +39,7 @@
   const safe = p => p.catch(e => { console.warn('[Основа API]', e.message); return null; });
 
   /* ---------- Сериализация состояния ---------- */
-  const TRANSIENT = new Set(['_mcalOpen', '_mcalYear', '_prosView', 'stageOpen', '_regPopupShown']);
+  const TRANSIENT = new Set(['_mcalOpen', '_mcalYear', '_prosView', 'stageOpen', '_regPopupShown', '_routeAll']);
   const ser = () => JSON.stringify(S, (k, v) => TRANSIENT.has(k) ? undefined : v instanceof Set ? { __set: [...v] } : v);
   const deser = txt => {
     const o = JSON.parse(txt, (k, v) => v && typeof v === 'object' && Array.isArray(v.__set) ? new Set(v.__set) : v);

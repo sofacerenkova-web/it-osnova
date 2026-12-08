@@ -25,7 +25,7 @@
     S.tab = 'today';
     $$('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-today'));
     $$('[data-go]').forEach(b => b.dataset.go === 'today' ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-    renderToday(); renderAside();
+    window.renderToday(); renderAside();
     $('#dayCounter').textContent = `День ${routeDay()}`;
     window.scrollTo({ top: 0, behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' });
   };
@@ -136,7 +136,7 @@
   const hb = $('#helpBtn'); if (hb) hb.style.display = 'none'; // чат в шапке — внутри «Помощи»
 
   /* ---------- Действия: «Сделано» → «Отменить» / «Что дальше?» ---------- */
-  function refreshAll() { ({ today: renderToday, route: renderRoute, practice: renderPractice }[S.tab] || (() => {}))(); renderAside(); }
+  function refreshAll() { ({ today: () => window.renderToday(), route: renderRoute, practice: renderPractice }[S.tab] || (() => {}))(); renderAside(); }
   document.addEventListener('click', e => {
     const q = e.target.closest('[data-quick-done]');
     if (q) {
@@ -170,5 +170,5 @@
 
   /* после выполнения упражнения с экрана «Сегодня» — вернуть обновлённый экран */
   const _complete = window.complete;
-  window.complete = complete = function () { const r = _complete.apply(this, arguments); if (S.tab === 'today') renderToday(); return r; };
+  window.complete = complete = function () { const r = _complete.apply(this, arguments); if (S.tab === 'today') window.renderToday(); return r; };
 })();

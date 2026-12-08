@@ -761,8 +761,8 @@
 
   /* ---------- Настройки доступности сохраняются между заходами ---------- */
   try { const a = JSON.parse(localStorage.getItem('osnova-a11y') || 'null'); if (a) Object.entries(a).forEach(([k, v]) => { document.documentElement.dataset[k] = v; }); } catch (e) { /* нет хранилища */ }
-  new MutationObserver(() => { try { const h = document.documentElement.dataset; localStorage.setItem('osnova-a11y', JSON.stringify({ scale: h.scale, contrast: h.contrast, motion: h.motion, targets: h.targets, hand: h.hand })); } catch (e) { /* нет хранилища */ } })
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-scale', 'data-contrast', 'data-motion', 'data-targets', 'data-hand'] });
+  new MutationObserver(() => { try { const h = document.documentElement.dataset; localStorage.setItem('osnova-a11y', JSON.stringify({ scale: h.scale, contrast: h.contrast, motion: h.motion, targets: h.targets, hand: h.hand, simple: h.simple })); } catch (e) { /* нет хранилища */ } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-scale', 'data-contrast', 'data-motion', 'data-targets', 'data-hand', 'data-simple'] });
 
   /* ---------- 112/103 до входа ---------- */
   const sos = document.createElement('a'); sos.className = 'fl-sos-pre'; sos.href = 'tel:112'; sos.textContent = 'Угроза жизни? 112 или 103';
@@ -797,7 +797,7 @@
     setSt(key, { st: 'done', src: 'patient', conf: 0 }); onDone(key); log('Сделано: ' + C[key.split('@')[0]].t);
     return () => { if (prevSt) F().st[key] = prevSt; else delete F().st[key]; Q().items = JSON.parse(prevItems); F().ev.length = evN; };
   }
-  window.osnovaFlow = { feed, instances, shows, prefill, openCard, openAnketa, C, quickDone, get, apptText, apptT, upcoming, DIRS, findX, subLine };
+  window.osnovaFlow = { feed, instances, shows, prefill, openCard, openAnketa, C, quickDone, get, apptText, apptT, upcoming, DIRS, findX, subLine, icsFor, F };
   window.osnovaFlowSelfTest = function () {
     const keep = JSON.stringify(S.flow || {}), res = [];
     const run = (name, q, check) => { S.flow = { v4: 1, q: Object.assign({ reasonOk: 1, done: {}, now: [], items: [{ id: 'i1', limb: 'leg', side: 'R', state: '' }] }, q), st: {}, ev: [], tasks: [] };
