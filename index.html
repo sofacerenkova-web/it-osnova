@@ -1522,7 +1522,10 @@ const S = {
 const LEVEL = {
   foot:        { limb: 'leg', name: 'Стопа (по Шопару)',                     short: 'стопы' },
   ankleDis:    { limb: 'leg', name: 'Вычленение стопы в голеностопном суставе', short: 'стопы' },
-  shin:        { limb: 'leg', name: 'Голень (ниже колена)',                  short: 'голени' },
+  shin:        { limb: 'leg', name: 'Голень (ниже колена) — точно не знаю',  short: 'голени' },
+  shinLow:     { limb: 'leg', name: 'Голень — нижняя треть',                 short: 'голени' },
+  shinMid:     { limb: 'leg', name: 'Голень — средняя треть',                short: 'голени' },
+  shinUp:      { limb: 'leg', name: 'Голень — верхняя треть',                short: 'голени' },
   kneeDis:     { limb: 'leg', name: 'Вычленение голени в коленном суставе',  short: 'голени' },
   thigh:       { limb: 'leg', name: 'Бедро (выше колена)',                   short: 'бедра' },
   hipDis:      { limb: 'leg', name: 'Вычленение ноги в тазобедренном суставе', short: 'бедра' },
@@ -1735,7 +1738,8 @@ const TOES = [
 ];
 /* Уровни по конечностям, от кисти/стопы к корпусу */
 const ARM_LEVELS = ['hand', 'wristDis', 'forearm', 'elbowDis', 'shoulder', 'shoulderDis'];
-const LEG_LEVELS = ['foot', 'ankleDis', 'shin', 'kneeDis', 'thigh', 'hipDis'];
+const LEG_LEVELS = ['foot', 'ankleDis', 'shinLow', 'shinMid', 'shinUp', 'shin', 'kneeDis', 'thigh', 'hipDis'];
+const ZONE_LV = lv => /^shin/.test(lv) ? 'shin' : lv; // трети голени подсвечивают общую зону голени
 
 /* Зоны нажатия; кисть и стопа открывают крупный план */
 const ZONES = [
@@ -1812,7 +1816,7 @@ function applyBody(root) {
   $$('.bz', root).forEach(z => z.classList.remove('sel'));
   ['R', 'L'].forEach(side => {
     ['leg', 'arm'].forEach(limb => {
-      const lv = S.amp[`${side}-${limb}`]; if (!lv) return;
+      const lv = ZONE_LV(S.amp[`${side}-${limb}`]); if (!lv) return;
       const el = $(`.h-${side}-${lv}`, root); if (el) el.classList.add('on');
       const z = $(`.bz[data-side="${side}"][data-level="${lv}"]`, root); if (z) z.classList.add('sel');
     });
@@ -1877,6 +1881,7 @@ function openLevelPicker(key, zone) {
     </div>
     <button class="btn btn-primary btn-block" style="margin-top:14px" data-close="1">Готово</button>
     <button class="btn btn-ghost btn-block" style="margin-top:10px" data-drop="1">Убрать отметку</button>`);
+  onSheetClose = () => { applyBody($('#onbBody')); updateNext(); }; // «Готово» и крестик подтверждают отмеченный уровень
   const w = $('#sheet');
   $$('[data-lvl]', w).forEach(b => b.addEventListener('click', () => {
     S.amp[key] = b.dataset.lvl;
@@ -1968,6 +1973,7 @@ function bindBody(root, after) {
         S.amp[key] = d.level;
         (d.limb === 'arm' ? DIGITS : TOES).forEach(x => (d.limb === 'arm' ? S.digits : S.toes).delete(`${d.side}-${x.n}`));
         after ? after() : applyBody(root);
+        updateNext(); // предложенный уровень уже считается выбранным
         // сразу уточняем точный уровень: список открывается при каждом нажатии на зону
         openLevelPicker(key, d.level);
         return;
@@ -2195,6 +2201,8 @@ function monthPicker(pr, pi) {
     </div>
   </div>`;
 }
+const termMonths = pr => pr.termM || (pr.term ? pr.term * 12 : null); // срок пользования в месяцах (раньше — в годах)
+const termLabel = m => m % 12 === 0 ? `${m / 12} ${m / 12 === 1 ? 'год' : m / 12 < 5 ? 'года' : 'лет'}` : `${m} мес.`;
 const prosNew = () => ({ type: null, side: null, issued: null, term: null, source: null, issues: [], other: '' });
 const prosMain = () => S.pros[0] || prosNew(); // первый протез — для подписи по умолчанию
 const prosLabel = pr => `${pr.type || 'Протез'}${pr.side ? ` · ${pr.side === 'R' ? 'справа' : 'слева'}` : ''}`;
@@ -2285,8 +2293,9 @@ const STEPS_ALL = [
           <span>${pr.issued ? prosIssuedLabel(pr) : '<span class="muted">Выберите месяц и год</span>'}</span><span aria-hidden="true" style="color:var(--indigo)">${S._mcalOpen === pi ? '▴' : '▾'}</span></button>
         ${S._mcalOpen === pi ? monthPicker(pr, pi) : ''}
       </div>
-      <label class="registration-field" style="display:block;margin-bottom:12px"><span>Нормативный срок пользования изделием, лет</span>
-        <select class="registration-input" data-pros-term="${pi}"><option value="" ${pr.term ? '' : 'selected'}>не знаю</option>${[1, 2, 3, 4, 5].map(y => `<option ${pr.term === y ? 'selected' : ''} value="${y}">${y}</option>`).join('')}</select></label>
+      <label class="registration-field" style="display:block;margin-bottom:4px"><span>Срок пользования изделием, месяцев</span>
+        <input class="registration-input" type="number" inputmode="numeric" min="1" max="120" step="1" data-pros-term="${pi}" placeholder="как в документе, например 24" value="${termMonths(pr) || ''}"></label>
+      <p class="small muted" style="margin:0 0 12px">Перенесите из акта или ИПРА. 1 год = 12 мес., 2 года = 24 мес. Не знаете — оставьте пустым.</p>
       <p class="small muted" style="margin:0 0 6px">Как получили</p>
       <div class="chips" role="radiogroup" aria-label="Как получили протез" style="margin-bottom:12px">
         ${['По контракту СФР', 'Электронный сертификат', 'Купил сам', 'Не помню'].map(t => `<button type="button" class="chip small" role="radio" aria-checked="${pr.source === t}" data-pros-source="${t}" data-pi="${pi}">${t}</button>`).join('')}
@@ -2313,7 +2322,7 @@ const STEPS_ALL = [
     return `
     <div class="eyebrow">Шаг 5</div>
     <h1 class="onb-q">${isCarer() ? 'Как ваш близкий сейчас пользуется протезом?' : 'Как вы сейчас пользуетесь протезом?'}</h1>
-    <p class="onb-hint">Ответ увидит куратор: уровень нагрузки в «Практике» согласует специалист. Это же пригодится при подготовке к замене протеза.</p>
+    <p class="onb-hint">Ответ сохраняется в приложении. Уровень нагрузки в «Практике» согласует специалист. Это же пригодится при подготовке к замене протеза.</p>
     ${[...limbs].map(block).join('')}`; } },
 
   { key: 'date', req: true, when: () => S.secondary !== true, render: () => `
@@ -2433,7 +2442,7 @@ function updateNext() {
 }
 const autoNext = () => {}; // автопереход отключён: выбор подсвечивается, дальше — по кнопке «Далее»
 $('#onbBody').addEventListener('change', e => {
-  if (e.target.dataset.prosTerm !== undefined) S.pros[+e.target.dataset.prosTerm].term = +e.target.value || null;
+  if (e.target.dataset.prosTerm !== undefined) { const v = Math.round(+e.target.value); const pr = S.pros[+e.target.dataset.prosTerm]; pr.termM = v >= 1 && v <= 120 ? v : null; pr.term = null; }
 });
 $('#onbBody').addEventListener('input', e => { if (e.target.dataset.prosOther !== undefined) S.pros[+e.target.dataset.prosOther].other = e.target.value.trim(); });
 $('#onbBody').addEventListener('click', e => {
@@ -3400,7 +3409,7 @@ function openComplex(id) {
    Вычленения в суставе — отдельные группы: упражнения подбираются по фактически сохранённым суставам (правка врача, 11.2026).
    Нога: foot (стопа) · ankle (вычленение в голеностопе) · shin (голень) · knee (вычленение в колене) · thigh (бедро) · hip (вычленение в тазобедренном).
    Рука: hand (кисть) · wrist (вычленение в запястье) · forearm (предплечье) · elbow (вычленение в локте) · upper (плечо) · shoulderDis (вычленение в плечевом). */
-const LEVEL_GROUP = { foot: 'foot', ankleDis: 'ankle', shin: 'shin', kneeDis: 'knee', thigh: 'thigh', hipDis: 'hip',
+const LEVEL_GROUP = { foot: 'foot', ankleDis: 'ankle', shin: 'shin', shinLow: 'shin', shinMid: 'shin', shinUp: 'shin', kneeDis: 'knee', thigh: 'thigh', hipDis: 'hip',
   hand: 'hand', wristDis: 'wrist', forearm: 'forearm', elbowDis: 'elbow', shoulder: 'upper', shoulderDis: 'shoulderDis' };
 const GROUP_RANK = { foot: 1, ankle: 1.5, shin: 2, knee: 2.5, thigh: 3, hip: 4, hand: 1, wrist: 1.5, forearm: 2, elbow: 2.5, upper: 3, shoulderDis: 4 };
 function levelGroup(limb) {
@@ -3514,7 +3523,7 @@ function renderPractice() {
     <div class="card">
       <div class="eyebrow">Важно</div>
       <h3 style="margin:8px 0 6px;font-size:1.05rem">Фантомные боли</h3>
-      <p class="small muted" style="margin:0 0 12px">Если появились приступы — отметьте это, куратор предложит физиотерапию и скорректирует план.</p>
+      <p class="small muted" style="margin:0 0 12px">Если появились приступы — отметьте их в дневнике и расскажите врачу: физиотерапию и план меняет специалист.</p>
       <button class="btn btn-ghost btn-block" data-report="1">Отметить фантомную боль</button>
     </div>`;
   $$('[data-ex]').forEach(b => b.addEventListener('click', () => openEx(b.dataset.ex)));
@@ -3567,7 +3576,7 @@ function surveyNotes(ctx) {
     const sym = S.symptoms || [];
     if (S.pain != null && S.pain >= 7) out.push({ t: `Боль ${S.pain}/10`, d: 'Сильную боль не терпите: обезболивание — по назначению врача, и сообщите куратору. Упражнения — только без боли.', urgent: 1 });
     if (sym.includes('Отёк культи')) out.push({ t: 'Отёк культи', d: 'Приподнятое положение культи и компрессия по назначению; на ночь бинт снимайте. Культя резко отекла, посинела или побелела — срочно к врачу.', ex: exIn(arm ? 'arm-position' : 'position') || exIn(arm ? 'bandage' : 'comp'), art: arm ? 'arm-03' : 'pros-02' });
-    if (sym.includes('Фантомные боли')) out.push({ t: 'Фантомные боли', d: 'Отмечайте приступы в дневнике — куратор увидит их и подскажет, что поможет.', art: arm ? 'arm-06' : 'post-05', art2: br === 'both' ? 'arm-06' : null, pain: 1 });
+    if (sym.includes('Фантомные боли')) out.push({ t: 'Фантомные боли', d: 'Отмечайте приступы в дневнике и покажите записи врачу — он подскажет, что поможет.', art: arm ? 'arm-06' : 'post-05', art2: br === 'both' ? 'arm-06' : null, pain: 1 });
     if (sym.includes('Ограничение в суставе')) out.push({ t: 'Ограничение в суставе', d: 'Не пропускайте упражнения на подвижность суставов и покажите ограничение врачу ЛФК: контрактуру легче предупредить, чем исправить.', art: arm ? 'arm-05' : 'move-03', art2: br === 'both' ? 'arm-05' : null });
     if (sym.includes('Проблемы с рубцом')) out.push({ t: 'Рубец', d: 'Массаж рубца — только когда врач разрешит. Покраснение, выделения, расхождение шва — к врачу.', art: arm ? 'arm-04' : 'post-03', art2: br === 'both' ? 'arm-04' : null });
   } else {
@@ -3697,10 +3706,9 @@ function openEx(id) {
         <button class="btn btn-primary" style="flex:1" id="exPlay">${svg(ic.play, 'ck')} ${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}</button>
         <button class="btn btn-ghost" id="exDone">Готово</button>
       </div>
-      <button class="btn btn-ghost btn-block" style="margin-top:10px" id="exVideo"
-        aria-expanded="false">${svg(ic.play, 'ck')} Смотреть видео</button>
+      ${e.videoUrl ? `<a class="btn btn-ghost btn-block" style="margin-top:10px" href="${esc(e.videoUrl)}" target="_blank" rel="noopener">${svg(ic.play, 'ck')} Смотреть видео</a>` : ''}
     </div>
-    <p id="exVidCap" hidden class="small muted" style="margin:10px 0 0">Ролик «${e.video}» из книги «Основа» — тот же, что открывается по QR-коду на странице раздела.</p>
+    
     <div class="card" style="margin-top:18px;text-align:left">
       <b style="font-size:.95rem">Для чего это нужно</b>
       <p class="small muted" style="margin:6px 0 14px">${e.why}</p>
@@ -3712,7 +3720,7 @@ function openEx(id) {
         </button>
       </div>
     </div>`);
-  $('#exVideo').addEventListener('click', function () {
+  if ($('#exVideo')) $('#exVideo').addEventListener('click', function () {
     const stage = $('#exStage');
     const open = !stage.classList.contains('video-on');
     stage.classList.toggle('video-on', open);
@@ -3938,7 +3946,7 @@ function prosIssuesText(pr) {
 function prosDates(pr) {
   if (!pr || !pr.issued) return null;
   const [y, m] = pr.issued.split('-').map(Number);
-  const issued = new Date(y, m - 1, 1), due = pr.term ? new Date(y + pr.term, m - 1, 1) : null;
+  const tm = termMonths(pr), issued = new Date(y, m - 1, 1), due = tm ? new Date(y, m - 1 + tm, 1) : null;
   const monthsLeft = due ? Math.ceil((due - Date.now()) / (30.44 * 864e5)) : null;
   return { issued, due, monthsLeft };
 }
@@ -3965,7 +3973,7 @@ function myProsthesisCard() {
     </div>
     <div class="pc-grid">
       <div class="pc-row"><span class="small muted">Получен</span><b class="small">${d ? fmtMonth(d.issued) : '—'}${pr.source ? ` · ${esc(pr.source)}` : ''}</b></div>
-      <div class="pc-row"><span class="small muted">Срок пользования (с даты получения)</span><b class="small">${pr.term && d && d.due ? `${pr.term} г. → ${fmtMonth(d.due)}` : 'не указан — смотрите документы о выдаче'}</b></div>
+      <div class="pc-row"><span class="small muted">Срок пользования (с даты получения)</span><b class="small">${termMonths(pr) && d && d.due ? `${termLabel(termMonths(pr))} → ${fmtMonth(d.due)}` : 'не указан — смотрите документы о выдаче'}</b></div>
       <div class="pc-row"><span class="small muted">Гарантия</span><b class="small">срок указан в акте приёма-передачи</b></div>
       <div class="pc-row${bad ? ' warn' : ''}"><span class="small muted">Что беспокоит</span><b class="small">${pr.issues.length ? esc(prosIssuesText(pr)) : 'не указано'}</b></div>
     </div>
@@ -4682,7 +4690,7 @@ function renderHelp() {
     </section>
     <section class="community-section" aria-labelledby="clinicsTitle">
       <div class="community-head">
-        <div><div class="eyebrow">Партнёры</div><h2 id="clinicsTitle">Протезные предприятия рядом</h2>${geoNote}</div>
+        <div><div class="eyebrow">Партнёры</div><h2 id="clinicsTitle">Протезные предприятия рядом</h2>${geoNote}${clinics.some(isDemoClinic) ? '<p class="small muted" style="margin:4px 0 0">Демоверсия: в списке примеры, а не реальные организации.</p>' : ''}</div>
         <div class="community-head-side">${arrows('clinicsRow')}<button class="community-link" data-open-clinics="1">Выбрать предприятие →</button></div>
       </div>
       ${clinics.length ? `<div class="hscroll" id="clinicsRow" role="list" aria-label="Протезные предприятия рядом">${clinics.map(clinicCardHtml).join('')}</div>`
@@ -4838,8 +4846,9 @@ function openClinicSheet(slug, onAddress) {
         <button type="button" data-photo-dir="1" aria-label="Следующее фото">›</button>
       </div>` : ''}` : ''}
 
-    <button class="clinic-address lg" type="button" data-sheet-addr="1">${PIN_SVG}<span>${esc(c.city)} · ${esc(c.address)}</span></button>
-    ${hasPoint ? `<div class="clinic-page-map" id="clinicSheetMap" aria-label="Предприятие на карте"></div>
+    ${isDemoClinic(c) ? `<p class="small" style="margin:10px 0;padding:10px 12px;border-radius:12px;background:rgba(232,163,58,.14)"><b>Демо-пример.</b> Это не реальная организация: адрес и карта появятся после подключения партнёров. Записаться — через службу «Основа»: <a href="tel:88002015504" style="white-space:nowrap">8 800 201-55-04</a>.</p>`
+      : `<button class="clinic-address lg" type="button" data-sheet-addr="1">${PIN_SVG}<span>${esc(c.city)} · ${esc(c.address)}</span></button>`}
+    ${hasPoint && !isDemoClinic(c) ? `<div class="clinic-page-map" id="clinicSheetMap" aria-label="Предприятие на карте"></div>
       <a class="btn btn-ghost btn-block" style="margin-top:10px" target="_blank" rel="noopener noreferrer"
          href="https://yandex.ru/maps/?rtext=~${c.lat}%2C${c.lng}&rtt=auto">Построить маршрут в Яндекс Картах</a>` : ''}
     ${c.tags.length ? `<div class="clinic-tags" style="margin:14px 0 0">${c.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>` : ''}
@@ -4958,14 +4967,16 @@ const clinicMark = (c, cls = '') => c.logo
   : `<div class="clinic-monogram ${cls}" style="background:${c.color}">${esc(c.abbr)}</div>`;
 
 /* Компактная карточка клиники — одна и та же в карусели «Сообщества» и на странице «Все клиники» */
+const isDemoClinic = c => /^demo-/.test(c.slug || ''); // тестовые записи: без адреса и перехода на карту
 function clinicCardHtml(c) {
   return `<article class="card clinic-card" data-clinic-card="${esc(c.slug)}">
     ${clinicMark(c)}
     ${c.km != null ? `<span class="clinic-dist" aria-label="Расстояние от вас: ${kmLabel(c.km)}">≈ ${kmLabel(c.km)}</span>` : ''}
-    <div class="clinic-verified">${c.choice ? '⭐ Выбор платформы' : 'Партнёр'} · ${esc(c.type)}</div>
+    <div class="clinic-verified">${isDemoClinic(c) ? 'Демо-пример' : (c.choice ? '⭐ Выбор платформы' : 'Партнёр')} · ${esc(c.type)}</div>
     <h3>${esc(c.title)}</h3>
-    <button class="clinic-address" type="button" data-clinic-addr="${esc(c.slug)}"
-      aria-label="Показать на карте: ${esc(c.title)}, ${esc(c.city)}, ${esc(c.address)}">${PIN_SVG}<span>${esc(c.city)} · ${esc(c.address)}</span></button>
+    ${isDemoClinic(c) ? `<p class="clinic-address" style="cursor:default">${PIN_SVG}<span>${esc(c.city)} · адрес появится после подключения партнёров</span></p>`
+      : `<button class="clinic-address" type="button" data-clinic-addr="${esc(c.slug)}"
+      aria-label="Показать на карте: ${esc(c.title)}, ${esc(c.city)}, ${esc(c.address)}">${PIN_SVG}<span>${esc(c.city)} · ${esc(c.address)}</span></button>`}
     <div class="clinic-tags">${c.tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
     <button class="clinic-more" type="button" data-clinic-more="${esc(c.slug)}">Подробнее о предприятии →</button>
   </article>`;

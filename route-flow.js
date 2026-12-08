@@ -148,6 +148,13 @@
   .fl-due b{color:var(--fl-ok);font-size:1rem}.fl-up{flex-direction:row;gap:10px;border-top:1px solid var(--line)}.fl-up b{flex:none;min-width:92px}
   #flAppt .fl-form{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:360px){#flAppt .fl-form{grid-template-columns:1fr}}
   html[data-scale="1.5"] #flAppt .fl-form,html[data-scale="1.75"] #flAppt .fl-form{grid-template-columns:1fr}
+  /* крупный шрифт: пункты бокового меню и подпись логотипа переносятся, а не обрезаются */
+  html[data-scale] .snav span{white-space:normal;overflow-wrap:normal;hyphens:none;line-height:1.15;text-align:left}
+  html[data-scale="1.5"] .snav span,html[data-scale="1.75"] .snav span{font-size:.86em}
+  html[data-scale] .brand,html[data-scale] .brand-sub{overflow:visible;white-space:normal}
+  /* крупные кнопки: все нажимаемые элементы маршрута не меньше выбранного размера */
+  html[data-targets="large"] :is(#scr-route,#sheet,#scr-practice,#scr-docs,#scr-help,#scr-me,#aside) :is(.btn,.fl-opt,.fl-seg button,.fl-li,.fl-inl,.fl-kbn,.fl-link,.fl-art,.chip,.fl-due,.fl-up,.doc){min-height:var(--tap)}
+  html[data-targets="large"] .fl-inl,html[data-targets="large"] .fl-kbn{display:inline-flex;align-items:center}
   .fl-kb{margin-top:14px}.fl-kb-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px}
   .fl-art{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface,#fff);border:1px solid var(--line);border-radius:16px;padding:8px;margin:0 0 8px;font:inherit;color:inherit;cursor:pointer}
   .fl-art img{width:96px;height:64px;object-fit:cover;border-radius:11px;flex:none;background:#eef0f7}
@@ -208,7 +215,7 @@
   function prefill() {
     const f = F(), q = f.q;
     if (!f.v4) {
-      f.v4 = 1;
+      f.v4 = 1; f.sig = surveySig();
       if (!q.items.length) {
         const add = o => q.items.push(Object.assign({ id: 'i' + (q.items.length + 1), limb: '', side: '', level: '', state: '', src: '' }, o));
         if (S.secondary && (S.pros || []).length) S.pros.forEach(pr => add({ limb: prosLimb(pr) === 'arm' ? 'arm' : 'leg', side: pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '', level: pr.type || '', state: 'issued', src: srcOf(pr) }));
@@ -228,6 +235,17 @@
       Object.keys(f.st).forEach(k => { if (/^P0\d$/.test(k) && q.items[0]) { f.st[k + '@' + q.items[0].id] = f.st[k]; delete f.st[k]; } });
     }
     syncDocs();
+  }
+  /* Повторная анкета («Пройти опрос заново») меняет изделия, сторону или поломку — маршрут пересобирается по новым ответам */
+  function surveySig() { return JSON.stringify([!!S.secondary, S.amp, (S.pros || []).map(p => [p.type, p.side, p.issues])]); }
+  function resyncFromSurvey() {
+    const f = F(); if (!f.v4 || f.sig === surveySig()) return;
+    Object.keys(f.st).forEach(k => { if (k.includes('@')) delete f.st[k]; }); // отметки по старым изделиям
+    Object.assign(f.q, { items: [], reason: '', reasonOk: 0 }); delete f.q.reasonGuess;
+    f.q.now = f.q.now.filter(x => x !== 'broken'); f.v4 = 0;
+    prefill();
+    if (['broken', 'pain', 'replace'].includes(f.q.reason)) { f.q.reasonOk = 1; delete f.q.reasonGuess; } // повод прямо назван в анкете
+    f.ev.push({ d: today(), t: 'Маршрут пересобран по новой анкете' });
   }
   /* Отметки раздела «Документы» и анкета маршрута — один источник */
   function syncDocs() {
@@ -472,8 +490,16 @@
       <span class="fl-li-b">${label}<b>${esc(x.c.t)}</b>${sub ? `<span class="fl-li-s ${cls}">${esc(sub)}</span>` : opt && opt.lead ? `<span class="fl-li-s">${esc(x.c.text.split('. ')[0])}.</span>` : ''}${curNote(x.key)}</span>
       <span class="fl-chev" aria-hidden="true">›</span></button>`;
   }
-  function mainBtn(x) {
+  const live = () => { const A = window.OSNOVA_API; return !!(A && A.on() && A.token); }; // есть ли связь с сервером службы
+  const helpBtn = key => live() ? `<button type="button" class="btn btn-ghost" data-fl-help="${esc(key)}">Нужна помощь</button>`
+    : `<a class="btn btn-ghost fl-nw" href="tel:${PHONE}">Позвонить в службу</a>`; // переписка не подключена — сразу звонок
+  function mainBtn(x, inCard) {
     const id = x.c.id, m = M(id);
+    if (inCard && !['tel', 'url', 'help', 'curator'].includes(m.act)) { // внутри карточки — конкретное действие, а не повторное открытие
+      if (!NO_APPT.includes(id)) return `<button type="button" class="btn btn-primary" data-fl-appt="1">Указать дату приёма</button>`;
+      if (get(x.key).st === 'todo') return `<button type="button" class="btn btn-primary" data-fl-st="doing">Отметить: начато</button>`;
+      return '';
+    }
     if (m.act === 'tel') return `<a class="btn btn-primary" href="tel:112">Позвонить 112</a><a class="btn btn-ghost" href="tel:103">Позвонить 103</a>`;
     if (m.act === 'url') return `<a class="btn btn-primary" href="${esc(DATA.src[m.url].url)}" target="_blank" rel="noopener">${esc(x.c.btn)}</a>`;
     return `<button type="button" class="btn btn-primary" data-fl-go="${esc(x.key)}">${esc(x.c.btn)}</button>`;
@@ -487,7 +513,7 @@
       <div class="fl-kv"><span>Куда обратиться</span>${esc(x.c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(x.c.prep)}</div>
       ${sub ? `<p class="small ${cls}" style="margin:8px 0 0">${esc(sub)}</p>` : ''}
-      <div class="fl-btns">${mainBtn(x)}<button type="button" class="btn btn-ghost" data-fl-help="${esc(x.key)}">Нужна помощь</button></div>
+      <div class="fl-btns">${mainBtn(x)}${helpBtn(x.key)}</div>
       <button type="button" class="fl-inl" data-fl-card="${esc(x.key)}">Отметить статус и подробнее</button>
       ${kbTeaser(x)}
     </section>`;
@@ -515,7 +541,7 @@
         ${up.filter(([k]) => !due.some(d => d.k === k)).length ? `<div class="eyebrow" style="margin:${due.length ? '10px' : '0'} 0 4px">Ближайшие приёмы</div>${up.filter(([k]) => !due.some(d => d.k === k)).map(([k, g]) => `<button type="button" class="fl-up" data-fl-card="${esc(k)}"><b class="num">${esc(fd(g.date))}${g.time ? ' · ' + esc(g.time) : ''}</b><span>${esc(apptT(k))}</span></button>`).join('')}` : ''}</section>`; })()}
     ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
     ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились</b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>` : ''}
-    ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>Если появились вопросы — напишите куратору или позвоните в службу: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns"><button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button><a class="btn btn-ghost fl-nw" href="tel:${PHONE}">${PHONE_T}</a></div></section>`}
+    ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>${live() ? "Если появились вопросы — напишите куратору или позвоните в службу" : "Если появились вопросы — позвоните в службу"}: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns">${live() ? '<button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button>' : ''}<a class="btn ${live() ? 'btn-ghost' : 'btn-primary'} fl-nw" href="tel:${PHONE}">Позвонить ${PHONE_T}</a></div></section>`}
     ${now.length ? `<div class="fl-h2">Сейчас актуально</div><div class="card fl-list">${now.map(x => row(x, { lead: 1 })).join('')}</div>` : ''}
     ${wait.length ? `<div class="fl-h2">Ждём ответа</div><div class="card fl-list">${wait.map(x => row(x)).join('')}</div>` : ''}
     <div class="fl-h2">Все карточки по направлениям</div>
@@ -541,7 +567,8 @@
       <p style="margin:0 0 12px">${esc(c.text)}</p>
       <div class="fl-kv"><span>Куда обратиться</span>${esc(c.where)}</div>
       <div class="fl-kv"><span>Что подготовить</span>${esc(c.prep)}</div>
-      <div class="fl-btns">${mainBtn(x)}${c.id === 'S01' ? '' : `<button type="button" class="btn btn-ghost" data-fl-help="${esc(key)}">Нужна помощь</button>`}</div>
+      <div class="fl-btns">${mainBtn(x, 1)}${c.id === 'S01' ? '' : helpBtn(key)}</div>
+      ${live() ? '' : '<p class="small muted" style="margin:8px 0 0">Переписка с куратором пока не подключена: ваши отметки сохраняются на этом устройстве. По вопросам звоните в службу.</p>'}
       ${m.practice && F().planLevel ? '<button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" data-fl-goto="practice">Открыть «Практику» — согласованный план</button>' : ''}
       ${inlineQ(x)}
       ${apptHTML(x, key)}
@@ -621,6 +648,7 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-close]')) return; // крестик и «Закрыть» только закрывают шторку
+    if (e.target.closest('[data-fl-appt]')) { const d = $('#flDate'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { d.focus(); try { d.showPicker && d.showPicker(); } catch (er) { /* без системного календаря */ } }, 350); } return; }
     const ics = e.target.closest('[data-fl-ics]'); if (ics) return icsFor(ics.dataset.flIcs);
     const del = e.target.closest('[data-fl-apptdel]'); if (del) { setSt(del.dataset.flApptdel, { date: '', time: '', place: '', notified: '' }); toast('Дата приёма убрана'); return refresh(); }
     const art = e.target.closest('[data-fl-art]');
@@ -667,10 +695,23 @@
     if (t.id === 'flRemind') { touch({ remind: t.value, notified: '' }); syncReminder(key); refresh(); }
   });
 
+  const _finishOnb = window.finishOnb;
+  window.finishOnb = finishOnb = function () { resyncFromSurvey(); return _finishOnb.apply(this, arguments); };
+
   /* ---------- «Практика»: только согласованный план ---------- */
   const _currentStage = window.currentStage;
   window.currentStage = currentStage = function () { return S.secondary ? _currentStage() : Math.min(F().planLevel || 1, STAGES.length); };
   window.checkAchievements = checkAchievements = function () {}; // без баллов и наград
+
+  /* ---------- Фокус не уходит из открытой шторки (Tab и Shift+Tab ходят по кругу) ---------- */
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return; const sh = $('#sheet'); if (!sh || sh.hidden || !sh.classList.contains('on')) return;
+    const f = $$('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,summary,[tabindex]:not([tabindex="-1"])', sh).filter(el => el.offsetParent !== null || el === document.activeElement);
+    if (!f.length) return; const first = f[0], last = f[f.length - 1];
+    if (!sh.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 
   /* ---------- Настройки доступности сохраняются между заходами ---------- */
   try { const a = JSON.parse(localStorage.getItem('osnova-a11y') || 'null'); if (a) Object.entries(a).forEach(([k, v]) => { document.documentElement.dataset[k] = v; }); } catch (e) { /* нет хранилища */ }
