@@ -127,6 +127,11 @@
   .fl-sos{display:flex;align-items:stretch;gap:0;background:#fdecea;border:1px solid rgba(193,63,39,.45);border-radius:14px;margin:0 0 12px;overflow:hidden}
   .fl-sos a{flex:1;color:var(--fl-warn);padding:10px 14px;font-size:.9rem;text-decoration:none}.fl-sos a b{margin-right:4px}
   .fl-sos-i{border:0;border-left:1px solid rgba(193,63,39,.3);background:transparent;color:var(--fl-warn);font:inherit;font-weight:700;min-width:48px;cursor:pointer}
+  .fl-apptsave{margin-top:14px;min-height:52px}
+  .fl-err{color:#B3123A;font-weight:600;margin:8px 0 0}
+  .fl-saved{display:flex;flex-direction:column;gap:3px;margin-top:12px;padding:12px 14px;border-radius:16px;background:#E6F8F1;color:#0B5E47;font-size:.95rem;line-height:1.4}
+  .fl-saved b{font-size:1rem}
+  html[data-contrast="high"] .fl-saved{background:#000;color:#FFE100;border:2px solid #FFE100}
   .fl-sos-pre{position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:9999;background:#c13f27;color:#fff;font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}
   .fl-sos-pre[hidden]{display:none}
   .fl-ask{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border:2px dashed var(--fl-d);background:rgba(62,84,196,.06);font:inherit;color:inherit;cursor:pointer}
@@ -421,6 +426,16 @@
   const apptT = k => APPT_T[k.split('@')[0]] || C[k.split('@')[0]].t;
   const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return iso && d.toISOString ? `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` : ''; };
   const apptText = g => `${fd(g.date)}${g.time ? ', ' + g.time : ''}${g.place ? ' · ' + g.place : ''}`;
+  // Когда придёт напоминание — простыми словами, с датами
+  function remWhen(g) {
+    const rem = g.remind || 'both'; if (rem === 'off') return 'Напоминание выключено.';
+    const parts = [];
+    if (rem !== 'same') { const d = addDays(g.date, -1); if (d >= today()) parts.push('накануне, ' + fd(d)); }
+    if (rem !== 'day') parts.push('утром в день приёма, ' + fd(g.date));
+    if (!parts.length) parts.push('утром в день приёма, ' + fd(g.date));
+    const live = window.OSNOVA_API && window.OSNOVA_API.on && window.OSNOVA_API.on() && window.OSNOVA_API.token;
+    return 'Напомним ' + parts.join(' и ') + (live ? ' — SMS и уведомлением.' : ' — уведомлением в приложении. Чтобы напоминание пришло, даже если приложение закрыто, добавьте приём в календарь телефона.');
+  }
   function apptHTML(x, key) {
     if (NO_APPT.includes(x.c.id)) return '';
     const g = get(key), rem = g.remind || 'both', past = g.date && g.date < today();
@@ -430,7 +445,10 @@
         <label class="small fl-lab">Время <input type="time" class="registration-input fl-sel" id="flTime" value="${esc(g.time || '')}"></label></div>
       <label class="small fl-lab">Куда (кабинет, адрес) <input type="text" class="registration-input fl-sel" id="flPlace" maxlength="80" placeholder="Например: поликлиника, каб. 12" value="${esc(g.place || '')}"></label>
       <label class="small fl-lab">Напомнить <select class="registration-input fl-sel" id="flRemind">${REM.map(([v, t]) => `<option value="${v}" ${rem === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      ${g.date && !past ? `<p class="small fl-ok" style="margin:8px 0 0">Приём: ${esc(apptText(g))}${rem !== 'off' ? ' · напомним ' + REM.find(r => r[0] === rem)[1] : ''}</p>
+      <button type="button" class="btn btn-primary btn-block fl-apptsave" data-fl-apptsave="${esc(key)}">Сохранить и напомнить</button>
+      <p class="small fl-err" id="flApptErr" role="alert" hidden>Выберите дату приёма</p>
+      ${g.date && !past ? `<div class="fl-saved" role="status"><b>Сохранено</b><span>Приём: ${esc(apptText(g))}</span><span>${esc(remWhen(g))}</span></div>
+        <p class="small fl-ok" hidden>Приём: ${esc(apptText(g))}${rem !== 'off' ? ' · напомним ' + REM.find(r => r[0] === rem)[1] : ''}</p>
         <div class="fl-btns"><button type="button" class="btn btn-ghost" data-fl-ics="${esc(key)}">Добавить в календарь телефона</button><button type="button" class="btn btn-quiet" data-fl-apptdel="${esc(key)}">Убрать дату</button></div>` : ''}
       ${past ? `<p class="small fl-w" style="margin:8px 0 0">Приём ${esc(fd(g.date))} прошёл. Если он состоялся — отметьте «Сделано»; если перенесли — укажите новую дату.</p>` : ''}
     </div>`;
@@ -751,6 +769,19 @@
 
   document.addEventListener('click', e => {
     if (e.target.closest('[data-close]')) return; // крестик и «Закрыть» только закрывают шторку
+    const sv = e.target.closest('[data-fl-apptsave]');
+    if (sv) {
+      const key = sv.dataset.flApptsave, dv = ($('#flDate') || {}).value || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dv)) { const er = $('#flApptErr'); if (er) er.hidden = false; const d = $('#flDate'); if (d) d.focus(); return; }
+      const g0 = get(key);
+      setSt(key, { st: g0.st === 'todo' ? 'doing' : g0.st, who: g0.who === 'patient' || !g0.who ? 'patient' : g0.who, date: dv, dateConf: 1, notified: '',
+        time: ($('#flTime') || {}).value || '', place: (($('#flPlace') || {}).value || '').trim(), remind: ($('#flRemind') || {}).value || 'both' });
+      log('Записан приём: ' + apptT(key) + ' — ' + fd(dv));
+      syncReminder(key).then(ok => toast(ok ? 'Сохранено. Напомним SMS и уведомлением' : 'Сохранено. Напомним о приёме'));
+      refresh();
+      setTimeout(() => { const b = $('.fl-saved'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 120);
+      return;
+    }
     if (e.target.closest('[data-fl-appt]')) { const d = $('#flDate'); if (d) { d.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => { d.focus(); try { d.showPicker && d.showPicker(); } catch (er) { /* без системного календаря */ } }, 350); } return; }
     const ics = e.target.closest('[data-fl-ics]'); if (ics) return icsFor(ics.dataset.flIcs);
     const del = e.target.closest('[data-fl-apptdel]'); if (del) { setSt(del.dataset.flApptdel, { date: '', time: '', place: '', notified: '' }); toast('Дата приёма убрана'); return refresh(); }

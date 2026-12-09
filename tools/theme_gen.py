@@ -641,5 +641,23 @@ raw('@media(min-width:900px){'+H+' #scr-today .td-hero{min-height:240px;backgrou
 
 raw('@media(max-width:899px){'+H+' .cabinet-hero .cabinet-bell{display:none!important}}')  # на телефоне колокольчик уже есть в шапке
 
+# ---------- «Обсудить с куратором» в «Практике» ----------
+u('.px-cur','margin-top:14px;padding-top:14px;border-top:1px solid var(--line)')
+u('.px-cur .btn','display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;font-weight:700')
+u('.px-cur p','margin:8px 2px 0;font-size:.92rem;line-height:1.4')
+u('.px-cur-ic',f'flex:none;width:28px;height:28px;background:{PI("support")} no-repeat center/contain')
+u('.ex-cur','display:flex!important;align-items:center;justify-content:center;gap:10px')
+# ---------- текущий шаг маршрута (синяя карточка): весь текст светлый ----------
+CUR=':is(.pg-node.is-cur,.pg-path)>'
+u(H+f' {CUR} .fl-main','color:#fff!important')
+u(H+f' {CUR} .fl-main :is(p,span,b,strong,em,small,div,a,li,h2,h3,label):not(.btn):not(.btn *)','color:#fff!important;-webkit-text-fill-color:#fff')
+u(H+f' {CUR} .fl-main .fl-w,'+H+f' {CUR} .fl-main .fl-st,'+H+f' {CUR} .fl-main [class*="fl-w"]','color:#FFE7A3!important;-webkit-text-fill-color:#FFE7A3;font-weight:700')
+u(H+f' {CUR} .fl-main a','text-decoration-color:rgba(255,255,255,.7)')
+
+# ---------- экстренная помощь — только в кнопке «Помощь» в углу (решение владельца 09.12) ----------
+u('#scr-today .td-sos,#scr-route .fl-sos,.screen .td-sos,.screen .fl-sos','display:none!important')
+# белые кнопки в синей карточке: текст своего цвета, не белый
+u(H+f' {CUR} .fl-main .btn,'+H+f' {CUR} .fl-main .btn *','-webkit-text-fill-color:currentColor')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))

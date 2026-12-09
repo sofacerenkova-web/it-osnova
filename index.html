@@ -3847,6 +3847,7 @@ function openEx(id) {
         <button class="btn btn-ghost" id="exDone">Готово</button>
       </div>`}
       ${e.videoUrl ? `<a class="btn btn-ghost btn-block" style="margin-top:10px" href="${esc(e.videoUrl)}" target="_blank" rel="noopener">${svg(ic.play, 'ck')} Смотреть видео</a>` : ''}
+      <button type="button" class="btn btn-ghost btn-block ex-cur" style="margin-top:10px" id="exCur"><span class="px-cur-ic" aria-hidden="true"></span>Обсудить это упражнение с куратором</button>
     </div>
     
     <div class="card" style="margin-top:18px;text-align:left">
@@ -3890,6 +3891,7 @@ function openEx(id) {
     }, e.type === 'time' ? 1000 : 4000);
   });
   if ($('#exDone')) $('#exDone').addEventListener('click', () => complete(e));
+  if ($('#exCur')) $('#exCur').addEventListener('click', () => { const t = 'Вопрос по упражнению «' + e.t + '»: '; closeSheet(); setTimeout(() => window.openCuratorAbout ? window.openCuratorAbout(t) : openCurator(), 320); });
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function complete(e) {
