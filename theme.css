@@ -525,3 +525,6 @@ html:not([data-contrast="high"]) .doc.is-done .doc-box::after{background:none;ba
 html:not([data-contrast="high"]) .td-sos-ic{background:#fff!important}
 html:not([data-contrast="high"]) .td-sos-ic::after{-webkit-mask:none;mask:none;background:url("img/icp/emergency.svg") no-repeat center/contain;width:34px;height:34px}
 html:not([data-contrast="high"]) .fl-sos a::before{background:#fff url("img/icp/emergency.svg") no-repeat center/26px!important}
+.reg-err{color:#B3123A;font-size:.95rem;font-weight:600;margin:-6px 0 12px;line-height:1.35}
+html[data-contrast="high"] .reg-err{color:#FFE100}
+@media(max-width:899px){html:not([data-contrast="high"]) .reg-art{height:150px!important}}

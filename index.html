@@ -2150,8 +2150,8 @@ function renderRegistration() {
     S.account.phone = $('#registrationPhone').value.trim();
     S.account.city = $('#registrationCity').value;
     S.account.consent = $('#registrationConsent').checked;
-    const phoneDigits = S.account.phone.replace(/\D/g, '');
-    $('#onbNext').disabled = S.account.name.length < 3 || phoneDigits.length < 10 || !S.account.consent;
+    $('#onbNext').disabled = false; // кнопка всегда нажимается: если чего-то не хватает — подскажем, что именно
+    $$('.reg-err', $('#registrationForm')).forEach(x => { const f = x.dataset.f; if (!regMissing().includes(f)) x.remove(); });
   };
   // Регистрация обязательна до вопросов о здоровье: нужно согласие на обработку персональных данных (152-ФЗ)
   ['registrationName', 'registrationPhone', 'registrationCity', 'registrationConsent'].forEach(id => {
@@ -2161,10 +2161,33 @@ function renderRegistration() {
   $('#registrationForm').addEventListener('submit', e => {
     e.preventDefault();
     sync();
-    if (!$('#onbNext').disabled) $('#onbNext').click();
+    $('#onbNext').click();
   });
   // без согласия анкету о здоровье не открываем: кнопки «пропустить регистрацию» нет
   sync();
+}
+
+/* Чего не хватает для регистрации — и подсказка прямо у поля */
+function regMissing() {
+  const m = [];
+  if ((S.account.name || '').trim().length < 3) m.push('name');
+  if ((S.account.phone || '').replace(/\D/g, '').length < 10) m.push('phone');
+  if (!S.account.consent) m.push('consent');
+  return m;
+}
+function regHint() {
+  const form = $('#registrationForm'); if (!form) return;
+  const msg = { name: 'Введите имя и фамилию', phone: 'Введите номер телефона — 10 или 11 цифр', consent: 'Отметьте согласие, чтобы продолжить' };
+  const el = { name: '#registrationName', phone: '#registrationPhone', consent: '#registrationConsent' };
+  $$('.reg-err', form).forEach(x => x.remove());
+  const miss = regMissing();
+  miss.forEach(f => {
+    const host = $(el[f]).closest('label');
+    host.insertAdjacentHTML('afterend', `<p class="reg-err" data-f="${f}" role="alert">${msg[f]}</p>`);
+  });
+  const first = $(el[miss[0]]);
+  first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => first.focus({ preventScroll: true }), 350);
 }
 
 function openRegistrationPopup() {
@@ -2554,6 +2577,7 @@ $('#onbBody').addEventListener('click', e => {
 });
 $('#onbNext').addEventListener('click', () => {
   if (!registrationDone) {
+    if ($('#registrationForm') && regMissing().length) { regHint(); return; }
     registrationDone = true; S.registeredAt = S.registeredAt || new Date().toISOString();
     step = 0;
     renderStep();
