@@ -2122,7 +2122,8 @@ function renderRegistration() {
   body.innerHTML = `
     <section class="card registration-hero">
       <div class="eyebrow">Добро пожаловать в «Основу»</div>
-      <h1>Создайте личный кабинет</h1>
+      <h1>Начнём путь вместе?</h1>
+      <div class="reg-art" aria-hidden="true"></div>
       <p class="small">После регистрации зададим несколько вопросов и соберём персональный маршрут восстановления.</p>
     </section>
     <form class="card registration-form" id="registrationForm" novalidate>
@@ -2586,7 +2587,7 @@ function finishOnb() {
   seedCommunityNotifs();
   achAbsorb(); // стартовая база достижений — без попапов при входе
   buildNav(); go('route'); flash();
-  toast('Готово! Начните с главного дела на экране «Сегодня»');
+  toast('Готово! Начните с первого задания на экране «Сегодня»');
   if (!S.guideSeen) setTimeout(openGuide, 1400);
 }
 
@@ -3939,7 +3940,7 @@ function renderDocs() {
   const sec = S.secondary;
   const { done, total, next } = sec ? { done: SEC_DOCS.filter(i => S.secDocs.includes(i.id)).length, total: SEC_DOCS.length, next: SEC_DOCS.find(i => !S.secDocs.includes(i.id)) } : docsProgress();
   $('#scr-docs').innerHTML = `
-    <div style="margin:6px 0 16px">
+    <div class="docs-top" style="margin:6px 0 16px">
       <div class="eyebrow">Юридический маршрут</div>
       <h2 style="font-size:1.5rem;margin-top:6px">Документы</h2>
       <p class="small muted" style="margin:6px 0 0">${sec ? 'Что нужно для замены протеза. Отмечайте готовое — карточки маршрута учтут это.' : 'Отметки перенесены из анкеты. Отмечайте изменения здесь — карточки маршрута учтут это.'}</p>
@@ -5511,7 +5512,7 @@ function handbookSections(category) {
     <div class="eyebrow">Служба поддержки</div><h3>Контакты, которые всегда под рукой</h3>
     <div class="ach"><div class="ach-ic">${svg(ic.me)}</div><div style="flex:1"><b>Игорь Сергеевич</b><span>Ваш координатор · будни 09:00–18:00</span></div><button class="btn btn-primary" data-handbook-curator="1">Написать</button></div>
     <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Телефон службы «Основа»</b><span style="white-space:nowrap">8 800 201-55-04</span></div><a class="btn btn-ghost" href="tel:88002015504">Позвонить</a></div>
-    <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Угроза жизни</b><span>112 или 103 — не ждите ответа куратора</span></div><a class="btn btn-ghost" href="tel:112">112</a></div>
+    <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Экстренная помощь</b><span>112 или 103 — не ждите ответа куратора</span></div><a class="btn btn-ghost" href="tel:112">112</a></div>
   </section>`;
   return `<section class="card handbook-section">
     ${artsOf(category.id).map(a => artRow(a.id)).join('')}
@@ -5677,7 +5678,7 @@ function renderMe() {
           </svg>
           <span class="cabinet-badge" id="meNotifBadge" hidden></span>
         </button>
-        <button class="cabinet-edit" data-profile-scroll="1">Мои данные</button>
+        <button class="cabinet-edit cabinet-pen" data-profile-scroll="1" aria-label="Изменить мои данные" title="Мои данные"><span class="cabinet-pen-t">Мои данные</span></button>
       </div>
     </section>
 
@@ -6108,5 +6109,6 @@ function designerScreen() {
 <script src="ux.js"></script>
 <script src="ux2.js"></script>
 <script src="app-live.js"></script>
+<link rel="stylesheet" href="theme.css">
 </body>
 </html>

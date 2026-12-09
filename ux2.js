@@ -34,7 +34,9 @@
   .simple-offer{border:2px solid #2E9E8F}
   /* простой режим: только главное, крупнее */
   html[data-simple=on] body{font-size:1.06em}
-  html[data-simple=on] #scr-today .td-hello p,html[data-simple=on] #scr-today .td-block .td-dir{display:none}
+  html[data-simple=on] #scr-today .qb-appt,html[data-simple=on] #scr-today .qb-xp,html[data-simple=on] #scr-route .pg-dirs,html[data-simple=on] #scr-route .pg-node.is-done,html[data-simple=on] #scr-route .pg-more{display:none}
+  .tts-mini{padding:0;width:34px;min-height:34px;justify-content:center;flex:none}.tts-mini .tts-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  html[data-simple=on] .tts-mini,html[data-targets=large] .tts-mini{width:auto;padding:8px 14px}html[data-simple=on] .tts-mini .tts-l{position:static;width:auto;height:auto;clip:auto}
   html[data-simple=on] #scr-route .fl-simple-hide{display:none!important}
   html[data-simple=on] #scr-practice .cx-card,html[data-simple=on] #scr-practice details.day-repeat{display:none}
   html[data-simple=on] .td-acts .btn,html[data-simple=on] .fl-btns .btn{flex-basis:100%;font-size:1.05rem}
@@ -93,41 +95,25 @@
   window.renderToday = function () {
     _renderToday.apply(this, arguments);
     const root = $('#scr-today'); if (!root) return;
-    $$('.td-block', root).forEach((b, i) => { b.dataset.ttsId = 'td' + i; const acts = $('.td-acts', b); if (acts) acts.insertAdjacentHTML('afterend', `<div style="margin-top:10px">${ttsBtn('[data-tts-id=td' + i + ']')}</div>`); });
-    const help = $('[data-help-hub].td-link', root);
-    if (help) help.outerHTML = `<button type="button" class="td-link" data-my-dates="1"><b>Мои даты</b><span>Приёмы, сроки, напоминания</span></button>`;
+    $$('.td-block', root).forEach((b, i) => { b.dataset.ttsId = 'td' + i; const h = $('.qb-qh', b); if (h) h.insertAdjacentHTML('beforeend', ttsBtn('[data-tts-id=td' + i + ']').replace('class="tts-btn"', 'class="tts-btn tts-mini"')); });
     const hello = $('.td-hello', root);
     if (hello && !S.simpleAsked && H.dataset.simple !== 'on' && (S.ageGroup === 'senior' || +(H.dataset.scale || 1) >= 1.5))
       hello.insertAdjacentHTML('afterend', `<section class="card simple-offer"><b>Включить простой режим?</b><p class="small muted" style="margin:4px 0 0">На экране останется только главное, кнопки станут крупнее, карточки можно слушать.</p>
         <div class="td-acts"><button type="button" class="btn btn-primary" data-simple-yes="1">Включить</button><button type="button" class="btn btn-ghost" data-simple-no="1">Нет, спасибо</button></div></section>`);
-    if (hello) hello.insertAdjacentHTML('beforeend', `<button type="button" class="fl-inl" data-role-sw-open="1" style="margin-top:6px">${isCarer() ? 'Вы ведёте маршрут близкого · сменить' : 'Это ваш маршрут · помогаете близкому? сменить'}</button>`);
     if (!S.coachSeen && !$('#onb:not([hidden])') && !document.querySelector('.coach')) setTimeout(startCoach, 700);
   };
   window.renderToday && (window.renderToday.__ux2 = 1);
 
-  /* ---------- «Маршрут»: карта пути, озвучка, простой режим ---------- */
-  function pathMap() {
-    FL.prefill();
-    const all = FL.instances(), main = FL.feed().main;
-    const rows = ['h', 'd', 'p', 's'].map(k => {
-      const list = all.filter(x => x.c.dir === k), done = list.filter(x => FL.get(x.key).st === 'done').length;
-      return `<div class="pm-row" style="--c:var(--fl-${k})"><b>${FL.DIRS[k]}</b>
-        <div class="pm-dots">${list.length ? list.map(x => { const s = FL.get(x.key).st; return `<button type="button" class="pm-dot ${s === 'done' ? 'done' : s === 'doing' ? 'doing' : s === 'na' ? 'na' : ''} ${main && main.key === x.key ? 'pm-cur' : ''}" data-fl-card="${esc(x.key)}" aria-label="${esc(x.c.t)}: ${s === 'done' ? 'сделано' : s === 'doing' ? 'в процессе' : s === 'na' ? 'не актуально' : 'впереди'}" title="${esc(x.c.t)}">${s === 'done' ? '✓' : ''}</button>`; }).join('') : '<span class="small muted">сейчас нет шагов</span>'}</div>
-        <span class="pm-n">${list.length ? `${done} из ${list.length}` : ''}</span></div>`;
-    }).join('');
-    return `<section class="card path-map" aria-label="Карта пути"><div class="eyebrow" style="margin-bottom:6px">Ваш путь по направлениям</div>${rows}
-      <div class="pm-legend"><span><i style="background:#7A879B"></i>сделано</span><span><i style="background:repeating-linear-gradient(45deg,#7A879B 0 3px,transparent 3px 6px)"></i>в процессе</span><span><i></i>впереди</span><span><i style="box-shadow:0 0 0 3px rgba(62,82,200,.3)"></i>главное сейчас</span></div>
-      <p class="small muted" style="margin:6px 0 0">Порядок не обязательный: делайте то, что актуально. Нажмите на кружок, чтобы открыть шаг.</p></section>`;
-  }
+  /* ---------- «Маршрут»: путь шагов (route-flow.js), озвучка главного шага, простой режим ---------- */
   const _renderRoute = window.renderRoute;
   window.renderRoute = renderRoute = function () {
     _renderRoute.apply(this, arguments);
     const root = $('#scr-route'); if (!root) return;
     const main = $('.fl-main', root);
-    if (main) { main.dataset.ttsId = 'rmain'; const b = $('.fl-btns', main); if (b) b.insertAdjacentHTML('afterend', `<div style="margin-top:10px">${ttsBtn('[data-tts-id=rmain]')}</div>`); main.insertAdjacentHTML('afterend', pathMap()); }
+    if (main) { main.dataset.ttsId = 'rmain'; const b = $('.fl-btns', main); if (b) b.insertAdjacentHTML('afterend', `<div style="margin-top:10px">${ttsBtn('[data-tts-id=rmain]')}</div>`); }
     if (simple()) { // только главное + «Показать всё»
       let after = false;
-      [...root.children].forEach(el => { if (el.classList.contains('path-map')) { after = true; return; } if (after) el.classList.add('fl-simple-hide'); });
+      [...root.children].forEach(el => { if (el.classList.contains('path-map')) { after = true; return; } if (after && !el.classList.contains('pg-foot')) el.classList.add('fl-simple-hide'); });
       if (!S._routeAll) root.insertAdjacentHTML('beforeend', `<button type="button" class="btn btn-ghost btn-block" data-route-all="1" style="margin-top:6px">Показать весь маршрут</button>`);
       else $$('.fl-simple-hide', root).forEach(el => el.classList.remove('fl-simple-hide'));
     }
@@ -163,8 +149,10 @@
   window.renderMe = renderMe = function () {
     _renderMe.apply(this, arguments);
     const links = $('#scr-me .td-links'); const html = roleSw();
-    if (links) { links.insertAdjacentHTML('beforeend', `<button type="button" class="td-link" data-my-dates="1"><b>Мои даты</b><span>Приёмы и сроки</span></button><button type="button" class="td-link" data-a11y-open="1"><b>Доступность</b><span>Простой режим, шрифт, озвучка</span></button><button type="button" class="td-link" data-coach-again="1"><b>Подсказки</b><span>Показать, что где находится</span></button>`); links.insertAdjacentHTML('afterend', html); }
+    if (links) { links.insertAdjacentHTML('beforeend', `<button type="button" class="td-link" data-kind="calendar" data-my-dates="1"><b>Мои даты</b><span>Приёмы и сроки</span></button><button type="button" class="td-link" data-kind="accessibility" data-a11y-open="1"><b>Доступность</b><span>Простой режим, шрифт, озвучка</span></button><button type="button" class="td-link" data-kind="lightbulb" data-coach-again="1"><b>Подсказки</b><span>Показать, что где находится</span></button>`); links.insertAdjacentHTML('afterend', html); }
     else $('#scr-me').insertAdjacentHTML('afterbegin', html);
+    const G = window.osnovaGame, hero = $('#scr-me .cabinet-hero'); // игровой профиль: персонаж, уровень, награды
+    if (G && G.profileCard) { const rs = $('#scr-me #roleSw'); if (rs) rs.insertAdjacentHTML('afterend', G.profileCard()); else if (hero) hero.insertAdjacentHTML('afterend', G.profileCard()); else $('#scr-me').insertAdjacentHTML('afterbegin', G.profileCard()); }
   };
   function openRoleSheet() {
     sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Настройка</div><h2 id="sheetTitle" style="margin-top:6px">Чей это маршрут?</h2></div>
@@ -176,10 +164,11 @@
     if (S.coachSeen || S.tab !== 'today' || document.querySelector('.coach') || !$('#sheet').hidden) return;
     const mob = innerWidth < 900;
     const steps = [
-      { el: '#scr-today .td-block', h: 'Главное дело', p: 'Здесь всегда одно самое важное дело на сегодня. Сделали — нажмите «Сделано». Ошиблись — «Отменить».' },
-      { el: '#scr-today .td-block:nth-of-type(2), #scr-today .td-ex', h: 'Комплекс дня', p: 'Упражнения на сегодня. Персонаж становится сильнее с каждым выполненным комплексом.' },
+      { el: '#scr-today .qb-prog', h: 'Задания на сегодня', p: 'Каждый день — несколько простых заданий. Выполнили все — день засчитан.' },
+      { el: '#scr-today .qb-quest', h: 'Одно задание — одна кнопка', p: 'Нажмите главную кнопку, чтобы узнать, что сделать. Сделали — «Сделано». Ошиблись — «Отменить».' },
+      { el: '#scr-today .qb-lv', h: 'Ваш персонаж', p: 'Он становится сильнее с каждым выполненным комплексом упражнений.' },
       { el: '#a11yFab', h: 'Помощь всегда здесь', p: 'Красная кнопка: 112 и 103, телефон службы и ответы на вопросы. Она есть на каждом экране.' },
-      { el: mob ? '#tabbar' : '#snavList', h: 'Разделы', p: '«Сегодня» — главное, «Маршрут» — все шаги, «Практика» — упражнения, «Я» — документы, даты и настройки.' }
+      { el: mob ? '#tabbar' : '#snavList', h: 'Разделы', p: '«Сегодня» — задания дня, «Маршрут» — весь путь по шагам, «Практика» — упражнения, «Я» — профиль, документы и настройки.' }
     ];
     let i = 0;
     const box = document.createElement('div'); box.className = 'coach'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Подсказки');

@@ -51,6 +51,29 @@
   .hero-pop .hero-pair div{width:120px;aspect-ratio:3/4}.hero-pop .hero-pair div.big{width:170px}
   .hero-pop svg{width:100%;height:100%}
   .hero-pop .arrow{font-size:1.6rem;color:var(--blue);padding-bottom:60px}
+  .hero-card .lv-path,.hero-card .hero-go{grid-column:1/-1}
+  .hero-go .btn{min-height:52px;font-size:1.02rem}
+  .hero-done{text-align:center;font-weight:700;padding:10px;border-radius:var(--r,14px);background:var(--grad-soft)}
+  .lv-path{list-style:none;margin:4px 0 0;padding:0;display:flex;justify-content:space-between;position:relative}
+  .lv-path::before{content:"";position:absolute;left:16px;right:16px;top:15px;height:3px;background:var(--line);border-radius:3px}
+  .lv-path li{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;flex:1;min-width:0}
+  .lv-dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.85rem;border:2px solid var(--line);background:var(--surface,#fff);color:var(--slate)}
+  .lv-path li.done .lv-dot{background:var(--grad);border-color:transparent;color:#fff}
+  .lv-path li.cur .lv-dot{background:var(--grad);border-color:transparent;color:#fff;width:38px;height:38px;margin-top:-3px;box-shadow:0 0 0 4px var(--grad-soft)}
+  .lv-path li:not(.cur) .lv-t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .lv-t{font-size:.72rem;white-space:nowrap;line-height:1.15;text-align:center;color:var(--slate);overflow-wrap:anywhere}
+  .lv-path li.cur .lv-t{color:var(--ink);font-weight:700}
+  .hero-note{margin:0 0 14px!important}
+  .me-game{padding:16px;margin-bottom:14px}
+  .me-game-top{display:flex;gap:14px;align-items:center}
+  .me-game .me-av{width:96px;flex:none}.me-game h3{margin:8px 0 2px;font-size:1.15rem}
+  .me-stats{display:flex;gap:14px;margin-top:8px;font-size:.84rem;color:var(--slate)}.me-stats b{color:var(--ink);font-size:1rem}
+  .me-ach-h{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 8px}
+  .me-ach{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .me-ach li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r,14px);border:1px solid var(--line);font-size:.8rem;line-height:1.25;opacity:.55}
+  .me-ach li.on{opacity:1;background:var(--grad-soft);border-color:transparent;font-weight:600}
+  .me-ach-i{flex:none;font-size:1.1rem}
+  .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(max-width:380px){.hero-card{grid-template-columns:104px 1fr}.hero-av{width:104px}}
   html[data-contrast="high"] .hero-lv{background:#FFE100;color:#000}
   html[data-contrast="high"] .hero-bar i,html[data-contrast="high"] .hero-today span.on{background:#FFE100}
@@ -61,7 +84,7 @@
   /* ---------- Карточка персонажа вверху «Практики» ---------- */
   function heroCard() {
     const n = total(), lv = levelOf(n), nx = nextOf(n), ex = EXS, done = ex.filter(e => S.practiceDone.includes(e.id)).length;
-    const todayDone = G().days.includes(todayKey());
+    const todayDone = G().days.includes(todayKey()), nextEx = ex.find(e => !S.practiceDone.includes(e.id));
     const pct = nx ? Math.round((n - lv.need) / (nx.need - lv.need) * 100) : 100;
     return `<section class="card hero-card" aria-label="Ваш персонаж">
       <div class="hero-av" id="heroAv">${avatar(lv.n)}</div>
@@ -74,6 +97,36 @@
         ${ex.length ? `<div class="hero-today" aria-label="Сегодня выполнено ${done} из ${ex.length}">${ex.map(e => `<span class="${S.practiceDone.includes(e.id) ? 'on' : ''}"></span>`).join('')}</div>
         <span class="small muted">Сегодня: ${done} из ${ex.length} · всего комплексов: ${n}</span>` : ''}
       </div>
+      ${levelPath(lv.n)}
+      <div class="hero-go">${!ex.length ? `<button type="button" class="btn btn-ghost btn-block" data-hero-intro="1">Посмотреть упражнения</button>`
+        : nextEx ? `<button type="button" class="btn btn-primary btn-block" data-hero-start="${esc(nextEx.id)}">${done ? `Продолжить комплекс · ${done} из ${ex.length}` : 'Начать комплекс дня'}</button>`
+        : `<div class="hero-done">✓ Комплекс дня выполнен — до завтра!</div>`}</div>
+    </section>`;
+  }
+  /* уровни — как ступени пути: пройденные, текущая, впереди */
+  const levelPath = cur => `<ol class="lv-path" aria-label="Уровни персонажа">${LV.map(l => `<li class="${l.n < cur ? 'done' : l.n === cur ? 'cur' : ''}"><span class="lv-dot">${l.n < cur ? '✓' : l.n}</span><span class="lv-t">${l.t}</span></li>`).join('')}</ol>`;
+  /* карточка игрового профиля для «Я»: персонаж, уровень, награды */
+  function profileCard() {
+    const n = total(), lv = levelOf(n), nx = nextOf(n), pct = nx ? Math.round((n - lv.need) / (nx.need - lv.need) * 100) : 100;
+    const st = (S.flow && S.flow.st) || {}, steps = Object.values(st).filter(g => g.st === 'done' && !g.auto).length;
+    const diaryN = Object.values(S.diary || {}).filter(d => d && d.sym && Object.keys(d.sym).length).length + ((S.game && S.game.ok) || []).length;
+    let base = []; try { base = typeof getAchievements === 'function' ? getAchievements() : []; } catch (e) { base = []; }
+    const ach = [
+      { t: 'Первый шаг пути', on: steps >= 1, i: '👣' },
+      { t: '5 шагов пути', on: steps >= 5, i: '🧭' },
+      { t: 'Первый комплекс', on: n >= 1, i: '💪' },
+      { t: '7 комплексов', on: n >= 7, i: '🏅' },
+      { t: 'Самочувствие отмечено', on: diaryN >= 1, i: '📝' }
+    ].concat(base.filter(a => a.id !== 'streak7').map(a => ({ t: a.t, on: a.on, i: '★' }))); // регулярность занятий — уже в «7 комплексов»
+    const got = ach.filter(a => a.on).length, shown = ach.filter(a => a.on).concat(ach.filter(a => !a.on)).slice(0, 6);
+    return `<section class="card me-game" aria-label="Мой персонаж и награды">
+      <div class="me-game-top"><div class="hero-av me-av">${avatar(lv.n)}</div>
+        <div style="min-width:0;flex:1"><span class="hero-lv">Уровень ${lv.n} из ${LV.length}</span><h3>${lv.t}</h3>
+          <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="До следующего уровня"><i style="width:${pct}%"></i></div>
+          <span class="small muted">${nx ? `До «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} дня` : 'Максимальный уровень'}</span>
+          <div class="me-stats"><span><b>${steps}</b> ${word(steps, 'шаг', 'шага', 'шагов')} пути</span><span><b>${n}</b> ${word(n, 'комплекс', 'комплекса', 'комплексов')}</span></div></div></div>
+      <div class="me-ach-h"><b>Награды</b><span class="small muted">${got} из ${ach.length}</span></div>
+      <ul class="me-ach">${shown.map(a => `<li class="${a.on ? 'on' : ''}"><span class="me-ach-i" aria-hidden="true">${a.on ? a.i : '🔒'}</span><span>${esc(a.t)}</span><span class="sr-only">${a.on ? ' — получена' : ' — впереди'}</span></li>`).join('')}</ul>
     </section>`;
   }
   const _renderPractice = window.renderPractice;
@@ -81,7 +134,24 @@
     _renderPractice.apply(this, arguments);
     const host = $('#scr-practice'); if (!host) return;
     const h2 = host.querySelector('h2'); // персонаж — сразу под заголовком экрана, выше пояснений
-    if (h2) h2.insertAdjacentHTML('afterend', `<div style="margin:12px 0 14px">${heroCard()}</div>`); else host.insertAdjacentHTML('afterbegin', heroCard());
+    const head = h2 && h2.parentElement !== host ? h2.parentElement : h2; // персонаж и кнопка «Начать» — сразу под заголовком, пояснения ниже
+    if (head) { const p = head.querySelector && head.querySelector('p'); if (p) { p.classList.add('hero-note'); head.after(p); } head.insertAdjacentHTML('afterend', `<div style="margin:12px 0 14px">${heroCard()}</div>`); }
+    else host.insertAdjacentHTML('afterbegin', heroCard());
+    // медиа-карточка (как в референсе): иллюстрация, длительность из данных упражнения, кнопка «играть», название
+    const mex = EXS.find(e => !S.practiceDone.includes(e.id)) || EXS[0];
+    const dm = mex && String(mex.d || '').match(/(\d+(?:[–-]\d+)?)\s*мин/);
+    let waitP = '';
+    if (!mex) { const c = [...host.querySelectorAll('.card')].find(x => /Комплекс дня ещё не назначен/.test((x.querySelector('b') || {}).textContent || '')); const p = c && c.querySelector('p'); if (p) { waitP = p.innerHTML; c.remove(); } }
+    const media = `<section class="card px-media" aria-label="${mex ? 'Комплекс дня' : 'Упражнения'}">
+      <div class="px-art">${dm ? `<span class="px-chip"><span class="px-chip-ic" aria-hidden="true"></span>${esc(dm[1])} мин</span>` : ''}
+        <button type="button" class="px-play" data-px-play="${mex ? esc(mex.id) : ''}" aria-label="${mex ? 'Начать: ' + esc(mex.t) : 'Посмотреть упражнения для ознакомления'}"></button></div>
+      <h3 class="px-t">${mex ? esc(mex.t) : 'Комплекс дня ещё не назначен'}</h3>
+      ${mex ? `<p class="px-ok"><span class="px-ok-ic" aria-hidden="true"></span>Упражнения согласованы со специалистом</p>` : `<p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>`}
+    </section>`;
+    const hc = host.querySelector('.hero-card'); if (hc) (hc.parentElement === host ? hc : hc.parentElement).insertAdjacentHTML('beforebegin', media);
+    $$('[data-px-play]', host).forEach(b => b.addEventListener('click', () => { if (b.dataset.pxPlay) return openEx(b.dataset.pxPlay); const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } }));
+    $$('[data-hero-start]', host).forEach(b => b.addEventListener('click', () => openEx(b.dataset.heroStart)));
+    $$('[data-hero-intro]', host).forEach(b => b.addEventListener('click', () => { const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } }));
   };
 
   /* ---------- Выполнение упражнения: персонаж «качается», после комплекса — новый уровень ---------- */
@@ -111,5 +181,5 @@
       <button class="btn btn-primary btn-block" style="margin-top:16px" data-close="1">Отлично</button>`);
   }
 
-  window.osnovaGame = { LV, levelOf, total, avatar, limbOpts };
+  window.osnovaGame = { LV, levelOf, total, avatar, limbOpts, profileCard };
 })();

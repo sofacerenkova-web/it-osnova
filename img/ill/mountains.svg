@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 140" width="360" height="140">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCE8FF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#DCE8FF" stop-opacity=".85"/>
+    </linearGradient>
+    <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C3D5FF"/><stop offset="1" stop-color="#E7EEFF"/>
+    </linearGradient>
+    <linearGradient id="m2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7F9FF5"/><stop offset=".55" stop-color="#A9C1FB"/><stop offset="1" stop-color="#DCE7FF"/>
+    </linearGradient>
+    <linearGradient id="m2s" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".0"/><stop offset="1" stop-color="#3B5FD8" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9DB7F8"/><stop offset="1" stop-color="#E4ECFF"/>
+    </linearGradient>
+    <radialGradient id="mint" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5EE6C0" stop-opacity=".55"/><stop offset="1" stop-color="#5EE6C0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fadeB" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F3F7FF" stop-opacity="0"/><stop offset="1" stop-color="#F3F7FF" stop-opacity=".6"/>
+    </linearGradient>
+    <filter id="b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+  </defs>
+  <rect width="360" height="140" fill="url(#sky)"/>
+  <!-- far range -->
+  <path d="M0 92 L34 70 L62 82 L104 50 L140 78 L176 62 L214 84 L252 56 L296 80 L330 62 L360 74 L360 140 L0 140Z" fill="url(#m1)"/>
+  <path d="M104 50 L114 60 L108 59 L102 66 L97 57Z M252 56 L261 65 L255 64 L249 70 L245 62Z" fill="#fff" opacity=".85"/>
+  <!-- hero peak -->
+  <path d="M120 140 L190 50 C194 45 199 45 203 50 L292 140Z" fill="url(#m2)"/>
+  <path d="M196.5 46.5 L203 50 L292 140 L222 140 L206 96 Z" fill="url(#m2s)"/>
+  <path d="M190 50 C194 45 199 45 203 50 L214 64 L206 62 L199 70 L192 61 L184 67 L181 62Z" fill="#fff"/>
+  <path d="M190 50 L181 62" stroke="#fff" stroke-width="1" opacity=".6"/>
+  <!-- side hills -->
+  <path d="M0 118 L46 92 L86 108 L132 86 L170 112 L150 140 L0 140Z" fill="url(#m3)" opacity=".95"/>
+  <path d="M250 140 L280 104 L316 88 L360 108 L360 140Z" fill="url(#m3)" opacity=".95"/>
+  <!-- mint glow -->
+  <ellipse cx="180" cy="138" rx="150" ry="16" fill="url(#mint)"/>
+  <path d="M30 134 C110 126 250 126 330 134" fill="none" stroke="#5EE6C0" stroke-width="3" opacity=".5" filter="url(#b4)"/>
+  <rect y="110" width="360" height="30" fill="url(#fadeB)"/>
+  <g fill="#fff"><circle cx="60" cy="40" r="1.3" opacity=".9"/><circle cx="300" cy="36" r="1.5" opacity=".9"/><circle cx="236" cy="28" r="1" opacity=".8"/></g>
+</svg>

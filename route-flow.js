@@ -8,7 +8,7 @@
    - Анкета: «С чем вы обратились?» (один повод), «Что вы уже сделали?» («не знаю» ≠ «нет»),
      что беспокоит сейчас, конечность и изделие (несколько, без ноги по умолчанию).
    - Главный экран: одно ближайшее действие → «Сейчас актуально» (3–5) → «Ждём ответа».
-     Порядок: H03, P06 (H01 — по кнопке «Угроза жизни?», она всегда на экране), затем подтверждённое
+     Порядок: H03, P06 (H01 — по кнопке «Экстренная помощь», она всегда на экране), затем подтверждённое
      по времени, затем по поводу обращения. Нет «Этап N из M», баллов и наград.
    - Статус: не начато / в процессе / сделано / не актуально; за кем ход; «пациент сообщил» отдельно
      от «подтверждено источником». Нет общего блокирования.
@@ -134,6 +134,25 @@
   .fl-sub{font-size:.76rem;color:var(--slate);font-weight:600;margin:8px 0 2px}
   .fl-sticky{position:sticky;bottom:0;padding:12px 0 6px;margin-top:14px;background:linear-gradient(to top,var(--surface,#fff) 70%,transparent)}
   #scr-route :is(h2,b),#sheetContent :is(h2,b){hyphens:manual;-webkit-hyphens:manual}
+  /* путь (игровая карта шагов) — только раскладка, цвета из темы */
+  .pg-prog{margin:10px 0 0}.pg-prog-t{font-size:.86rem;color:var(--slate)}.pg-prog-t b{color:var(--ink)}
+  .pg-bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}.pg-bar i{display:block;height:100%;border-radius:inherit;background:var(--grad)}
+  .pg-dirs{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:8px}.pg-dir{font-size:.78rem;color:var(--slate);display:inline-flex;align-items:center;gap:5px}.pg-dir i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .pg-path{position:relative;padding:4px 0 4px 0;margin:6px 0 18px}
+  .pg-path::before{content:"";position:absolute;left:21px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--line)}
+  .pg-node{position:relative;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:none;border:0;padding:8px 4px 8px 6px;font:inherit;color:inherit;cursor:pointer;min-height:48px}
+  .pg-dot{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--c,var(--slate));background:var(--surface,#fff);font-weight:800;font-size:.85rem;position:relative;z-index:1}
+  .pg-node.is-done .pg-dot{background:var(--c);color:#fff}.pg-node.is-done b{opacity:.7}
+  .pg-node.is-wait .pg-dot{border-style:dashed}
+  .pg-node.is-cur{cursor:default;padding-bottom:4px}.pg-node.is-cur .pg-dot{width:36px;height:36px;margin-left:-2px;border:0;background:var(--grad);color:#fff;font-size:1rem}
+  .pg-here{font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:99px;background:var(--grad);color:#fff}
+  .pg-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.pg-tx b{font-size:.95rem;line-height:1.3}
+  .pg-k{font-size:.74rem;font-weight:700;color:var(--c)}.pg-s{font-size:.82rem;color:var(--slate)}
+  .pg-path .fl-main{position:relative;z-index:1;margin:4px 0 10px 0}
+  .pg-lbl{position:relative;z-index:1;margin:6px 0 0 48px;font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--slate)}
+  .pg-more{position:relative;z-index:1;margin:4px 0 4px 48px;font-size:.82rem;color:var(--slate)}
+  .pg-foot{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+  .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(max-width:480px){.fl-seg{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
   html[data-scale="1.5"] .fl-seg,html[data-scale="1.75"] .fl-seg{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   html[data-scale="1.5"] .fl-btns .btn,html[data-scale="1.75"] .fl-btns .btn{flex-basis:100%}
@@ -566,11 +585,21 @@
   }
   const curNote = key => { const t = F().tasks.find(x => x.ref === key && x.open); return t ? `<span class="fl-cur">Куратор: ${esc(t.t)}</span>` : ''; };
 
+  /* узел пути: пройденный шаг, следующий или ожидание ответа */
+  function pgNode(x, kind) {
+    const [sub, cls] = subLine(x), k = x.c.dir;
+    return `<button type="button" class="pg-node is-${kind}" data-fl-card="${esc(x.key)}" style="--c:var(--fl-${k})">
+      <span class="pg-dot" aria-hidden="true">${kind === 'done' ? '✓' : kind === 'wait' ? '…' : ''}</span>
+      <span class="pg-tx"><span class="pg-k">${DIRS[k]}${lbl(x)}</span><b>${esc(x.c.t)}</b>${sub && kind !== 'done' ? `<span class="pg-s ${cls}">${esc(sub)}</span>` : ''}</span>
+      <span class="sr-only">${kind === 'done' ? ' — пройдено' : kind === 'wait' ? ' — ждём ответа' : ' — следующий шаг'}</span><span class="fl-chev" aria-hidden="true">›</span></button>`;
+  }
   window.renderRoute = renderRoute = function () {
     prefill();
     const openDet = new Set($$('#scr-route details[open]').map(d => d.dataset.k));
     const { main, now, wait } = feed(), shown = instances(), f = F();
     const unk = !Q().reasonOk || !S.ageGroup || items().some(it => !it.limb) ? 1 : 0;
+    const openList = instances().filter(isOpen);
+    const doneKeys = Object.entries(f.st || {}).filter(([k, g]) => g.st === 'done' && C[k.split('@')[0]]).sort((a, b) => String(a[1].upd || '').localeCompare(String(b[1].upd || '')));
     const section = k => {
       const list = shown.filter(x => x.c.dir === k);
       const others = DATA.cards.filter(c => c.dir === k && c.id !== 'H01' && !list.some(y => y.c.id === c.id)).map(c => ({ key: keyOf(c.id, issuedItems()[0] || items()[0]), c, it: M(c.id).item ? (issuedItems()[0] || items()[0]) : null }));
@@ -580,20 +609,30 @@
         ${others.length ? `<details class="fl-det" data-k="${k}"${openDet.has(k) ? ' open' : ''}><summary>Другие карточки · ${others.length}</summary><div class="fl-list fl-plain">${others.map(x => row(x, { lead: 1, inDir: 1 })).join('')}</div></details>` : ''}</section>`;
     };
     $('#scr-route').innerHTML = `
-    <div class="fl-sos"><a href="tel:112"><b>Угроза жизни?</b> Звоните 112 или 103 — не ждите ответа куратора</a><button type="button" class="fl-sos-i" data-fl-card="H01" aria-label="Что делать при угрозе жизни">?</button></div>
-    <div class="fl-top"><div><div class="eyebrow">${isCarer() ? 'Маршрут близкого' : 'Ваш маршрут'}</div><h2 style="font-size:1.35rem;margin:4px 0 0">Ближайший шаг</h2></div>
-      <button type="button" class="btn btn-ghost" data-fl-anketa="1">С чем вы обратились${unk ? ' <span class="fl-badge">!</span>' : ''}</button></div>
+    <div class="fl-sos"><a href="tel:112" aria-label="Экстренная помощь: позвонить 112. Также можно звонить 103"><b>Экстренная помощь</b> 112 / 103</a><button type="button" class="fl-sos-i" data-fl-card="H01" aria-label="Что делать при угрозе жизни">?</button></div>
+    <div class="fl-top pg-top"><div class="pg-art" aria-hidden="true"></div><div style="flex:1;min-width:0"><div class="eyebrow">${isCarer() ? 'Путь близкого' : 'Ваш путь'}</div><h2 style="font-size:1.35rem;margin:4px 0 0">Шаги восстановления</h2>
+      <div class="pg-prog"><span class="pg-prog-t">Пройдено <b>${doneKeys.length}</b> из <b>${doneKeys.length + openList.length}</b> шагов</span>
+        <div class="pg-bar" role="progressbar" aria-label="Пройдено шагов" aria-valuemin="0" aria-valuemax="${doneKeys.length + openList.length}" aria-valuenow="${doneKeys.length}"><i style="width:${doneKeys.length + openList.length ? Math.round(doneKeys.length / (doneKeys.length + openList.length) * 100) : 0}%"></i></div></div>
+      <div class="pg-dirs">${['h', 'd', 'p', 's'].map(k => { const o = openList.filter(x => x.c.dir === k).length, d = doneKeys.filter(([kk]) => C[kk.split('@')[0]].dir === k).length; return o + d ? `<span class="pg-dir" style="--c:var(--fl-${k})"><i></i>${DIRS[k]} ${d}/${o + d}</span>` : ''; }).join('')}</div></div></div>
     ${(() => { const due = dueAppts(), up = upcoming(); if (!due.length && !up.length) return '';
       return `<section class="card fl-appts">${due.map(({ k, g, when }) => `<button type="button" class="fl-due" data-fl-card="${esc(k)}"><b>${when}: ${esc(apptT(k))}</b><span>${esc(apptText(g))}</span></button>`).join('')}
         ${up.filter(([k]) => !due.some(d => d.k === k)).length ? `<div class="eyebrow" style="margin:${due.length ? '10px' : '0'} 0 4px">Ближайшие приёмы</div>${up.filter(([k]) => !due.some(d => d.k === k)).map(([k, g]) => `<button type="button" class="fl-up" data-fl-card="${esc(k)}"><b class="num">${esc(fd(g.date))}${g.time ? ' · ' + esc(g.time) : ''}</b><span>${esc(apptT(k))}</span></button>`).join('')}` : ''}</section>`; })()}
     ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
-    ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились</b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>` : ''}
-    ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>${live() ? "Если появились вопросы — напишите куратору или позвоните в службу" : "Если появились вопросы — позвоните в службу"}: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns">${live() ? '<button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button>' : ''}<a class="btn ${live() ? 'btn-ghost' : 'btn-primary'} fl-nw" href="tel:${PHONE}">Позвонить ${PHONE_T}</a></div></section>`}
-    ${now.length ? `<div class="fl-h2">Сейчас актуально</div><div class="card fl-list">${now.map(x => row(x, { lead: 1 })).join('')}</div>` : ''}
-    ${wait.length ? `<div class="fl-h2">Ждём ответа</div><div class="card fl-list">${wait.map(x => row(x)).join('')}</div>` : ''}
-    <div class="fl-h2">Все карточки по направлениям</div>
+    ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились <span class="fl-badge">!</span></b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>`
+      : unk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Ответьте на пару вопросов <span class="fl-badge">!</span></b><span class="small">Не хватает ответа о возрасте или уровне ампутации — шаги будут точнее.</span></button>` : ''}
+    <section class="path-map pg-path" aria-label="Путь: пройденные и следующие шаги">
+      ${doneKeys.length > 2 ? `<div class="pg-more">Пройдено раньше: ${doneKeys.length - 2}</div>` : ''}
+      ${doneKeys.slice(-2).map(([k]) => findX(k)).filter(Boolean).map(x => pgNode(x, 'done')).join('')}
+      <div class="pg-node is-cur" aria-hidden="true"><span class="pg-dot">★</span><span class="pg-here">Вы здесь</span></div>
+      ${main ? mainCard(main) : `<section class="card fl-main" style="--c:var(--fl-s)"><h2>Сейчас от вас ничего не нужно</h2><p>${live() ? "Если появились вопросы — напишите куратору или позвоните в службу" : "Если появились вопросы — позвоните в службу"}: <span class="fl-nw">${PHONE_T}</span>.</p><div class="fl-btns">${live() ? '<button type="button" class="btn btn-primary" data-fl-cur="1">Написать куратору</button>' : ''}<a class="btn ${live() ? 'btn-ghost' : 'btn-primary'} fl-nw" href="tel:${PHONE}">Позвонить ${PHONE_T}</a></div></section>`}
+      ${now.length ? `<div class="pg-lbl">Дальше</div>${now.map(x => pgNode(x, 'next')).join('')}` : ''}
+      ${wait.length ? `<div class="pg-lbl">Ждём ответа</div>${wait.map(x => pgNode(x, 'wait')).join('')}` : ''}
+      ${openList.length - (main ? 1 : 0) - now.length - wait.length > 0 ? `<div class="pg-more">И ещё шагов: ${openList.length - (main ? 1 : 0) - now.length - wait.length} — в разделах ниже</div>` : ''}
+    </section>
+    <div class="fl-h2">Все шаги по разделам</div>
     ${['h', 'd', 'p', 's'].map(section).join('')}
-    ${f.ev.length ? `<button type="button" class="fl-link" data-fl-history="1">История · ${f.ev.length}</button>` : ''}
+    <div class="pg-foot"><button type="button" class="fl-link" data-fl-anketa="1">Изменить ответы о себе</button>
+    ${f.ev.length ? `<button type="button" class="fl-link" data-fl-history="1">История · ${f.ev.length}</button>` : ''}</div>
     ${documentGlossary()}`;
   };
 
@@ -787,8 +826,8 @@
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-scale', 'data-contrast', 'data-motion', 'data-targets', 'data-hand', 'data-simple'] });
 
   /* ---------- 112/103 до входа ---------- */
-  const sos = document.createElement('a'); sos.className = 'fl-sos-pre'; sos.href = 'tel:112'; sos.textContent = 'Угроза жизни? 112 или 103';
-  document.body.appendChild(sos);
+  const sos = document.createElement('a'); sos.className = 'fl-sos-pre'; sos.href = 'tel:112'; sos.textContent = 'Экстренная помощь 112'; sos.setAttribute('aria-label', 'Экстренная помощь: позвонить 112');
+  (document.querySelector('.onb-foot') || document.body).appendChild(sos); // на экране регистрации — небольшая ссылка под главной кнопкой
   const sosTick = () => { const app = $('#app'); sos.hidden = !!(app && !app.hidden); };
   setInterval(sosTick, 800); sosTick();
 
@@ -822,7 +861,7 @@
     setSt(key, { st: 'done', src: 'patient', conf: 0 }); onDone(key); log('Сделано: ' + C[key.split('@')[0]].t);
     return () => { if (prevSt) F().st[key] = prevSt; else delete F().st[key]; Q().items = JSON.parse(prevItems); F().ev.length = evN; };
   }
-  window.osnovaFlow = { feed, instances, shows, prefill, openCard, openAnketa, C, quickDone, get, apptText, apptT, upcoming, DIRS, findX, subLine, icsFor, F };
+  window.osnovaFlow = { progress: () => { const f = F(), d = Object.entries(f.st || {}).filter(([k, g]) => g.st === 'done' && C[k.split('@')[0]]).length, o = instances().filter(isOpen).length; return { done: d, total: d + o }; }, feed, instances, shows, prefill, openCard, openAnketa, C, quickDone, get, apptText, apptT, upcoming, DIRS, findX, subLine, icsFor, F };
   window.osnovaFlowSelfTest = function () {
     const keep = JSON.stringify(S.flow || {}), res = [];
     const run = (name, q, check) => { S.flow = { v4: 1, q: Object.assign({ reasonOk: 1, done: {}, now: [], items: [{ id: 'i1', limb: 'leg', side: 'R', state: '' }] }, q), st: {}, ev: [], tasks: [] };

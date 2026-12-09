@@ -63,50 +63,121 @@
   #scr-today .card{margin-bottom:18px}.td-links{margin-top:4px}
   html[data-contrast="high"] .td-sos,html[data-contrast="high"] .help-hub .hh-sos{background:#000;border:2px solid #ff8a80;color:#fff}
   html[data-contrast="high"] #a11yFab.help-fab{background:#000!important;border:2px solid #ff8a80!important;color:#FFE100!important}
-  @media(max-width:380px){.td-links{grid-template-columns:1fr}}`;
+  @media(max-width:380px){.td-links{grid-template-columns:1fr}}
+  /* доска заданий — раскладка; цвета берутся из темы */
+  .qb-head{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+  .qb-head h2{font-size:1.4rem;margin:2px 0 6px;line-height:1.15}
+  .qb-av{flex:none;width:64px;height:76px;border-radius:var(--r,18px);background:var(--grad-soft);overflow:hidden;display:grid;place-items:end center}
+  .qb-av svg{width:100%;height:100%;transform:scale(1.5);transform-origin:50% 30%}
+  .qb-lv{display:inline-flex;align-items:center;gap:6px;border:0;font:inherit;font-size:.78rem;font-weight:800;padding:5px 12px;border-radius:99px;background:var(--grad);color:#fff;cursor:pointer;min-height:32px}
+  .qb-prog{padding:14px 16px;margin-bottom:12px}
+  .qb-prog-t{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.98rem}
+  .qb-bar{height:12px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:8px}
+  .qb-bar i{display:block;height:100%;border-radius:inherit;background:var(--grad);transition:width .5s ease}
+  .qb-star{font-size:1.2rem}
+  .qb-quest{position:relative;padding:16px}
+  .qb-qh{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+  .qb-ico{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.9rem;border:2px solid var(--c,var(--line));background:var(--surface,#fff)}
+  .qb-quest.is-done .qb-ico{background:var(--grad);border-color:transparent;color:#fff}
+  .qb-tag{font-size:.78rem;font-weight:700;color:var(--c,var(--slate))}
+  .qb-xp{margin-left:auto;font-size:.74rem;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--grad-soft);color:var(--ink);white-space:nowrap}
+  .qb-quest h3{margin:6px 0 4px;font-size:1.12rem;line-height:1.25}
+  .qb-d{margin:0;font-size:.9rem;color:var(--slate);line-height:1.4}
+  .qb-quest.is-done{opacity:.92}.qb-quest.is-done h3{font-size:1.02rem}
+  .qb-quest.is-info .qb-ico{border-style:dashed;font-size:.8rem}
+  .qb-quest .td-ex{grid-template-columns:72px 1fr;margin-top:2px}.qb-quest .td-ex .hero-av{width:72px}
+  .qb-reward{position:absolute;right:14px;top:-12px;font-weight:800;font-size:.86rem;padding:5px 12px;border-radius:99px;background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.15);animation:qbUp 1.9s ease forwards;pointer-events:none}
+  @keyframes qbUp{0%{opacity:0;transform:translateY(8px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.08)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
+  .qb-pop{animation:qbPop .5s ease}
+  @keyframes qbPop{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
+  html[data-motion=off] .qb-reward,html[data-motion=off] .qb-pop{animation:none}
+  html[data-motion=off] .qb-bar i{transition:none}
+  @media (prefers-reduced-motion:reduce){.qb-reward,.qb-pop{animation:none}.qb-bar i{transition:none}}
+  .qb-links{grid-template-columns:repeat(3,minmax(0,1fr))}.qb-links .td-link{padding:12px 10px;min-width:0}#scr-today .qb-links .td-link b{font-size:.84rem;overflow-wrap:normal;word-break:normal;hyphens:none;-webkit-hyphens:none}.qb-links .td-link span{font-size:.76rem}
+  #scr-today .td-sos{margin:0 0 14px}
+  #scr-today .qb-quest .tts-btn{margin-top:0}
+  @media(max-width:340px){.qb-links{grid-template-columns:1fr}}`;
   document.head.appendChild(st);
 
-  /* ---------- Экран «Сегодня» ---------- */
+  /* ---------- Экран «Сегодня»: доска заданий дня ---------- */
   const hour = new Date().getHours(), hi = hour < 5 ? 'Доброй ночи' : hour < 12 ? 'Доброе утро' : hour < 18 ? 'Добрый день' : 'Добрый вечер';
-  function renderToday() {
+  const URGENT = ['H01', 'H03'];
+  const isoToday = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  const okDays = () => { S.game = S.game || { days: [] }; return (S.game.ok = S.game.ok || []); }; // «Всё хорошо» — отметка дня в игре, дневник не меняется
+  let lastQ = null; // состояние заданий при прошлой отрисовке — чтобы показать награду только за новое
+  function quests() {
     F.prefill();
-    const fd = F.feed(), m = fd.main, name = (S.account.name || '').split(' ')[0];
+    const fd = F.feed(), m = fd.main, t = isoToday();
+    const doneToday = Object.entries(F.F().st || {}).filter(([k, g]) => g.st === 'done' && g.upd === t && !g.auto && F.C[k.split('@')[0]]);
+    const urgent = m && URGENT.includes(m.c.id);
+    const G = window.osnovaGame, game = S.game || { days: [] };
+    const exDone = EXS.length > 0 && (EXS.every(e => S.practiceDone.includes(e.id)) || (game.days || []).includes(todayKey()));
+    const day = (S.diary || {})[todayKey()], symN = day && day.sym ? Object.keys(day.sym).length : 0;
+    return {
+      fd, m, urgent, doneToday, G,
+      route: { on: !!(m || doneToday.length), done: !urgent && doneToday.length > 0 },
+      ex: { on: EXS.length > 0, done: exDone },
+      feel: { on: true, done: symN > 0 || okDays().includes(todayKey()), sym: symN }
+    };
+  }
+  const KIND = { h: 'health', d: 'docs', p: 'prosthesis', s: 'support' };
+  const qHead = (n, done, tag, c) => `<div class="qb-qh"><span class="qb-ico" aria-hidden="true">${done ? '✓' : n}</span>
+    ${tag ? `<span class="qb-tag td-dir"${c ? ` style="--c:${c}"` : ''}>${esc(tag)}</span>` : ''}<span class="qb-xp">${done ? 'Выполнено' : '+1 к пути'}</span></div>`;
+  /* строка задания: иконка направления, заголовок, подпись, стрелка; нажатие открывает задание.
+     Вторичные действия («Сделано», «Всё хорошо») — маленькой кнопкой под строкой, отмена — в уведомлении. */
+  const qRow = ({ quest, kind, done, urgent, open, title, sub, tag, extra }) => `<section class="card td-block qb-quest td-row${done ? ' is-done' : ''}${urgent ? ' is-urgent' : ''}" data-quest="${quest}" data-kind="${kind}">
+      ${open.replace('%C', `class="td-row-main"`)}<span class="td-ic" aria-hidden="true"></span><span class="td-row-tx"><span class="sr-only">${esc(tag)}${done ? ', выполнено' : ''}: </span><b>${title}</b><span class="td-row-s">${sub}</span></span><span class="td-chev" aria-hidden="true"></span>${open.startsWith('<a') ? '</a>' : '</button>'}
+      <div class="qb-qh td-row-sub">${extra || ''}</div></section>`;
+  const btnOpen = attr => `<button type="button" %C ${attr}>`;
+  function renderToday() {
+    const q = quests(), m = q.m, name = (S.account.name || '').split(' ')[0];
     const ex = EXS, done = ex.filter(e => S.practiceDone.includes(e.id)).length, next = ex.find(e => !S.practiceDone.includes(e.id));
-    const G = window.osnovaGame, lv = G ? G.levelOf(G.total()) : null;
     const appt = F.upcoming()[0];
-    const date = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-    let n = 0;
+    const date = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), wd = new Date().toLocaleDateString('ru-RU', { weekday: 'long' });
+    const list = ['route', 'ex', 'feel'].filter(k => q[k].on), nDone = list.filter(k => q[k].done).length, all = list.length && nDone === list.length;
+    const lastDone = q.doneToday.length ? F.C[q.doneToday[q.doneToday.length - 1][0].split('@')[0]] : null;
+    const first = t => esc(t.split('. ')[0].replace(/\.$/, '')) + '.';
+    const routeQ = !q.route.on ? '' : q.route.done
+      ? qRow({ quest: 'route', kind: KIND[lastDone.dir] || 'health', done: 1, tag: 'Шаг пути', title: `Шаг сделан: ${esc(lastDone.t)}`,
+          sub: m ? `Хотите ещё? Следующий шаг: ${esc(m.c.t)}.` : 'На сегодня по маршруту всё.', open: m ? btnOpen(`data-fl-card="${esc(m.key)}" aria-label="Следующий шаг: ${esc(m.c.t)}"`) : btnOpen('data-td-go="route"') })
+      : qRow({ quest: 'route', kind: KIND[m.c.dir] || 'health', urgent: q.urgent, tag: F.DIRS[m.c.dir], title: esc(m.c.t), sub: first(m.c.text),
+          open: m.c.id === 'H01' ? '<a %C href="tel:112" aria-label="Позвонить 112">' : btnOpen(`data-fl-card="${esc(m.key)}"`),
+          extra: `${m.c.id === 'H01' ? `<button type="button" class="td-mini" data-fl-card="${esc(m.key)}">Что делать</button>` : ''}<button type="button" class="td-mini td-mini-ok" data-quick-done="${esc(m.key)}">${svg(ic.check, 'ck')} Сделано</button>` });
+    const exQ = !ex.length
+      ? qRow({ quest: 'ex', kind: 'exercise', tag: 'Упражнения', title: 'Комплекс дня ещё не назначен', sub: 'Откроется, когда специалист согласует план. Пока можно ознакомиться с упражнениями.', open: btnOpen('data-td-go="practice"') })
+      : qRow({ quest: 'ex', kind: 'exercise', done: q.ex.done, tag: 'Упражнения', title: q.ex.done ? 'Комплекс дня выполнен' : 'Комплекс дня',
+          sub: q.ex.done ? 'Персонаж стал сильнее. Завтра — новый комплекс.' : `${done} из ${ex.length} упражнений · персонаж растёт`,
+          open: next ? btnOpen(`data-td-ex="${esc(next.id)}" aria-label="${done ? 'Продолжить' : 'Начать'} комплекс дня"`) : btnOpen('data-td-go="practice"') });
+    const feelQ = qRow({ quest: 'feel', kind: 'diary', done: q.feel.done, tag: 'Самочувствие', title: q.feel.done ? 'Самочувствие отмечено' : 'Как вы сегодня?',
+          sub: q.feel.done ? (q.feel.sym ? 'Записано в дневник. Изменилось — обновите.' : 'Вы отметили: всё хорошо.') : 'Отметьте, что беспокоит, — или что всё хорошо.',
+          open: btnOpen('data-td-diary="1"'), extra: q.feel.done ? '' : '<button type="button" class="td-mini td-mini-ok" data-qb-ok="1">Всё хорошо</button>' });
+    const rows = (q.urgent ? [[routeQ, 0], [feelQ, 1], [exQ, 2]] : [[routeQ, q.route.done ? 3 : 0], [feelQ, q.feel.done ? 4 : 1], [exQ, !ex.length ? 6 : q.ex.done ? 5 : 2]]).sort((a, b) => a[1] - b[1]).map(x => x[0]).join('');
     $('#scr-today').innerHTML = `
-      <div class="td-hello"><div class="eyebrow">${esc(date)}</div><h2>${hi}${name ? ', ' + esc(name) : ''}</h2>
-        <p class="small muted" style="margin:6px 0 0">${isCarer() ? 'Здесь — главное на сегодня для вашего близкого.' : 'Здесь — главное на сегодня. Всё остальное — в «Маршруте».'}</p></div>
-      <a class="td-sos" href="tel:112"><span aria-hidden="true">⚠</span><span><b>Угроза жизни?</b> Звоните 112 или 103</span></a>
-      ${m ? `<section class="card td-block" style="--c:var(--fl-${m.c.dir})"><span class="td-num">${++n} · Главное дело</span>
-        <div class="td-dir">${esc(F.DIRS[m.c.dir])}</div>
-        <h3>${esc(m.c.t)}</h3>
-        <p class="small muted" style="margin:0">${esc(m.c.text.split('. ')[0])}.</p>
-        <div class="td-acts"><button type="button" class="btn btn-primary" data-fl-card="${esc(m.key)}">Что сделать</button>
-          <button type="button" class="btn btn-ghost" data-quick-done="${esc(m.key)}">${svg(ic.check, 'ck')} Сделано</button></div>
-      </section>` : `<section class="card td-block"><span class="td-num">${++n} · Главное дело</span><h3>Сейчас от вас ничего не нужно</h3>
-        <p class="small muted" style="margin:0">Если появятся вопросы — нажмите «Помощь».</p></section>`}
-      <section class="card td-block"><span class="td-num">${++n} · Комплекс дня</span>
-        <div class="td-ex"><div class="hero-av">${G ? G.avatar(lv.n) : ''}</div>
-          <div style="min-width:0"><h3>${!ex.length ? 'Комплекс дня ещё не назначен' : done === ex.length ? 'Выполнен — отлично!' : done ? `Осталось ${ex.length - done} из ${ex.length}` : `${ex.length} ${ex.length < 5 ? 'упражнения' : 'упражнений'}`}</h3>
-            <div class="td-dots" aria-hidden="true">${ex.map(e => `<span class="${S.practiceDone.includes(e.id) ? 'on' : ''}"></span>`).join('')}</div>
-            ${!ex.length ? '<span class="small muted" style="display:block;margin-bottom:4px">Откроется, когда специалист согласует план. Пока можно ознакомиться с упражнениями.</span>' : ''}
-            ${next ? `<span class="small" style="display:block;margin-bottom:4px">${done ? 'Дальше' : 'Первое'}: <b>${esc(next.t)}</b></span>` : ''}
-            ${lv ? `<span class="small muted">Персонаж: уровень ${lv.n} — «${lv.t}»</span>` : ''}</div></div>
-        <div class="td-acts">${next ? `<button type="button" class="btn btn-primary" data-td-ex="${esc(next.id)}">${done ? 'Продолжить' : 'Начать'}</button>` : ''}
-          <button type="button" class="btn btn-ghost" data-td-go="practice">Весь комплекс</button></div>
+      <section class="card qb-prog td-hello td-hero" aria-live="polite">
+        <div class="td-hero-tx"><h2>Сегодня</h2><div class="td-date"><span class="sr-only">${esc(wd)}, </span>${esc(date)}</div>
+          <p class="td-hi">${hi}${name ? ', ' + esc(name) : ''}.${all ? ' <span class="qb-star" aria-hidden="true">★</span>' : ''}</p></div>
+        <div class="qb-bar td-ring" role="progressbar" aria-label="Задания на сегодня: ${nDone} из ${list.length}" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${nDone}">
+          <span class="td-ring-in" aria-hidden="true"><b>${nDone} из ${list.length}</b><span>${list.length === 1 ? 'задания' : 'заданий'}</span></span></div>
+        <p class="small td-hero-note">${all ? 'Все задания выполнены — отличный день!' : isCarer() ? 'Задания для вашего близкого. Отмечайте то, что сделано вместе.' : 'Выполните задания — и день засчитан.'}</p>
       </section>
-      ${appt ? `<section class="card td-block"><span class="td-num">${++n} · Ближайший приём</span>
-        <h3>${esc(F.apptT(appt[0]))}</h3><p class="small muted" style="margin:0">${esc(F.apptText(appt[1]))}</p>
-        <div class="td-acts"><button type="button" class="btn btn-ghost" data-fl-card="${esc(appt[0])}">Открыть</button></div></section>` : ''}
-      <div class="td-links">
-        <button type="button" class="td-link" data-td-go="route"><b>Весь маршрут</b><span>Здоровье, документы, протез, поддержка</span></button>
-        <button type="button" class="td-link" data-td-diary="1"><b>Как вы сегодня?</b><span>Отметить самочувствие</span></button>
-        <button type="button" class="td-link" data-td-go="docs"><b>Мои документы</b><span>МСЭ, ИПРА, сертификат</span></button>
-        <button type="button" class="td-link" data-help-hub="1"><b>Помощь</b><span>Служба, консультант, 112</span></button>
+      <div class="td-list">${rows}
+      ${appt ? qRow({ quest: 'appt', kind: 'calendar', tag: 'Ближайший приём', title: esc(F.apptT(appt[0])), sub: esc(F.apptText(appt[1])), open: btnOpen(`data-fl-card="${esc(appt[0])}"`) }).replace('td-block qb-quest td-row', 'td-block qb-appt td-row') : ''}</div>
+      <a class="td-sos" href="tel:112" aria-label="Экстренная помощь: позвонить 112. Также можно звонить 103"><span class="td-sos-ic" aria-hidden="true"></span><span class="td-sos-tx"><b>Экстренная помощь</b><span>112 / 103</span></span></a>
+      <div class="td-links qb-links">
+        <button type="button" class="td-link" data-kind="route" data-td-go="route"><b>Мой путь</b><span>Все шаги</span></button>
+        <button type="button" class="td-link" data-kind="docs" data-td-go="docs"><b>Документы</b><span>МСЭ, ИПРА</span></button>
+        <button type="button" class="td-link" data-kind="calendar" data-my-dates="1"><b>Мои даты</b><span>Приёмы</span></button>
       </div>`;
+    // награда — только за задание, выполненное с прошлой отрисовки
+    const now = { day: todayKey(), route: q.route.done, ex: q.ex.done, feel: q.feel.done };
+    if (lastQ && lastQ.day === now.day) ['route', 'ex', 'feel'].forEach(k => { if (now[k] && !lastQ[k]) reward(k, nDone, list.length); });
+    lastQ = now;
+  }
+  function reward(k, nDone, total) {
+    const card = $(`#scr-today [data-quest="${k}"]`); if (!card) return;
+    card.insertAdjacentHTML('beforeend', `<span class="qb-reward" role="status">${nDone === total ? '★ Все задания!' : '+1 к пути'}</span>`);
+    card.classList.add('qb-pop');
+    setTimeout(() => { const r = $('.qb-reward', card); if (r) r.remove(); card.classList.remove('qb-pop'); }, 1900);
   }
   window.renderToday = renderToday;
 
@@ -116,7 +187,7 @@
     sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Помощь</div><h2 id="sheetTitle" style="margin-top:6px">Чем помочь?</h2></div>
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
       <div class="help-hub">
-        <div class="hh-sos"><b>Угроза жизни</b><p class="small" style="margin:4px 0 0">Сильное кровотечение, высокая температура с ознобом, потеря сознания — не ждите ответа куратора.</p>
+        <div class="hh-sos"><b>Экстренная помощь · 112 / 103</b><p class="small" style="margin:4px 0 0">Сильное кровотечение, высокая температура с ознобом, потеря сознания — не ждите ответа куратора.</p>
           <div class="td-acts"><a class="btn" href="tel:112">Позвонить 112</a><a class="btn" href="tel:103">Позвонить 103</a></div></div>
         <a class="hh-row" href="tel:${PHONE}"><span class="hh-ic" aria-hidden="true">📞</span><span><b>Позвонить в службу «Основа»</b><span class="small" style="white-space:nowrap">${PHONE_T}</span></span></a>
         <button type="button" class="hh-row" data-hh="ai"><span class="hh-ic" aria-hidden="true">✦</span><span><b>Спросить консультанта</b><span class="small">Ответ на вопрос о протезе, документах, уходе</span></span></button>
@@ -151,8 +222,11 @@
     const g = e.target.closest('[data-td-go]'); if (g) return go(g.dataset.tdGo);
     const x = e.target.closest('[data-td-ex]'); if (x) return openEx(x.dataset.tdEx);
     if (e.target.closest('[data-td-diary]')) return openDiary();
+    if (e.target.closest('[data-qb-ok]')) { const d = okDays(), k = todayKey(); if (!d.includes(k)) d.push(k); refreshAll();
+      return toast('Отмечено: всё хорошо', [{ t: 'Отменить', fn: () => { const i = okDays().indexOf(k); if (i > -1) okDays().splice(i, 1); refreshAll(); toast('Отметка снята'); } }]); }
     if (e.target.closest('[data-help-hub]')) return openHelpHub();
     if (e.target.closest('[data-goto-docs]')) return go('docs');
+    if (e.target.closest('[data-me-edit]') && window.openProfileEdit) return openProfileEdit();
   });
 
   /* ---------- «Я»: быстрые ссылки на документы и сообщество ---------- */
@@ -160,16 +234,35 @@
   window.renderMe = renderMe = function () {
     _renderMe.apply(this, arguments);
     const hero = $('#scr-me .cabinet-hero');
-    const links = `<div class="td-links" style="margin:0 0 14px">
-      <button type="button" class="td-link" data-td-go="docs"><b>Мои документы</b><span>МСЭ, ИПРА, сертификат</span></button>
-      <button type="button" class="td-link" data-td-go="help"><b>Сообщество</b><span>Специалисты, встречи, предприятия</span></button></div>`;
-    if (hero) hero.insertAdjacentHTML('afterend', links); else $('#scr-me').insertAdjacentHTML('afterbegin', links);
+    const av = hero && $('.cabinet-avatar', hero), ini = (S.account.name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+    if (av && ini) av.innerHTML = `<span class="cabinet-ini" aria-hidden="true">${esc(ini)}</span>`;
+    const P = F.progress ? F.progress() : { done: 0, total: 0 }, pc = P.total ? Math.round(P.done / P.total * 100) : 0;
+    const prog = `<section class="card me-prog" aria-label="Мой прогресс"><div style="flex:1;min-width:0"><b class="me-prog-h">Мой прогресс</b>
+      <span class="small muted">Пройдено ${P.done} из ${P.total} шагов маршрута</span></div>
+      <div class="me-ring" role="progressbar" aria-label="Маршрут пройден на ${pc}%" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pc}" style="--p:${pc}"><b aria-hidden="true">${pc}%</b></div></section>`;
+    const links = `<div class="td-links me-tiles" style="margin:0 0 14px">
+      <button type="button" class="td-link" data-kind="me" data-me-edit="1"><b>Мои данные</b><span>Имя, телефон, город</span></button>
+      <button type="button" class="td-link" data-kind="docs" data-td-go="docs"><b>Мои документы</b><span>МСЭ, ИПРА, сертификат</span></button>
+      <button type="button" class="td-link" data-kind="people" data-td-go="help"><b>Сообщество</b><span>Специалисты, встречи, предприятия</span></button></div>`;
+    if (hero) hero.insertAdjacentHTML('afterend', prog + links); else $('#scr-me').insertAdjacentHTML('afterbegin', prog + links);
   };
+
+  /* шапка: колокольчик уведомлений — как в референсе (то же окно, что в «Я») */
+  const hdr = $('#topbar'), tts = $('#ttsBtn');
+  if (hdr && tts && window.openNotifSheet) {
+    const bell = document.createElement('button'); bell.type = 'button'; bell.className = 'icon-btn hdr-bell'; bell.id = 'hdrBell'; bell.setAttribute('aria-label', 'Уведомления');
+    bell.addEventListener('click', () => window.openNotifSheet()); tts.before(bell);
+    const _und = window.updateNotifDot;
+    if (_und) window.updateNotifDot = updateNotifDot = function () { const r = _und.apply(this, arguments); bell.classList.toggle('has-notif', !!(S.notifs && S.notifs.length && !S.notifSeen)); return r; };
+  }
 
   /* боковая панель на «Сегодня»: «Главное сейчас» уже в центре экрана — не дублируем */
   const _renderAside = window.renderAside;
   window.renderAside = renderAside = function () { _renderAside.apply(this, arguments); const b = $('#aside [data-aside-route]'); if (b && b.parentElement) b.parentElement.style.display = S.tab === 'today' ? 'none' : ''; };
 
+  /* закрыли дневник или карточку — задания дня обновляются (награда, если что-то выполнено) */
+  const _closeSheet = window.closeSheet;
+  window.closeSheet = closeSheet = function () { const r = _closeSheet.apply(this, arguments); if (S.tab === 'today' && window.renderToday) window.renderToday(); return r; };
   /* после выполнения упражнения с экрана «Сегодня» — вернуть обновлённый экран */
   const _complete = window.complete;
   window.complete = complete = function () { const r = _complete.apply(this, arguments); if (S.tab === 'today') window.renderToday(); return r; };

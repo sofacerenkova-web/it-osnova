@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 260" width="360" height="260">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EAF1FF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#DCE8FF" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="m1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#C9DAFF"/><stop offset="1" stop-color="#E9F0FF"/>
+    </linearGradient>
+    <linearGradient id="m2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A9C2FB"/><stop offset="1" stop-color="#DDE8FF"/>
+    </linearGradient>
+    <linearGradient id="m3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#86A6F4"/><stop offset=".7" stop-color="#CBDAFD"/><stop offset="1" stop-color="#E6EEFF"/>
+    </linearGradient>
+    <linearGradient id="frame" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#CFE0FF" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#8FB0FF" stop-opacity=".9"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#6D8FF0"/><stop offset="1" stop-color="#A9C3FF"/>
+    </linearGradient>
+    <linearGradient id="door" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5E84F2"/>
+      <stop offset=".55" stop-color="#9FD9FF"/>
+      <stop offset="1" stop-color="#F2FFFB"/>
+    </linearGradient>
+    <linearGradient id="person" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F5BEA" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#5E84F2" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="path" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#34CFA4"/>
+      <stop offset=".55" stop-color="#5EE6C0"/>
+      <stop offset="1" stop-color="#D9FFF3"/>
+    </linearGradient>
+    <linearGradient id="pathHi" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity=".95"/>
+    </linearGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#7FA2FF" stop-opacity=".75"/>
+      <stop offset=".6" stop-color="#9FC0FF" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#9FC0FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mintGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#5EE6C0" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#5EE6C0" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="b6" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+    <filter id="b3" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="b1" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/></filter>
+  </defs>
+
+  <rect x="0" y="40" width="360" height="220" fill="url(#sky)"/>
+  <!-- mountains -->
+  <path d="M0 170 L40 128 L70 146 L118 92 L160 140 L196 112 L240 150 L292 98 L330 132 L360 118 L360 260 L0 260Z" fill="url(#m1)" opacity=".85"/>
+  <path d="M118 92 L132 108 L124 106 L116 116 L110 104Z M292 98 L304 112 L296 110 L288 118 L282 108Z" fill="#fff" opacity=".8"/>
+  <path d="M0 196 L54 150 L92 176 L140 136 L190 180 L250 158 L300 140 L360 176 L360 260 L0 260Z" fill="url(#m2)" opacity=".9"/>
+  <path d="M140 136 L152 148 L145 146 L138 154 L132 144Z" fill="#fff" opacity=".7"/>
+  <path d="M0 214 L60 186 L120 204 L190 190 L260 200 L320 182 L360 196 L360 260 L0 260Z" fill="url(#m3)" opacity=".8"/>
+
+  <!-- portal halo -->
+  <ellipse cx="236" cy="128" rx="92" ry="96" fill="url(#halo)"/>
+  <ellipse cx="236" cy="212" rx="80" ry="16" fill="url(#mintGlow)"/>
+
+  <!-- portal 3D side + frame -->
+  <rect x="194" y="30" width="100" height="180" rx="8" fill="none" stroke="#6F93FF" stroke-width="6" opacity=".45" filter="url(#b6)"/>
+  <path d="M276 34 L290 25 L290 200 L276 208Z" fill="url(#side)" opacity=".85"/>
+  <path d="M196 34 L210 25 L290 25 L276 34Z" fill="#FFFFFF" opacity=".95"/>
+  <path d="M196 34 L210 25 L290 25" fill="none" stroke="#fff" stroke-width="1.2"/>
+  <rect x="196" y="34" width="80" height="174" rx="5" fill="url(#frame)"/>
+  <rect x="196.5" y="34.5" width="79" height="173" rx="5" fill="none" stroke="#fff" stroke-width="1.5" opacity=".9"/>
+  <!-- opening -->
+  <rect x="210" y="56" width="52" height="152" rx="3" fill="url(#door)"/>
+  <rect x="210" y="56" width="52" height="152" rx="3" fill="#FFFFFF" opacity=".25" filter="url(#b3)"/>
+  <path d="M210 56 L216 62 L216 208 L210 208Z" fill="#3C64E0" opacity=".35"/>
+  <path d="M210 56 L262 56 L256 62 L216 62Z" fill="#3C64E0" opacity=".3"/>
+  <ellipse cx="236" cy="200" rx="24" ry="10" fill="#FFFFFF" filter="url(#b6)"/>
+  <!-- person -->
+  <g fill="url(#person)">
+    <circle cx="238" cy="122" r="6"/>
+    <path d="M238 130 c-6 0-9.5 3-10 9 l-1.6 24 c-.2 2.4 3.4 2.8 3.8.4 l1.8-15 1.4 0 -.8 27 -.4 21 c0 2.6 4 2.6 4.2 0 l1.6-26 l1.6 26 c.2 2.6 4.2 2.6 4.2 0 l-.4-21 -.8-27 1.4 0 1.8 15 c.4 2.4 4 2 3.8-.4 l-1.6-24 c-.5-6-4-9-10-9z"/>
+  </g>
+  <!-- glass sheen -->
+  <path d="M200 38 L214 38 L204 200 L200 200Z" fill="#fff" opacity=".55"/>
+  <path d="M270 40 L273 40 L273 206 L270 206Z" fill="#fff" opacity=".5"/>
+
+  <!-- path glow -->
+  <path d="M-14 246 C40 226 104 242 144 228 C180 216 170 210 214 205 L262 205 C232 214 244 230 204 250 C164 266 110 260 76 270 L-14 270Z" fill="#5EE6C0" opacity=".6" filter="url(#b6)"/>
+  <!-- path ribbon -->
+  <path d="M-10 250 C40 230 104 246 144 232 C180 220 170 213 214 208 L258 208 C230 215 240 228 200 246 C162 262 110 256 76 266 L-10 266Z" fill="url(#path)"/>
+  <path d="M0 250 C46 236 104 248 148 234 C176 224 178 214 222 209" fill="none" stroke="url(#pathHi)" stroke-width="2.2" stroke-linecap="round" filter="url(#b1)"/>
+  <path d="M0 250 C46 236 104 248 148 234 C176 224 178 214 222 209" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".8"/>
+
+  <!-- sparkles -->
+  <g fill="#fff">
+    <circle cx="170" cy="70" r="1.6" opacity=".9"/><circle cx="302" cy="72" r="1.3" opacity=".8"/>
+    <circle cx="186" cy="160" r="1.2" opacity=".9"/><circle cx="314" cy="170" r="1.5" opacity=".8"/>
+  </g>
+  <g fill="#5EE6C0"><circle cx="120" cy="226" r="1.6"/><circle cx="300" cy="214" r="1.4" opacity=".8"/></g>
+</svg>
