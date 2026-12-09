@@ -127,6 +127,26 @@
   .fl-sos{display:flex;align-items:stretch;gap:0;background:#fdecea;border:1px solid rgba(193,63,39,.45);border-radius:14px;margin:0 0 12px;overflow:hidden}
   .fl-sos a{flex:1;color:var(--fl-warn);padding:10px 14px;font-size:.9rem;text-decoration:none}.fl-sos a b{margin-right:4px}
   .fl-sos-i{border:0;border-left:1px solid rgba(193,63,39,.3);background:transparent;color:var(--fl-warn);font:inherit;font-weight:700;min-width:48px;cursor:pointer}
+  .cx-h{font-size:1.15rem;margin:6px 0 6px}
+  .cx-tools{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+  .cx-tools .btn{flex:1 1 140px;min-height:44px}
+  .cx-g{margin:12px 0 4px}
+  .cx-gh{font-weight:700;margin:0 0 6px}
+  .cx-gh span{font-weight:500;color:var(--slate)}
+  .cx-row{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}
+  .cx-cb{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:#2F5BEA}
+  .cx-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .cx-tx b{font-size:1rem;line-height:1.3}
+  .cx-d{font-size:.9rem;color:var(--slate)}
+  .cx-more summary{cursor:pointer;color:#2F5BEA;font-weight:600;font-size:.9rem;margin-top:4px}
+  .cx-more p,.cx-more ol{font-size:.92rem;line-height:1.45;margin:6px 0 0}
+  .cx-more ol{padding-left:20px}
+  .cx-warn{color:#9A5B00}
+  .cx-save{margin-top:14px;min-height:52px}
+  .cx-done{margin:10px 0 0;padding:10px 12px;border-radius:14px;background:#E6F8F1;color:#0B5E47;font-weight:600}
+  .cx-done.cx-err{background:#FDE8EC;color:#B3123A}
+  .cx-last{color:#0B5E47;font-weight:600;margin:0 0 8px}
+  html[data-contrast="high"] .cx-done{background:#000;color:#FFE100;border:2px solid #FFE100}
   .fl-apptsave{margin-top:14px;min-height:52px}
   .fl-err{color:#B3123A;font-weight:600;margin:8px 0 0}
   .fl-saved{display:flex;flex-direction:column;gap:3px;margin-top:12px;padding:12px 14px;border-radius:16px;background:#E6F8F1;color:#0B5E47;font-size:.95rem;line-height:1.4}
@@ -879,7 +899,57 @@
       f.plan = Object.assign({ leg: planFor('leg'), arm: planFor('arm') }, f.plan || {}, { [l]: n }); delete f.planLevel;
       S.rehab = Object.assign({}, S.rehab || {}, { [l]: Math.max(1, n) }); f.ev.push({ d: today(), t: `Допуск к упражнениям (${l === 'leg' ? 'нога' : 'рука'}): ${n ? 'уровень ' + n : 'отозван'}` });
       toast(`Допуск сохранён: ${l === 'leg' ? 'нога' : 'рука'}`); }));
+    curExercises(host);
   };
+
+  /* ---------- Кабинет службы: выбор упражнений для пациента ---------- */
+  function curExercises(host) {
+    const all = (typeof exsAll === 'function' ? exsAll() : []);
+    if (!all.length) return;
+    const f = F(), pick = (f.exPick && f.exPick.ids) || [];
+    const isOn = e => pick.length ? pick.includes(e.id) : exAllowed(e);
+    const groups = [['leg', 'Нога'], ['arm', 'Рука']].map(([l, t]) => [l, t, all.filter(e => exLimb(e) === l)]).filter(g => g[2].length);
+    const row = e => `<label class="cx-row">
+        <input type="checkbox" class="cx-cb" data-cx="${esc(e.id)}" data-cx-limb="${exLimb(e)}" ${isOn(e) ? 'checked' : ''}>
+        <span class="cx-tx"><b>${esc(e.t)}</b><span class="cx-d">${esc(e.d || '')}</span>
+          <details class="cx-more"><summary>Подробнее</summary>
+            ${e.why ? `<p><b>Зачем:</b> ${esc(e.why)}</p>` : ''}
+            ${(e.how || []).length ? `<ol>${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
+            ${e.warn ? `<p class="cx-warn">${esc(e.warn)}</p>` : ''}
+          </details></span></label>`;
+    host.insertAdjacentHTML('beforeend', `<section class="card cx" id="curEx">
+      <div class="eyebrow">Упражнения пациента</div>
+      <h3 class="cx-h">Выберите упражнения для комплекса дня</h3>
+      <p class="small muted" style="margin:0 0 10px">Список подобран по уровню ампутации и возрасту пациента. Откройте «Подробнее», чтобы прочитать описание. Отмеченные упражнения появятся у пациента в «Практике» после сохранения.</p>
+      ${f.exPick && f.exPick.at ? `<p class="small cx-last">Последнее назначение: ${esc(fd(f.exPick.at))} · ${pick.length} упр.</p>` : ''}
+      <div class="cx-tools"><button type="button" class="btn btn-ghost" data-cx-all="1">Выбрать все</button><button type="button" class="btn btn-ghost" data-cx-none="1">Снять все</button></div>
+      ${groups.map(([l, t, list]) => `<div class="cx-g"><div class="cx-gh">${t} · <span data-cx-n="${l}"></span></div>${list.map(row).join('')}</div>`).join('')}
+      <button type="button" class="btn btn-primary btn-block cx-save" data-cx-save="1">Сохранить и отправить пациенту</button>
+      <p class="small cx-done" role="status" hidden></p>
+    </section>`);
+    const box = $('#curEx', host) || $('#curEx');
+    const count = () => groups.forEach(([l]) => { const n = $$(`[data-cx-limb="${l}"]`, box), c = n.filter(x => x.checked).length; const el = $(`[data-cx-n="${l}"]`, box); if (el) el.textContent = `выбрано ${c} из ${n.length}`; });
+    count();
+    box.addEventListener('change', e => { if (e.target.matches('.cx-cb')) count(); });
+    $('[data-cx-all]', box).addEventListener('click', () => { $$('.cx-cb', box).forEach(x => { x.checked = true; }); count(); });
+    $('[data-cx-none]', box).addEventListener('click', () => { $$('.cx-cb', box).forEach(x => { x.checked = false; }); count(); });
+    $('[data-cx-save]', box).addEventListener('click', () => {
+      const ids = $$('.cx-cb', box).filter(x => x.checked).map(x => x.dataset.cx), out = $('.cx-done', box);
+      if (!ids.length) { out.hidden = false; out.textContent = 'Отметьте хотя бы одно упражнение.'; out.className = 'small cx-done cx-err'; return; }
+      const limbs = new Set($$('.cx-cb', box).filter(x => x.checked).map(x => x.dataset.cxLimb));
+      f.plan = Object.assign({ leg: planFor('leg'), arm: planFor('arm') }, f.plan || {}); delete f.planLevel;
+      ['leg', 'arm'].forEach(l => { if (limbs.has(l) && !f.plan[l]) f.plan[l] = 1; if (!limbs.has(l)) f.plan[l] = 0; }); // выбранные упражнения = допуск по этой конечности
+      f.exPick = { ids, at: today() };
+      f.ev.push({ d: today(), t: `Куратор назначил комплекс: ${ids.length} упр.` });
+      if (typeof pushNotif === 'function') pushNotif({ k: 'ex', t: 'Куратор назначил комплекс упражнений', d: `${ids.length} упр. — откройте «Практику»`, w: fd(today()) });
+      if (typeof updateNotifDot === 'function') updateNotifDot();
+      const API = window.OSNOVA_API; if (API && API.on() && API.staff && window.__flowPid) API.post(`/curator/patients/${encodeURIComponent(window.__flowPid)}/exercises`, { ids, plan: f.plan }, true).catch(() => {});
+      $$('[data-fl-plan]', host).forEach(sel => { sel.value = String(f.plan[sel.dataset.flPlan] || 0); });
+      out.hidden = false; out.className = 'small cx-done';
+      out.textContent = `Сохранено ${fd(today())}: ${ids.length} упр. Пациент увидит их в «Практике» в комплексе дня и получит уведомление.`;
+      toast('Комплекс отправлен пациенту');
+    });
+  }
 
   /* ---------- Проверки из Excel врача (консоль: osnovaFlowSelfTest()) ---------- */
   /* Отметить «Сделано» одним нажатием; возвращает функцию «Отменить» */

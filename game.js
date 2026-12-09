@@ -146,7 +146,7 @@
       <div class="px-art">${dm ? `<span class="px-chip"><span class="px-chip-ic" aria-hidden="true"></span>${esc(dm[1])} мин</span>` : ''}
         <button type="button" class="px-play" data-px-play="${mex ? esc(mex.id) : ''}" aria-label="${mex ? 'Начать: ' + esc(mex.t) : 'Посмотреть упражнения для ознакомления'}"></button></div>
       <h3 class="px-t">${mex ? esc(mex.t) : 'Комплекс дня ещё не назначен'}</h3>
-      ${mex ? `<p class="px-ok"><span class="px-ok-ic" aria-hidden="true"></span>Упражнения согласованы со специалистом</p>` : `<p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>`}
+      ${mex ? `<p class="px-ok"><span class="px-ok-ic" aria-hidden="true"></span>${(S.flow && S.flow.exPick && S.flow.exPick.at) ? 'Комплекс назначил куратор · ' + esc(String(S.flow.exPick.at).split('-').reverse().slice(0, 2).join('.')) + ' · ' + EXS.length + ' упр.' : 'Упражнения согласованы со специалистом'}</p>` : `<p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>`}
       <div class="px-cur"><button type="button" class="btn btn-ghost btn-block" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Обсудить упражнения с куратором</button>
         <p class="small muted">Не получается, болит или что-то непонятно — напишите или позвоните куратору, не дожидаясь приёма.</p></div>
     </section>`;

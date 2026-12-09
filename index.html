@@ -3547,7 +3547,7 @@ function ageExtras() { // упражнения, вынесенные из ком
 }
 /* Допуск к упражнениям — отдельно для ноги и руки; ставит специалист в кабинете службы (S.flow.plan). До допуска — только ознакомление */
 const EX_ARM_IDS = () => new Set([...EXS_ARM, ...EXS_SECONDARY_ARM, ...EXS_SECONDARY_COMMON_ARM, EXS_SECONDARY_UPGRADE.arm].filter(Boolean).map(e => e.id));
-const exLimb = e => EX_ARM_IDS().has(e.id) ? 'arm' : 'leg';
+const exLimb = e => { const b = typeof routeBranch === 'function' ? routeBranch() : 'both'; if (b === 'leg') return 'leg'; if (b === 'arm') return 'arm'; return EX_ARM_IDS().has(e.id) ? 'arm' : 'leg'; }; // общие упражнения (дыхание) — к той конечности, что ампутирована
 function planFor(limb) { const f = S.flow || {}, p = f.plan || {}; return +(p[limb] != null ? p[limb] : (f.planLevel || 0)) || 0; }
 const exAllowed = e => planFor(exLimb(e)) > 0;
 const armBoth = () => (S.amp['R-arm'] && S.amp['L-arm']) || (S.pros || []).filter(p => prosLimb(p) === 'arm').length > 1;
@@ -3562,7 +3562,9 @@ function exFix(e) { // правки врача 08.12: пассивная кис�
   return e;
 }
 const exsAll = () => ageAdjust(exsFor()).map(exFix).filter(Boolean);
-Object.defineProperty(globalThis, 'EXS', { get: () => exsAll().filter(exAllowed) }); // комплекс дня — только с допуском
+/* Куратор/специалист может отметить конкретные упражнения (S.flow.exPick.ids) — тогда в комплексе дня только они */
+const exPicked = e => { const p = (S.flow || {}).exPick; return !p || !p.ids || !p.ids.length || p.ids.includes(e.id); };
+Object.defineProperty(globalThis, 'EXS', { get: () => exsAll().filter(exAllowed).filter(exPicked) }); // комплекс дня — только с допуском и назначенные
 const exsIntro = () => exsAll().filter(e => !exAllowed(e)); // без допуска — ознакомление
 function practiceSubtitle() {
   const b = routeBranch(), lvl = ampList()[0]?.toLowerCase();
