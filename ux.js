@@ -90,8 +90,9 @@
         <p class="small muted" style="margin:0">Если появятся вопросы — нажмите «Помощь».</p></section>`}
       <section class="card td-block"><span class="td-num">${++n} · Комплекс дня</span>
         <div class="td-ex"><div class="hero-av">${G ? G.avatar(lv.n) : ''}</div>
-          <div style="min-width:0"><h3>${!ex.length ? 'Комплекс не назначен' : done === ex.length ? 'Выполнен — отлично!' : done ? `Осталось ${ex.length - done} из ${ex.length}` : `${ex.length} ${ex.length < 5 ? 'упражнения' : 'упражнений'}`}</h3>
+          <div style="min-width:0"><h3>${!ex.length ? 'Комплекс дня ещё не назначен' : done === ex.length ? 'Выполнен — отлично!' : done ? `Осталось ${ex.length - done} из ${ex.length}` : `${ex.length} ${ex.length < 5 ? 'упражнения' : 'упражнений'}`}</h3>
             <div class="td-dots" aria-hidden="true">${ex.map(e => `<span class="${S.practiceDone.includes(e.id) ? 'on' : ''}"></span>`).join('')}</div>
+            ${!ex.length ? '<span class="small muted" style="display:block;margin-bottom:4px">Откроется, когда специалист согласует план. Пока можно ознакомиться с упражнениями.</span>' : ''}
             ${next ? `<span class="small" style="display:block;margin-bottom:4px">${done ? 'Дальше' : 'Первое'}: <b>${esc(next.t)}</b></span>` : ''}
             ${lv ? `<span class="small muted">Персонаж: уровень ${lv.n} — «${lv.t}»</span>` : ''}</div></div>
         <div class="td-acts">${next ? `<button type="button" class="btn btn-primary" data-td-ex="${esc(next.id)}">${done ? 'Продолжить' : 'Начать'}</button>` : ''}
@@ -121,6 +122,7 @@
         <button type="button" class="hh-row" data-hh="ai"><span class="hh-ic" aria-hidden="true">✦</span><span><b>Спросить консультанта</b><span class="small">Ответ на вопрос о протезе, документах, уходе</span></span></button>
         <button type="button" class="hh-row" data-hh="cur"><span class="hh-ic" aria-hidden="true">💬</span><span><b>${live ? 'Написать куратору' : 'Куратор'}</b><span class="small">${live ? 'Ответит в рабочее время' : 'Переписка пока не подключена — звоните в службу'}</span></span></button>
         <button type="button" class="hh-row" data-hh="urgent"><span class="hh-ic" aria-hidden="true">🩺</span><span><b>Когда срочно к врачу</b><span class="small">Признаки, при которых не ждать</span></span></button>
+        <p class="small muted" style="margin:4px 0 10px">Служба и куратор отвечают в рабочее время. В другое время: угроза жизни — 112 или 103; ухудшение раны или температура — неотложная помощь или поликлиника.</p>
         <button type="button" class="hh-row" data-hh="help"><span class="hh-ic" aria-hidden="true">👥</span><span><b>Специалисты и сообщество</b><span class="small">Юрист, психолог, встречи, протезные предприятия</span></span></button>
       </div>`);
     $$('[data-hh]', $('#sheet')).forEach(b => b.addEventListener('click', () => {

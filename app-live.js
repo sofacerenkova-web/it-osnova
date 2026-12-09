@@ -83,11 +83,13 @@
   window.osnovaResetLocal = () => { lsSet(LS_STATE, null); lsSet(LS_TOKEN, null); location.reload(); };
 
   /* ---------- Дневник, этапы — события на сервер ---------- */
-  window.osnovaSymptomSync = (id, lvl) => {
+  window.osnovaSymptomSync = (id, lvl, mode) => {
     const s = symById(id);
     if (!API.on() || !API.token) return;
-    safe(API.post('/me/diary', { date: todayKey(), symptom: id, level: lvl }));
-    if (lvl != null && s && s.alarm) safe(API.post('/me/appeals', { channel: 'diary', hot: true, text: `Дневник: ${s.t}` }));
+    safe(API.post('/me/diary', { date: todayKey(), symptom: id, level: lvl, present: true }));
+    // в кабинете службы медицинское ухудшение и техническая поломка — разные обращения
+    if (mode === 'select' && s && (s.alarm || id === 'broken'))
+      safe(API.post('/me/appeals', { channel: 'diary', kind: s.alarm ? 'medical' : 'technical', hot: !!s.alarm, text: `Дневник: ${s.t}` }));
   };
   window.bridgeStageComplete = n => { if (API.on() && API.token) safe(API.post('/me/events', { type: 'stage_done', stage: n })); };
 

@@ -2312,6 +2312,10 @@ const STEPS_ALL = [
       <div class="pros-types" role="radiogroup" aria-label="Тип протеза">
         ${PROS_TYPES.map(t => `<button type="button" class="chip" role="radio" aria-checked="${pr.type === t}" data-pros-type="${t}" data-pi="${pi}">${t}</button>`).join('')}
       </div>
+      ${prosLimb(pr) === 'arm' ? `<p class="small muted" style="margin:0 0 6px">Какая кисть у протеза</p>
+      <div class="chips" role="radiogroup" aria-label="Тип кисти" style="margin-bottom:12px">
+        ${[['active', 'Активная (биоэлектрическая или тяговая)'], ['passive', 'Косметическая, без управления'], ['', 'Не знаю']].map(([v, t]) => `<button type="button" class="chip small" role="radio" aria-checked="${(pr.hand || '') === v}" data-pros-hand="${v}" data-pi="${pi}">${t}</button>`).join('')}
+      </div>` : ''}
       <p class="small muted" style="margin:0 0 6px">Сторона</p>
       <div class="chips" role="radiogroup" aria-label="Сторона" style="margin-bottom:12px">
         ${[['R', 'Правая'], ['L', 'Левая']].map(([v, t]) => `<button type="button" class="chip small" role="radio" aria-checked="${pr.side === v}" data-pros-side="${v}" data-pi="${pi}">${t}</button>`).join('')}
@@ -2491,6 +2495,7 @@ $('#onbBody').addEventListener('click', e => {
   if (d.prosAdd) { S.pros.push(prosNew()); S._mcalOpen = null; renderStep(); { const b = $('#onbBody'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } }
   if (d.prosDel !== undefined) { S.pros.splice(+d.prosDel, 1); S._mcalOpen = null; renderStep(); }
   if (pr && d.prosType) { pr.type = d.prosType; renderStep(); }
+  if (pr && d.prosHand !== undefined) { pr.hand = d.prosHand; renderStep(); }
   if (pr && d.prosSide) { pr.side = pr.side === d.prosSide ? null : d.prosSide; renderStep(); }
   if (pr && d.mcalToggle) { S._mcalOpen = S._mcalOpen === +d.pi ? null : +d.pi; S._mcalYear = null; renderStep(); }
   if (pr && d.mcalYear) { S._mcalYear = (S._mcalYear || (pr.issued ? +pr.issued.slice(0, 4) : new Date().getFullYear())) + +d.mcalYear; renderStep(); }
@@ -2641,6 +2646,8 @@ const SYMPTOMS_SEC = [
   { id: 'other',   t: 'Другое',                    c: '#7A879B', alarm: false }
 ];
 const symList = () => S.secondary ? SYMPTOMS_SEC : SYMPTOMS;
+const SYM_SCORED = ['phantom', 'wound', 'edema', 'chafe', 'socket']; // интенсивность 0–10 — только для боли и дискомфорта
+const SYM_TEMP = ['fever']; // для температуры — измеренное значение
 const symById = id => SYMPTOMS.find(s => s.id === id) || SYMPTOMS_SEC.find(s => s.id === id);
 const dkey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const todayKey = () => dkey(new Date());
@@ -2815,10 +2822,12 @@ function diaryPanel() {
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:8px">
           <i class="sym-dot" style="background:${s.c}"></i>
           <b style="flex:1;font-size:.94rem">${s.t}</b>
-          <span class="num" style="color:var(--indigo)">${day.sym[id]}/10</span></div>
-        ${isToday ? `<div class="scale-row" role="radiogroup" aria-label="Сила: ${s.t}">
+          <span class="num" style="color:var(--indigo)">${SYM_TEMP.includes(id) ? (day.temp && day.temp[id] ? day.temp[id] + ' °C' : 'температура не измерена') : SYM_SCORED.includes(id) ? (day.sym[id] == null ? 'не оценена' : day.sym[id] + '/10') : 'отмечено'}${day.symAt && day.symAt[id] ? ' · ' + new Date(day.symAt[id]).toTimeString().slice(0, 5) : ''}</span></div>
+        ${isToday && SYM_SCORED.includes(id) ? `<p class="small muted" style="margin:0 0 6px">Насколько сильная боль: 0 — нет, 10 — сильнейшая. Можно не оценивать.</p><div class="scale-row" role="radiogroup" aria-label="Сила: ${s.t}">
           ${[...Array(11).keys()].map(i => `<button class="scale-btn" role="radio" aria-checked="${day.sym[id] === i}"
             data-symlvl="${id}" data-lvl="${i}">${i}</button>`).join('')}</div>` : ''}
+        ${isToday && SYM_TEMP.includes(id) ? `<label class="small" style="display:flex;align-items:center;gap:8px">Измеренная температура <input class="registration-input" style="width:110px" type="number" inputmode="decimal" step="0.1" min="34" max="43" data-symtemp="${id}" value="${day.temp && day.temp[id] || ''}" placeholder="например 37.8"> °C</label>` : ''}
+        ${isToday && s.alarm ? `<p class="small" style="margin:8px 0 0;color:var(--alert)">Это может быть осложнением: обратитесь за медицинской оценкой сегодня. При угрозе жизни — 112 или 103.</p>` : ''}
       </div>`;
     }).join('')}
   </div>`;
@@ -2833,13 +2842,7 @@ function openDiary(key) {
         <h2 id="sheetTitle" style="font-size:1.35rem;margin-top:5px">Что делать сейчас</h2></div>
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
-    <div class="card alarm-card" role="note">
-      <b style="display:block;font-size:.96rem;color:var(--alert)">Если чувствуете осложнения — немедленно обратитесь к врачу</b>
-      <p class="small muted" style="margin:6px 0 12px">${S.secondary ? 'Резкая боль, температура, ранка или пузырь на культе, изменение цвета культи — не ждите планового приёма.' : 'Резкая боль, кровотечение, температура, изменение цвета культи или расхождение шва — не ждите планового приёма.'}</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <a class="btn btn-primary" style="background:var(--alert);box-shadow:none" href="tel:${CURATOR_PHONE}">Позвонить в службу</a>
-        <button class="btn btn-ghost" data-diary-curator="1">Написать куратору</button>
-      </div>
+    ${urgentBlock()}
     </div>
     <button class="btn btn-ghost btn-block" style="margin:14px 0" data-diary-route="1">Открыть маршрут — главное сейчас</button>
     <div id="diaryCal">${diaryCalendar()}</div>
@@ -2864,10 +2867,17 @@ function bindDiary() {
   $$('[data-sym]', root).forEach(b => b.addEventListener('click', () => {
     const day = diaryDay(todayKey()), id = b.dataset.sym, s = symById(id);
     if (id in day.sym) delete day.sym[id];
-    else { day.sym[id] = 4; if (s && s.alarm) toast('Это может быть осложнением — свяжитесь с врачом'); }
-    if (window.osnovaSymptomSync) osnovaSymptomSync(id, (id in day.sym) ? day.sym[id] : null);
+    else { day.sym[id] = null; (day.symAt = day.symAt || {})[id] = new Date().toISOString(); // есть симптом, оценки пока нет
+      if (s && s.alarm && window.osnovaFlowAlarm) osnovaFlowAlarm(id); }
+    if (window.osnovaSymptomSync && (id in day.sym)) osnovaSymptomSync(id, null, 'select');
     refreshDiary();
   }));
+  $$('[data-symtemp]', root).forEach(b => b.addEventListener('change', () => {
+    const d = diaryDay(todayKey()), v = parseFloat(String(b.value).replace(',', '.'));
+    d.temp = d.temp || {}; if (v >= 34 && v <= 43) d.temp[b.dataset.symtemp] = Math.round(v * 10) / 10; else delete d.temp[b.dataset.symtemp];
+    refreshDiary();
+  }));
+  $$('[data-urgent-card]', root).forEach(b => b.addEventListener('click', () => { const k = b.dataset.urgentCard; closeSheet(); setTimeout(() => { go('route'); window.osnovaFlow && osnovaFlow.openCard(k); }, 320); }));
   $$('[data-symlvl]', root).forEach(b => b.addEventListener('click', () => {
     diaryDay(todayKey()).sym[b.dataset.symlvl] = +b.dataset.lvl;
     if (window.osnovaSymptomSync) osnovaSymptomSync(b.dataset.symlvl, +b.dataset.lvl);
@@ -3364,10 +3374,22 @@ function galEdges(strip) {
 }
 /* Какая галерея к статье / карточке */
 const ART_GALLERIES = { 'pros-02': ['bandage-shin', 'bandage-thigh'], 'arm-03': ['bandage-forearm'] };
-function bandageGallery(limb) {
-  if (limb === 'arm') return ['hand', 'wrist', 'forearm', 'elbow'].includes(levelGroup('arm')) ? 'bandage-forearm' : null;
-  const g = levelGroup('leg'); return ['thigh', 'knee'].includes(g) ? 'bandage-thigh' : g === 'hip' ? null : 'bandage-shin';
+/* Серия бинтования — по каждой конечности отдельно: сторона + уровень. Нет серии для уровня или уровень не указан — серии нет */
+const GAL_BY_GROUP = { shin: 'bandage-shin', knee: 'bandage-thigh', thigh: 'bandage-thigh', forearm: 'bandage-forearm', wrist: 'bandage-forearm' };
+function limbSides(limb) { // [{ side, group }] по анкете
+  const out = [];
+  if (S.secondary && (S.pros || []).length) (S.pros || []).filter(p => prosLimb(p) === limb).forEach(p => out.push({ side: p.side || '', group: limb === 'leg' ? LEG_PROS_GROUP(p.type || '') : (/плеча/.test(p.type || '') ? 'upper' : /предплечья/.test(p.type || '') ? 'forearm' : /кисти/.test(p.type || '') ? 'hand' : 'unknown') }));
+  else ['R', 'L'].forEach(sd => { const lv = S.amp[`${sd}-${limb}`]; if (lv) out.push({ side: sd, group: LEVEL_GROUP[lv] || 'unknown' }); });
+  return out;
 }
+function bandageGallery(limb) { const s = limbSides(limb); return s.length === 1 ? GAL_BY_GROUP[s[0].group] || null : null; }
+function bandageBySide(limb) {
+  const sides = limbSides(limb), sideT = sd => sd === 'R' ? 'Справа' : sd === 'L' ? 'Слева' : 'Сторона не указана';
+  if (!sides.length) return '<p class="small muted">Уточните в анкете уровень ампутации — тогда покажем подходящую серию иллюстраций.</p>';
+  return sides.map(x => { const g = GAL_BY_GROUP[x.group], lvT = x.group === 'unknown' ? 'уровень не указан' : (LEVEL[(S.amp[`${x.side}-${limb}`] || '')] || {}).name || '';
+    return `<div style="margin:10px 0"><b class="small">${sideT(x.side)}${lvT ? ' · ' + esc(lvT) : ''}</b>${g ? galleryHTML(g) : `<p class="small muted" style="margin:4px 0 0">${x.group === 'unknown' ? 'Уточните уровень ампутации в анкете, чтобы показать подходящую серию.' : 'Для этого уровня пошаговой серии нет — технику покажет специалист.'}</p>`}</div>`; }).join('');
+}
+window.bandageBySide = bandageBySide;
 /* Полные комплексы упражнений из книги-базы знаний «Школа ходьбы на протезе» — текст упражнений без изменений,
    кроме правок врача (11.2026): без самостоятельных упражнений с закрытыми глазами, схема шага и опора — по решению специалиста.
    aud: pre-leg · pre-thigh · pre-bi-shin · pre-bi-thigh (до протеза) · post-leg · post-bi-shin · post-bi-thigh (с протезом) */
@@ -3452,7 +3474,7 @@ function levelGroup(limb) {
   }
   let best = null;
   ['R', 'L'].forEach(sd => { const lv = S.amp[`${sd}-${limb}`]; if (lv) { const g = LEVEL_GROUP[lv]; if (!best || GROUP_RANK[g] > GROUP_RANK[best]) best = g; } });
-  if (!best) best = (limb === 'leg' ? (S.toes.size ? 'foot' : 'shin') : (S.digits.size ? 'hand' : 'forearm'));
+  if (!best) best = (limb === 'leg' ? (S.toes.size ? 'foot' : 'unknown') : (S.digits.size ? 'hand' : 'unknown')); // уровень не указан — общие сведения, без подстановки голени или предплечья
   return best;
 }
 /* Применить к упражнению вариант для группы уровня: e.byLevel[group] может менять подпись, «для чего», «как выполнять» или убрать упражнение (skip) */
@@ -3475,7 +3497,7 @@ function exsFor() {
     if (b !== 'arm') add(list, phaseExs('leg'));
     if (b !== 'leg') add(list, phaseExs('arm'));
     if (upg('leg')) add(list, [EXS_SECONDARY_UPGRADE.leg]);
-    if (upg('arm') || (!S.secondary && b !== 'leg' && routeStage() === 10)) add(list, [EXS_ARM.find(e => e.id === 'mental'), EXS_ARM.find(e => e.id === 'arm-strength')]); // сигналы мышц и сила плеча — к МТК
+    if (upg('arm') || (!S.secondary && b !== 'leg' && routeStage() === 10)) add(list, [EXS_ARM.find(e => e.id === 'mental'), EXS_ARM.find(e => e.id === 'arm-strength')].map(e => e && adaptEx(e, levelGroup('arm')))); // сигналы мышц и сила плеча — к МТК
     if (b !== 'arm') add(list, EXS_SECONDARY_COMMON);
     if (b !== 'leg') add(list, EXS_SECONDARY_COMMON_ARM);
     return list;
@@ -3498,9 +3520,27 @@ function ageAdjust(list) {
 }
 function ageExtras() { // упражнения, вынесенные из комплекса дня для старшего возраста
   if (S.ageGroup !== 'senior') return [];
-  return exsFor().filter(e => SENIOR_EXTRA.includes(e.id));
+  return exsFor().map(exFix).filter(e => e && SENIOR_EXTRA.includes(e.id) && exAllowed(e));
 }
-Object.defineProperty(globalThis, 'EXS', { get: () => ageAdjust(exsFor()) });
+/* Допуск к упражнениям — отдельно для ноги и руки; ставит специалист в кабинете службы (S.flow.plan). До допуска — только ознакомление */
+const EX_ARM_IDS = () => new Set([...EXS_ARM, ...EXS_SECONDARY_ARM, ...EXS_SECONDARY_COMMON_ARM, EXS_SECONDARY_UPGRADE.arm].filter(Boolean).map(e => e.id));
+const exLimb = e => EX_ARM_IDS().has(e.id) ? 'arm' : 'leg';
+function planFor(limb) { const f = S.flow || {}, p = f.plan || {}; return +(p[limb] != null ? p[limb] : (f.planLevel || 0)) || 0; }
+const exAllowed = e => planFor(exLimb(e)) > 0;
+const armBoth = () => (S.amp['R-arm'] && S.amp['L-arm']) || (S.pros || []).filter(p => prosLimb(p) === 'arm').length > 1;
+const armPassiveOnly = () => { const a = (S.pros || []).filter(p => prosLimb(p) === 'arm'); return a.length > 0 && a.every(p => p.hand === 'passive'); };
+function exFix(e) { // правки врача 08.12: пассивная кисть — без активного захвата; две руки — без «здоровой руки»
+  if (armPassiveOnly() && ['grip', 'grasp'].includes(e.id)) return null;
+  if (armBoth() && exLimb(e) === 'arm') {
+    if (e.id === 'mirror') return null; // зеркальной терапии нужна сохранённая рука
+    const fix = t => typeof t === 'string' ? t.replace(/пальцами здоровой руки/gi, 'попросите близкого положить ладонь на культю и').replace(/ладонью здоровой руки/gi, 'ладонью близкого человека').replace(/здоровой рукой/gi, 'с помощью близкого или приспособления').replace(/здоровой руки/gi, 'второй руки или помощника') : t;
+    return { ...e, t: fix(e.t), d: fix(e.d), why: fix(e.why), how: (e.how || []).map(fix) };
+  }
+  return e;
+}
+const exsAll = () => ageAdjust(exsFor()).map(exFix).filter(Boolean);
+Object.defineProperty(globalThis, 'EXS', { get: () => exsAll().filter(exAllowed) }); // комплекс дня — только с допуском
+const exsIntro = () => exsAll().filter(e => !exAllowed(e)); // без допуска — ознакомление
 function practiceSubtitle() {
   const b = routeBranch(), lvl = ampList()[0]?.toLowerCase();
   if (hasProsthesis()) return 'Упражнения по плану специалиста и ежедневный уход за культёй и гильзой. Уровень нагрузки меняет только специалист.';
@@ -3547,6 +3587,8 @@ function renderPractice() {
         <button class="doc kb" type="button" data-day-cur="1"><span style="flex:1;min-width:0"><b style="font-size:.94rem">Упражнения даются легко?</b><span class="small muted" style="display:block">Скажите куратору — расширить нагрузку может только специалист</span></span><span aria-hidden="true" style="color:var(--blue)">→</span></button>
       </div>
       <details class="card day-repeat"><summary><b>Повторить упражнение из комплекса</b></summary>${exList()}</details>`
+    : !EXS.length ? `<div class="card" style="border-left:5px solid #e8a33a"><b style="font-size:1.02rem">Комплекс дня ещё не назначен</b>
+      <p class="small muted" style="margin:6px 0 0">Упражнения откроются, когда специалист согласует план — отдельно для ноги и для руки. Пока можно ознакомиться с ними ниже и обсудить с врачом.</p></div>`
     : `<div class="card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <b style="font-size:1.02rem">Комплекс дня: готово ${done} из ${EXS.length}</b>
@@ -3555,6 +3597,9 @@ function renderPractice() {
       <div class="bar" style="margin-top:14px"><i style="width:${done / EXS.length * 100}%"></i></div>
     </div>
     <div class="card">${exList()}</div>`}
+    ${exsIntro().length ? `<details class="card day-repeat" ${EXS.length ? '' : 'open'}><summary><b>Для ознакомления — до согласования со специалистом · ${exsIntro().length}</b></summary>
+      <p class="small muted" style="margin:0 0 8px">Эти упражнения пока нельзя выполнять: допуск ${[...new Set(exsIntro().map(exLimb))].map(l => l === 'arm' ? 'для руки' : 'для ноги').join(' и ')} не согласован. Прочитайте и обсудите с врачом или куратором.</p>
+      ${exsIntro().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Прочитать: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
     ${ageExtras().length ? `<details class="card day-repeat"><summary><b>Дополнительно — только с разрешения специалиста</b></summary>
       <p class="small muted" style="margin:0 0 8px">В старшем возрасте эти упражнения не входят в обязательный комплекс дня. Выполняйте их, если специалист разрешил, — со страховкой и у опоры.</p>
       ${ageExtras().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Открыть: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
@@ -3644,8 +3689,10 @@ function surveyNotes(ctx) {
       if (iss.has('Срок пользования истёк') && dd && dd.monthsLeft > 0) out.push({ t: who + 'проверьте срок', d: `В анкете отмечено, что срок пользования истёк, а по дате получения до замены ещё ${dd.monthsLeft} мес. Сверьте дату в акте выдачи и нормативный срок — или основание для досрочной замены (акт экспертизы).`, art: a ? 'arm-08' : 'law-02' });
       else if (iss.has('Срок пользования истёк') || (dd && dd.monthsLeft !== null && dd.monthsLeft <= 0)) out.push({ t: who + 'срок пользования истёк', d: 'Это основание для замены. Проверьте, действует ли ИПРА и какой протез в ней записан.', art: a ? 'arm-08' : 'law-02' });
       if (iss.has('Хочу более функциональный')) out.push({ t: who + 'нужен более функциональный протез', d: 'Готовьтесь к комиссии заранее: регулярные занятия, дневник, документы. В «Практику» добавлены упражнения для этого.', art: a ? 'sec-02' : 'sec-01', ex: exIn(a ? 'mental' : 'endure') });
-      const fine = (!pr.issues.length || iss.has('Всё в порядке')) && dd && dd.monthsLeft > 3;
-      if (fine) out.push({ t: who + 'протез в порядке', d: `До плановой замены ${dd.monthsLeft} мес. Сейчас главное — обслуживание и плановые осмотры (этап «${STAGES[STAGES.length - 1].title}»). Этапы замены понадобятся ближе к сроку или при поломке.`, art: a ? 'arm-11' : 'move-06' });
+      // сведения пациента ≠ заключение специалиста: «в порядке» приложение не пишет — исправность подтверждает только осмотр
+      if (!pr.issues.length) out.push({ t: who + 'сведения о жалобах не заполнены', d: 'Отметьте в анкете, есть ли жалобы на протез. Исправность и посадку подтверждает только осмотр у протезиста.' });
+      const fine = iss.has('Всё в порядке') && dd && dd.monthsLeft > 3;
+      if (fine) out.push({ t: who + 'пациент не отмечает жалоб', d: `Со слов пациента, ${new Date().toLocaleDateString('ru-RU')}. Это не заключение об исправности — его даёт осмотр у протезиста. До плановой замены по расчёту ${dd.monthsLeft} мес. Этапы замены понадобятся ближе к сроку или при поломке.`, art: a ? 'arm-11' : 'move-06' });
     });
     const lv = l => S.useLvl && S.useLvl[l] ? useLevels(l).find(([v]) => v === S.useLvl[l]) : null;
     if (ctx !== 'practice') [...onbLimbs()].forEach(l => { const u = lv(l); if (u) out.push({ t: l === 'arm' ? 'Протез руки сейчас' : 'Протез ноги сейчас', d: `«${u[1]}» — упражнения начинаются с этапа «${PROS_PHASES[l][u[0] - 1].t}». Следующий этап — когда разрешит специалист.` }); });
@@ -3666,9 +3713,22 @@ function surveyNotesCard(title = 'С учётом вашей анкеты', ctx)
   </div>`;
 }
 /* «Когда срочно к врачу» — по памяткам службы */
+/* Общие правила срочности — одни и те же в дневнике, «Когда срочно к врачу» и маршруте (H01/H03). Тексты утверждает медицинский редактор. */
+const URGENT_EMERGENCY = ['Сильное кровотечение, которое не останавливается', 'Внезапная одышка или боль в груди', 'Обморок, спутанность сознания'];
+function urgentBlock() { // экстренный звонок + обращение за медицинской оценкой сегодня
+  return `<div class="card alarm-card" role="note">
+    <b style="display:block;font-size:.96rem;color:var(--alert)">Угроза жизни — звоните 112 или 103, не ждите ответа куратора</b>
+    <p class="small muted" style="margin:6px 0 10px">${URGENT_EMERGENCY.join('; ')}.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" style="background:var(--alert);box-shadow:none" href="tel:112">Позвонить 112</a><a class="btn btn-primary" style="background:var(--alert);box-shadow:none" href="tel:103">Позвонить 103</a></div>
+    <hr class="hr">
+    <b style="display:block;font-size:.94rem">Рана или кожа культи ухудшается, температура, выделения — без угрозы жизни</b>
+    <p class="small muted" style="margin:6px 0 10px">Обратитесь за медицинской оценкой сегодня: к лечащему врачу или хирургу, в поликлинику или неотложную помощь.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost" data-urgent-card="H03">Что делать при ухудшении раны</button><a class="btn btn-ghost" href="tel:${CURATOR_PHONE}" style="white-space:nowrap">Служба «Основа»</a></div>
+  </div>`;
+}
 function openUrgent() {
   const arm = routeBranchSafe() === 'arm';
-  const emergency = ['Внезапная одышка или боль в груди', 'Значительное кровотечение, которое не останавливается', 'Обморок, спутанность сознания'];
+  const emergency = URGENT_EMERGENCY;
   const now = S.secondary
     ? ['Ранка на культе покраснела, горячая на ощупь, идёт гной или неприятно пахнет', 'Температура поднялась, озноб', 'Культя резко отекла, посинела или побелела и не приходит в норму после снятия протеза', 'Новая или нарастающая боль, которая не снимается назначенными лекарствами', 'Сыпь, зуд или гнойнички на коже культи']
     : ['Рана покраснела, горячая на ощупь, идёт гной или неприятно пахнет', 'Температура поднялась, озноб', 'Шов разошёлся или кровоточит', 'Культя резко отекла, посинела или побелела и не приходит в норму после снятия компрессии', 'Новая или нарастающая боль, которая не снимается назначенными лекарствами', 'Сыпь, зуд или гнойнички на коже культи'];
@@ -3682,9 +3742,9 @@ function openUrgent() {
     </div>
     <p class="muted small" style="margin:0 0 14px">Обращайтесь при новой или нарастающей боли, повреждении кожи, признаках инфекции или изменении посадки протеза — независимо от цифр в дневнике. Не терпите и не ждите «само пройдёт».</p>
     <div class="card" style="border-left:5px solid #D94848">
-      <b style="font-size:1rem">Экстренно — звоните 103, не ждите ответа куратора</b>
+      <b style="font-size:1rem">Экстренно — звоните 112 или 103, не ждите ответа куратора</b>
       ${emergency.map(li).join('')}
-      <a class="btn btn-primary btn-block" style="margin-top:12px" href="tel:103">Позвонить 103</a>
+      <div style="display:flex;gap:10px;margin-top:12px"><a class="btn btn-primary" style="flex:1" href="tel:112">Позвонить 112</a><a class="btn btn-primary" style="flex:1" href="tel:103">Позвонить 103</a></div>
     </div>
     <div class="card" style="border-left:5px solid #E08A2E">
       <b style="font-size:1rem">К врачу (хирургу) — сегодня, в неотложку или поликлинику</b>
@@ -3738,8 +3798,9 @@ function openPain() {
 
 let timer = null;
 function openEx(id) {
-  const e = EXS.find(x => x.id === id) || ageExtras().find(x => x.id === id);
+  const e = EXS.find(x => x.id === id) || ageExtras().find(x => x.id === id) || exsIntro().find(x => x.id === id);
   if (!e) return;
+  const intro = !exAllowed(e); // без допуска специалиста — только прочитать
   let left = e.val, run = false;
   sheet(`
     <div class="sheet-head">
@@ -3747,7 +3808,7 @@ function openEx(id) {
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
     ${e.img ? `<figure class="art-cover"><img src="img/ex/${e.img}.jpg" alt="" onerror="this.parentNode.remove()"></figure>` : ''}
-    ${e.id === 'bandage' ? galleryHTML(bandageGallery(EXS_ARM.some(x => x.id === 'bandage' && x.article === e.article) ? 'arm' : 'leg')) : ''}
+    ${e.id === 'bandage' ? bandageBySide(EXS_ARM.some(x => x.id === 'bandage' && x.article === e.article) ? 'arm' : 'leg') : ''}
     <div class="player">
       <div class="player-stage" id="exStage">
         <img class="i3d ${H.dataset.motion === 'off' ? '' : 'pulse'}" src="${A3D.practice}" alt="" aria-hidden="true">
@@ -3758,10 +3819,10 @@ function openEx(id) {
       </div>
       <div class="counter" id="exCount">${e.type === 'time' ? fmt(left) : left}</div>
       <div class="count-sub">${e.type === 'time' ? 'осталось' : 'подходов осталось'}</div>
-      <div style="display:flex;gap:10px;margin:20px 0 0">
+      ${intro ? `<div class="card" style="margin:20px 0 0;border-left:5px solid #e8a33a"><b>Только для ознакомления</b><p class="small muted" style="margin:4px 0 0">Выполнять это упражнение можно после того, как специалист согласует план для ${exLimb(e) === 'arm' ? 'руки' : 'ноги'}. Покажите его врачу или куратору.</p></div>` : `<div style="display:flex;gap:10px;margin:20px 0 0">
         <button class="btn btn-primary" style="flex:1" id="exPlay">${svg(ic.play, 'ck')} ${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}</button>
         <button class="btn btn-ghost" id="exDone">Готово</button>
-      </div>
+      </div>`}
       ${e.videoUrl ? `<a class="btn btn-ghost btn-block" style="margin-top:10px" href="${esc(e.videoUrl)}" target="_blank" rel="noopener">${svg(ic.play, 'ck')} Смотреть видео</a>` : ''}
     </div>
     
@@ -3796,7 +3857,7 @@ function openEx(id) {
     openArticle(e.article, () => { go('practice'); openEx(e.id); });
   });
   const cnt = $('#exCount');
-  $('#exPlay').addEventListener('click', function () {
+  if ($('#exPlay')) $('#exPlay').addEventListener('click', function () {
     run = !run;
     this.innerHTML = run ? svg(ic.pause, 'ck') + ' Пауза' : svg(ic.play, 'ck') + ' Продолжить';
     clearInterval(timer);
@@ -3805,11 +3866,12 @@ function openEx(id) {
       if (left <= 0) { clearInterval(timer); complete(e); }
     }, e.type === 'time' ? 1000 : 4000);
   });
-  $('#exDone').addEventListener('click', () => complete(e));
+  if ($('#exDone')) $('#exDone').addEventListener('click', () => complete(e));
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function complete(e) {
   clearInterval(timer);
+  if (!exAllowed(e)) return toast('Это упражнение — только для ознакомления до согласования плана'); // допуск проверяется и при запуске
   if (!S.practiceDone.includes(e.id)) { S.practiceDone.push(e.id); S.points += 15; }
   seedDiary(); syncPracticeToDiary();
   checkAchievements();
@@ -3840,7 +3902,31 @@ function documentGlossary() {
   </details>`;
 }
 /* Чек-лист замены протеза (вторичный пациент) */
-const SEC_DOCS = [
+/* Документы для повторного обращения — по основанию: ремонт, досрочная или плановая замена (правка врача 08.12) */
+const SEC_DOCS_BY = {
+  repair: [
+    { id: 'comp', t: 'Акт приёма-передачи и гарантийный талон', d: 'С ними — в протезную организацию, которая выдала протез: ремонт по гарантии делают там' },
+    { id: 'svc', t: 'Обращение в сервис протезной организации', d: 'Сервис осматривает протез и говорит, можно ли его отремонтировать' },
+    { id: 'apply', t: 'Если гарантия закончилась или ремонт невозможен — заявление в СФР', d: 'Через Госуслуги, МФЦ или клиентскую службу СФР; порядок ремонта или замены подскажут там' }
+  ],
+  early: [
+    { id: 'ipra', t: 'ИПРА действует, протез в ней указан', d: 'Срок ИПРА и позиция ТСР — на Госуслугах или в бумажной копии' },
+    { id: 'term', t: 'Основание для досрочной замены', d: 'Протез непригоден или сильно изменилась культя — решение о досрочной замене принимает СФР; экспертизу назначают не всегда' },
+    { id: 'mtk', t: 'Заключение МТК — только если его запросили', d: 'Заключение само по себе не меняет ИПРА и не означает решения СФР' },
+    { id: 'apply', t: 'Заявление подано в СФР', d: 'Через Госуслуги, МФЦ или клиентскую службу СФР' },
+    { id: 'comp', t: 'Акт приёма-передачи и гарантия', d: 'Получить при выдаче нового протеза' }
+  ],
+  planned: [
+    { id: 'ipra', t: 'ИПРА действует, протез в ней указан', d: 'Срок ИПРА и позиция ТСР — на Госуслугах или в бумажной копии' },
+    { id: 'term', t: 'Дата окончания срока пользования', d: 'Заявление на плановую замену можно подать заранее — за 60 календарных дней до истечения срока. Ждать, пока срок истечёт, не нужно' },
+    { id: 'way', t: 'Выбран способ: сертификат, направление или покупка', d: 'Сумма сертификата — пример расчёта по данным СФР' },
+    { id: 'apply', t: 'Заявление подано в СФР', d: 'Через Госуслуги, МФЦ или клиентскую службу СФР' },
+    { id: 'comp', t: 'Акт приёма-передачи и гарантия', d: 'Получить при выдаче протеза — нужны для гарантийного ремонта' }
+  ]
+};
+const secBasis = () => { const r = S.flow && S.flow.q && S.flow.q.reason; const iss = (S.pros || []).flatMap(p => p.issues || []);
+  return r === 'broken' || iss.includes('Протез неисправен') ? 'repair' : r === 'pain' ? 'early' : 'planned'; };
+const SEC_DOCS_ALL = [
   { id: 'ipra', t: 'ИПРА действует, протез в ней указан', d: 'Срок ИПРА и позиция ТСР — на Госуслугах или в бумажной копии' },
   { id: 'term', t: 'Срок пользования истёк или есть акт экспертизы', d: 'Досрочно — медико-техническая экспертиза о непригодности' },
   { id: 'mtk', t: 'Заключение МТК на новый протез', d: 'На протезном предприятии, со старым протезом' },
@@ -3848,9 +3934,10 @@ const SEC_DOCS = [
   { id: 'apply', t: 'Заявление подано в СФР', d: 'Через Госуслуги, МФЦ или клиентскую службу СФР' },
   { id: 'comp', t: 'Акт приёма-передачи и гарантия', d: 'Получить при выдаче протеза — нужны для гарантийного ремонта' }
 ];
+Object.defineProperty(globalThis, 'SEC_DOCS', { get: () => SEC_DOCS_BY[secBasis()] });
 function renderDocs() {
   const sec = S.secondary;
-  const { done, total, next } = sec ? { done: S.secDocs.length, total: SEC_DOCS.length, next: SEC_DOCS.find(i => !S.secDocs.includes(i.id)) } : docsProgress();
+  const { done, total, next } = sec ? { done: SEC_DOCS.filter(i => S.secDocs.includes(i.id)).length, total: SEC_DOCS.length, next: SEC_DOCS.find(i => !S.secDocs.includes(i.id)) } : docsProgress();
   $('#scr-docs').innerHTML = `
     <div style="margin:6px 0 16px">
       <div class="eyebrow">Юридический маршрут</div>
@@ -4355,7 +4442,7 @@ function openPatientCard() {
   const d = days();
   const st = STAGES[currentStage() - 1] || STAGES[0];
   const { done, total, next } = S.secondary
-    ? { done: S.secDocs.length, total: SEC_DOCS.length, next: SEC_DOCS.find(i => !S.secDocs.includes(i.id)) }
+    ? { done: SEC_DOCS.filter(i => S.secDocs.includes(i.id)).length, total: SEC_DOCS.length, next: SEC_DOCS.find(i => !S.secDocs.includes(i.id)) }
     : docsProgress();
   const urgent = S.secondary
     ? S.pros.flatMap(pr => pr.issues.filter(x => x !== 'Всё в порядке').map(x => x === 'Другое' ? (pr.other || 'другое') : x))
