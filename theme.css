@@ -459,7 +459,7 @@ html:not([data-contrast="high"]) .px-ok-ic{border:0;background:var(--n-mint);col
 html:not([data-contrast="high"]) .cabinet-hero{grid-template-columns:72px minmax(0,1fr);padding:20px;border-radius:26px}
 html:not([data-contrast="high"]) .cabinet-hero>.cabinet-actions{position:absolute;top:50%;right:16px;transform:translateY(-50%);display:flex;gap:8px;grid-column:auto}
 html:not([data-contrast="high"]) .cabinet-hero>div:nth-child(2){padding-right:104px}
-html:not([data-contrast="high"]) .cabinet-hero .cabinet-bell{position:static}
+html:not([data-contrast="high"]) .cabinet-hero .cabinet-bell{position:relative!important;top:auto;right:auto}
 html:not([data-contrast="high"]) .cabinet-hero .eyebrow{display:none}
 html:not([data-contrast="high"]) .cabinet-hero h2{font-size:1.45rem;margin:0 0 4px}
 .cabinet-actions .cabinet-pen{min-width:44px!important;display:grid!important;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;display:grid;place-items:center;position:relative}
@@ -545,3 +545,8 @@ html:not([data-contrast="high"]) #scr-me .me-tiles{display:grid!important;grid-t
 html:not([data-contrast="high"]) #scr-me .me-tiles .td-link{min-width:0}
 html:not([data-contrast="high"]) #scr-me .me-tiles .td-link b{font-size:1rem;overflow-wrap:anywhere;hyphens:auto}
 @media(max-width:899px){html:not([data-contrast="high"]) .pg-node.is-cur{margin-right:0}}
+html:not([data-contrast="high"]) #scr-me .me-prog{margin:14px 0!important}
+html:not([data-contrast="high"]) #scr-me .me-tiles{margin:0 0 14px!important}
+html:not([data-contrast="high"]) .cabinet-actions{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;align-self:start}
+@media(min-width:900px){html:not([data-contrast="high"]) #scr-today .td-hero{min-height:240px;background-size:100% 150px!important;background-position:center bottom!important;padding-bottom:150px!important}}
+@media(max-width:899px){html:not([data-contrast="high"]) .cabinet-hero .cabinet-bell{display:none!important}}
