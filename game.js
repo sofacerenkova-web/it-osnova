@@ -68,11 +68,11 @@
       <div style="min-width:0">
         <span class="hero-lv">Уровень ${lv.n} из ${LV.length}</span>
         <h3>${lv.t}</h3>
-        <p class="small muted" style="margin:0">${todayDone ? 'Комплекс дня выполнен — персонаж стал сильнее.' : `Выполните комплекс дня — персонаж станет сильнее.`}</p>
+        <p class="small muted" style="margin:0">${!ex.length ? 'Персонаж начнёт расти, когда специалист согласует комплекс упражнений.' : todayDone ? 'Комплекс дня выполнен — персонаж стал сильнее.' : `Выполните комплекс дня — персонаж станет сильнее.`}</p>
         <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Сила до следующего уровня"><i style="width:${pct}%"></i></div>
         <span class="small muted">${nx ? `До уровня «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} дня` : 'Максимальная сила. Продолжайте — форму нужно поддерживать.'}</span>
-        <div class="hero-today" aria-label="Сегодня выполнено ${done} из ${ex.length}">${ex.map(e => `<span class="${S.practiceDone.includes(e.id) ? 'on' : ''}"></span>`).join('')}</div>
-        <span class="small muted">Сегодня: ${done} из ${ex.length} · всего комплексов: ${n}</span>
+        ${ex.length ? `<div class="hero-today" aria-label="Сегодня выполнено ${done} из ${ex.length}">${ex.map(e => `<span class="${S.practiceDone.includes(e.id) ? 'on' : ''}"></span>`).join('')}</div>
+        <span class="small muted">Сегодня: ${done} из ${ex.length} · всего комплексов: ${n}</span>` : ''}
       </div>
     </section>`;
   }
