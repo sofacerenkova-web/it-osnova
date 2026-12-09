@@ -825,11 +825,7 @@
   new MutationObserver(() => { try { const h = document.documentElement.dataset; localStorage.setItem('osnova-a11y', JSON.stringify({ scale: h.scale, contrast: h.contrast, motion: h.motion, targets: h.targets, hand: h.hand, simple: h.simple })); } catch (e) { /* нет хранилища */ } })
     .observe(document.documentElement, { attributes: true, attributeFilter: ['data-scale', 'data-contrast', 'data-motion', 'data-targets', 'data-hand', 'data-simple'] });
 
-  /* ---------- 112/103 до входа ---------- */
-  const sos = document.createElement('a'); sos.className = 'fl-sos-pre'; sos.href = 'tel:112'; sos.textContent = 'Экстренная помощь 112'; sos.setAttribute('aria-label', 'Экстренная помощь: позвонить 112');
-  (document.querySelector('.onb-foot') || document.body).appendChild(sos); // на экране регистрации — небольшая ссылка под главной кнопкой
-  const sosTick = () => { const app = $('#app'); sos.hidden = !!(app && !app.hidden); };
-  setInterval(sosTick, 800); sosTick();
+  /* 112/103 до входа убрано по решению владельца: экстренная помощь — на «Сегодня», «Маршруте» и в «Помощи» после регистрации */
 
   /* ---------- Кабинет службы ---------- */
   const _openPatientCard = window.openPatientCard;
