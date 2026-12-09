@@ -127,12 +127,13 @@
   function openMyDates() {
     const F = FL.F(), t = todayKey(), rows = [];
     Object.entries(F.st || {}).forEach(([k, g]) => { if (g.date && FL.C[k.split('@')[0]] && g.st !== 'na') rows.push({ d: g.date, t: FL.apptT(k), s: FL.apptText(g), key: k, kind: 'appt', done: g.st === 'done' }); });
+    (F.ev || []).forEach(e => { if (e.mk && e.d) rows.push({ d: e.d, t: e.t, s: (e.conf ? 'дата подтверждена' : 'дата пока не подтверждена') + (e.who ? ' · ' + e.who : ''), key: e.key, kind: 'make' }); }); // события изготовления (P02)
     (S.pros || []).forEach(pr => { try { const d = prosDates(pr); if (d && d.due) rows.push({ d: dkey(d.due), t: 'Срок пользования протезом заканчивается', s: (pr.type || 'Протез') + ' · уточните в СФР порядок замены заранее', kind: 'pros' }); } catch (e) { /* без даты */ } });
     const fut = rows.filter(r => r.d >= t).sort((a, b) => a.d.localeCompare(b.d)), past = rows.filter(r => r.d < t).sort((a, b) => b.d.localeCompare(a.d)).slice(0, 5);
     const mon = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
     const row = (r, p) => { const [y, m, d] = r.d.split('-'); return `<div class="dt-row ${p ? 'past' : ''}"><div class="dt-day"><b>${+d}</b><span>${mon[+m - 1]}${y !== t.slice(0, 4) ? ' ' + y : ''}</span></div>
       <div style="flex:1;min-width:0"><b>${esc(r.t)}</b><span class="small muted" style="display:block">${esc(r.s)}${r.done ? ' · сделано' : ''}</span>
-      ${r.key ? `<div class="td-acts" style="margin-top:8px"><button type="button" class="btn btn-ghost" data-fl-card="${esc(r.key)}">Открыть</button>${p ? '' : `<button type="button" class="btn btn-ghost" data-dt-ics="${esc(r.key)}">В календарь телефона</button>`}</div>` : ''}</div></div>`; };
+      ${r.key ? `<div class="td-acts" style="margin-top:8px"><button type="button" class="btn btn-ghost" data-fl-card="${esc(r.key)}">Открыть</button>${p || r.kind === 'make' ? '' : `<button type="button" class="btn btn-ghost" data-dt-ics="${esc(r.key)}">В календарь телефона</button>`}</div>` : ''}</div></div>`; };
     sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Календарь</div><h2 id="sheetTitle" style="margin-top:6px">Мои даты</h2></div>
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
       ${fut.length ? fut.map(r => row(r)).join('') : '<p class="muted">Впереди дат нет. Дату приёма можно записать в любой карточке маршрута — приложение напомнит.</p>'}
