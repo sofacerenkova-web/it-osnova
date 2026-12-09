@@ -1,7 +1,7 @@
 /* Обновление версии: если на сервере вышла новая версия — предложить обновить одним нажатием.
    Версию поднимает scripts/bump-version.py (меняет её здесь и в version.json). */
 (function () {
-  var V = '2026-12-09.6';
+  var V = '2026-12-09.7';
   window.OSNOVA_VERSION = V;
   var shown = false;
   function banner() {
