@@ -484,3 +484,44 @@ html:not([data-contrast="high"]) .docs-top{padding-top:150px;background:url("img
 html:not([data-contrast="high"]) .doc .doc-box{width:44px;height:44px;border:0;border-radius:14px;background:var(--n-ice);color:var(--n-blue)}
 html:not([data-contrast="high"]) .doc.is-done .doc-box{background:var(--n-mint);color:#05382A}
 html:not([data-contrast="high"]) .doc{align-items:center}
+[data-kind="today"]{--pi:url("img/icp/day_plan.svg")}
+[data-kind="route"]{--pi:url("img/icp/route.svg")}
+[data-kind="practice"]{--pi:url("img/icp/practice.svg")}
+[data-kind="me"]{--pi:url("img/icp/profile.svg")}
+[data-kind="health"]{--pi:url("img/icp/health.svg")}
+[data-kind="docs"]{--pi:url("img/icp/documents.svg")}
+[data-kind="prosthesis"]{--pi:url("img/icp/goals.svg")}
+[data-kind="support"]{--pi:url("img/icp/support.svg")}
+[data-kind="exercise"]{--pi:url("img/icp/exercise.svg")}
+[data-kind="diary"]{--pi:url("img/icp/health.svg")}
+[data-kind="calendar"]{--pi:url("img/icp/calendar.svg")}
+[data-kind="settings"]{--pi:url("img/icp/settings.svg")}
+[data-kind="people"]{--pi:url("img/icp/community.svg")}
+[data-kind="accessibility"]{--pi:url("img/icp/accessibility.svg")}
+[data-kind="lightbulb"]{--pi:url("img/icp/knowledge.svg")}
+[data-kind="help"]{--pi:url("img/icp/community.svg")}
+.tab[data-go="today"],.snav[data-go="today"]{--pi:url("img/icp/day_plan.svg")}
+.tab[data-go="route"],.snav[data-go="route"]{--pi:url("img/icp/route.svg")}
+.tab[data-go="practice"],.snav[data-go="practice"]{--pi:url("img/icp/practice.svg")}
+.tab[data-go="me"],.snav[data-go="me"]{--pi:url("img/icp/profile.svg")}
+.tab[data-go="docs"],.snav[data-go="docs"]{--pi:url("img/icp/documents.svg")}
+.tab[data-go="help"],.snav[data-go="help"]{--pi:url("img/icp/community.svg")}
+html:not([data-contrast="high"]) .tab[data-go]::before,html:not([data-contrast="high"]) .snav[data-go]::before{-webkit-mask:none;mask:none;background:var(--pi) no-repeat center/contain;background-color:transparent;width:30px;height:30px;filter:grayscale(1) opacity(.55);transition:filter .2s}
+html:not([data-contrast="high"]) .tab[data-go][aria-current="page"]::before,html:not([data-contrast="high"]) .snav[data-go][aria-current="page"]::before{filter:none}
+html:not([data-contrast="high"]) .snav[data-go]::before{width:24px;height:24px}
+html:not([data-contrast="high"]) #hdrBell::before{-webkit-mask:none;mask:none;background:url("img/icp/notifications.svg") no-repeat center/contain;width:26px;height:26px}
+html:not([data-contrast="high"]) #ttsBtn::before{-webkit-mask:none;mask:none;background:url("img/icp/accessibility.svg") no-repeat center/contain;width:26px;height:26px}
+html:not([data-contrast="high"]) .td-ic{background:#EAF1FF!important;box-shadow:none!important;width:52px;height:52px;border-radius:16px}
+html:not([data-contrast="high"]) .td-ic::after{-webkit-mask:none;mask:none;background:var(--pi) no-repeat center/contain;background-color:transparent;width:36px;height:36px}
+html:not([data-contrast="high"]) .td-row.is-urgent .td-ic{background:#FDE8EC!important}
+html:not([data-contrast="high"]) .td-row.is-urgent .td-ic::after{background-image:url("img/icp/emergency.svg")}
+html:not([data-contrast="high"]) .td-row.is-done .td-ic{background:var(--n-mint)!important}
+html:not([data-contrast="high"]) .td-row.is-done .td-ic::after{background:none;background-color:#05382A;width:24px;height:24px;-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+html:not([data-contrast="high"]) .td-link[data-kind]::before{width:52px;height:52px;border-radius:16px;background:#EAF1FF}
+html:not([data-contrast="high"]) .td-link[data-kind]::after{-webkit-mask:none;mask:none;background:var(--pi) no-repeat center/contain;background-color:transparent;left:20px;top:20px;width:36px;height:36px}
+html:not([data-contrast="high"]) .td-link[data-kind]{padding-top:78px}
+html:not([data-contrast="high"]) .doc .doc-box::after{-webkit-mask:none;mask:none;background:url("img/icp/documents.svg") no-repeat center/contain;width:32px;height:32px}
+html:not([data-contrast="high"]) .doc.is-done .doc-box::after{background:none;background-color:#05382A;width:22px;height:22px;-webkit-mask:var(--i-check) center/contain no-repeat;mask:var(--i-check) center/contain no-repeat}
+html:not([data-contrast="high"]) .td-sos-ic{background:#fff!important}
+html:not([data-contrast="high"]) .td-sos-ic::after{-webkit-mask:none;mask:none;background:url("img/icp/emergency.svg") no-repeat center/contain;width:34px;height:34px}
+html:not([data-contrast="high"]) .fl-sos a::before{background:#fff url("img/icp/emergency.svg") no-repeat center/26px!important}
