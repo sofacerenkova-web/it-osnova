@@ -1,0 +1,4 @@
+/* Шрифты хранятся в приложении (лицензия SIL OFL, см. OFL-*.txt): без запросов к Google и передачи IP за рубеж */
+@font-face{font-family:'Onest';src:url('onest.woff') format('woff');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Geologica';src:url('geologica.woff') format('woff');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Oswald';src:url('oswald.woff') format('woff');font-weight:200 700;font-style:normal;font-display:swap}

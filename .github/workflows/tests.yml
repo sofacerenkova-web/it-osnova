@@ -1,0 +1,25 @@
+name: Проверки приложения
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  doctor-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Установить Playwright
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Синтаксис JS
+        run: for f in *.js; do node --check "$f"; done
+      - name: Версия совпадает в update.js и version.json
+        run: |
+          V1=$(grep -oP "var V = '\K[^']+" update.js); V2=$(python3 -c "import json;print(json.load(open('version.json'))['v'])")
+          test "$V1" = "$V2" || { echo "update.js=$V1, version.json=$V2"; exit 1; }
+      - name: Правки врача и сценарии маршрута
+        run: python tests/doctor_audit.py
