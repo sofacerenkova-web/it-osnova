@@ -823,5 +823,10 @@ u(HC+' .tr-link,'+HC+' .tr-pain','color:#FFE100')
 u(NOMO+' .tr-done.tr-ready,'+NOMO+' .px-ring-fi','animation:none!important;transition:none!important')
 raw('@media (prefers-reduced-motion:reduce){.tr-done.tr-ready{animation:none!important}.px-ring-fi{transition:none}}')
 
+# связь с куратором в шапке
+u('#hdrCur::before','content:"";width:22px;height:22px;'+M('var(--i-bell)'))
+u(H+' #hdrCur::before',f'-webkit-mask:none;mask:none;background:{PI("chat")} no-repeat center/contain;width:26px;height:26px')
+u('html[data-contrast="high"] #hdrCur::before','-webkit-mask:none;mask:none;background:url("img/icp/chat.svg") no-repeat center/contain;width:26px;height:26px')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))

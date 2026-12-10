@@ -1304,6 +1304,8 @@ html[data-motion="off"] .toast{transition:opacity .2s}
 html[data-contrast="high"] .brand-logo{display:none}
 html[data-contrast="high"] .brand-logo-hc{display:block}
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.aside-cc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.aside-cc .btn{min-height:46px;padding:0 10px;text-decoration:none;display:flex;align-items:center;justify-content:center}
 </style>
 <style>
 #designerNav{position:fixed;right:10px;top:8px;z-index:99999;font:12px system-ui;color:#fff;background:#141c46;border-radius:10px;box-shadow:0 3px 18px #0003;max-width:230px;opacity:.85}
@@ -5961,7 +5963,7 @@ function renderAside() {
         <div><b style="display:block;font-size:.95rem">Игорь Сергеевич</b>
           <span class="small muted">На связи в рабочее время</span></div>
       </div>
-      <button class="btn btn-primary btn-block" style="margin-top:14px" data-curator="1">Задать вопрос</button>
+      <div class="aside-cc"><button class="btn btn-primary" data-curator="1">Написать</button><a class="btn btn-ghost" href="tel:88002015504">Позвонить</a></div>
     </div>
     <div class="card aside-nav-card">
       <div class="eyebrow" style="margin-bottom:10px">Главное сейчас</div>

@@ -52,7 +52,10 @@
   .td-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .td-link{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--surface,#fff);font:inherit;color:inherit;cursor:pointer;min-height:var(--tap)}
   .td-link b{font-size:.95rem}.td-link span{font-size:.8rem;color:var(--slate)}
-  .help-hub .hh-sos-note{margin:10px 2px 0;font-size:.85rem;line-height:1.4;color:rgba(255,255,255,.92)}
+  .cc-who{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+    .cc-ava{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#2F5BEA;color:#fff;font-weight:800;flex:none}
+    .hh-ic img{width:28px;height:28px;display:block}
+    .hh-sos-note{margin:10px 2px 0;font-size:.85rem;line-height:1.4;color:rgba(255,255,255,.92)}
     .hh-sos-note b{color:#fff}
     .hh-sos{background:#fdecea;border-radius:18px;padding:14px;margin-bottom:12px}
   .help-hub .hh-sos .td-acts .btn{background:#c13f27;color:#fff;border-color:#c13f27;text-decoration:none}
@@ -209,6 +212,20 @@
     }));
   }
   window.openHelpHub = openHelpHub;
+  /* ---------- Связь с куратором из шапки: чат или звонок ---------- */
+  function openCuratorContact() {
+    const A = window.OSNOVA_API, live = !!(A && A.on() && A.token);
+    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Ваш куратор</div><h2 id="sheetTitle" style="margin-top:6px">Связь с куратором</h2></div>
+      <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
+      <div class="cc-who"><span class="cc-ava" aria-hidden="true">ИС</span><span><b>Игорь Сергеевич</b><span class="small muted" style="display:block">На связи в будни 09:00–18:00</span></span></div>
+      <div class="help-hub">
+        <button type="button" class="hh-row" data-cc="chat"><span class="hh-ic"><img src="img/icp/chat.svg" alt="" aria-hidden="true"></span><span><b>Написать в чат</b><span class="small">${live ? 'Куратор ответит в рабочее время' : 'Переписка заработает после подключения службы — пока удобнее позвонить'}</span></span></button>
+        <a class="hh-row" href="tel:${PHONE}" data-cc="call"><span class="hh-ic"><img src="img/icp/phone.svg" alt="" aria-hidden="true"></span><span><b>Позвонить</b><span class="small" style="white-space:nowrap">${PHONE_T}</span></span></a>
+      </div>
+      <p class="small muted" style="margin:6px 0 4px">Если состояние угрожает жизни — не ждите куратора: кнопка «Помощь», там 112 и 103.</p>`);
+    const c = document.querySelector('#sheet [data-cc="chat"]'); if (c) c.addEventListener('click', () => { closeSheet(); setTimeout(() => window.openCurator && window.openCurator(), 320); });
+  }
+  window.openCuratorContact = openCuratorContact;
   const fab = $('#a11yFab'), fab2 = fab.cloneNode(false); fab.replaceWith(fab2); // старый обработчик «Консультант» снят
   fab2.classList.add('help-fab'); fab2.setAttribute('aria-label', 'Помощь: 112, служба «Основа», консультант');
   fab2.innerHTML = '<span aria-hidden="true" style="font-size:1.2rem">✚</span><span><span class="fab-label">Помощь</span><span class="fab-sub">112 · служба · вопрос</span></span>';
@@ -259,6 +276,8 @@
   if (hdr && tts && window.openNotifSheet) {
     const bell = document.createElement('button'); bell.type = 'button'; bell.className = 'icon-btn hdr-bell'; bell.id = 'hdrBell'; bell.setAttribute('aria-label', 'Уведомления');
     bell.addEventListener('click', () => window.openNotifSheet()); tts.before(bell);
+    const cur = document.createElement('button'); cur.type = 'button'; cur.className = 'icon-btn hdr-cur'; cur.id = 'hdrCur'; cur.setAttribute('aria-label', 'Связь с куратором: чат или звонок');
+    cur.addEventListener('click', () => window.openCuratorContact()); bell.before(cur);
     const _und = window.updateNotifDot;
     if (_und) window.updateNotifDot = updateNotifDot = function () { const r = _und.apply(this, arguments); bell.classList.toggle('has-notif', !!(S.notifs && S.notifs.length && !S.notifSeen)); return r; };
   }

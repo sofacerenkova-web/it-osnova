@@ -704,3 +704,6 @@ html[data-contrast="high"] .tr-painbox{border-color:#ff8a80}
 html[data-contrast="high"] .tr-link,html[data-contrast="high"] .tr-pain{color:#FFE100}
 html[data-motion="off"] .tr-done.tr-ready,html[data-motion="off"] .px-ring-fi{animation:none!important;transition:none!important}
 @media (prefers-reduced-motion:reduce){.tr-done.tr-ready{animation:none!important}.px-ring-fi{transition:none}}
+#hdrCur::before{content:"";width:22px;height:22px;-webkit-mask:var(--i-bell) center/contain no-repeat;mask:var(--i-bell) center/contain no-repeat;background-color:currentColor}
+html:not([data-contrast="high"]) #hdrCur::before{-webkit-mask:none;mask:none;background:url("img/icp/chat.svg") no-repeat center/contain;width:26px;height:26px}
+html[data-contrast="high"] #hdrCur::before{-webkit-mask:none;mask:none;background:url("img/icp/chat.svg") no-repeat center/contain;width:26px;height:26px}
