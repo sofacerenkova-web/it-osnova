@@ -1296,6 +1296,14 @@ html[data-motion="off"] .toast{transition:opacity .2s}
 .aq-tx b{font-size:.95rem}
 .aq-ar{color:var(--blue);font-weight:700}
 .aq-row:hover .aq-tx b{color:var(--blue)}
+
+/* логотип «Основы» (официальный) */
+.brand-logo{display:block;height:40px;width:auto;max-width:none}
+.sidenav .brand-logo{height:58px}
+.brand-logo-hc{display:none}
+html[data-contrast="high"] .brand-logo{display:none}
+html[data-contrast="high"] .brand-logo-hc{display:block}
+.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 </style>
 <style>
 #designerNav{position:fixed;right:10px;top:8px;z-index:99999;font:12px system-ui;color:#fff;background:#141c46;border-radius:10px;box-shadow:0 3px 18px #0003;max-width:230px;opacity:.85}
@@ -1344,11 +1352,7 @@ html[data-motion="off"] .toast{transition:opacity .2s}
 <div class="shell" id="app" hidden>
   <nav class="sidenav" aria-label="Основная навигация">
     <button class="brand brand-home" id="sideBrandHome" aria-label="Открыть маршрут">
-      <svg class="brand-mark" viewBox="-2 -2 130 135" aria-hidden="true"><use href="#logoMark"/></svg>
-      <div class="brand-copy">
-        <div class="brand-name">Основа</div>
-        <div class="brand-sub">Служба поддержки</div>
-      </div>
+      <img class="brand-logo" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки инвалидов"><img class="brand-logo brand-logo-hc" src="img/logo/osnova-white.webp" width="720" height="294" alt="">
     </button>
     <div id="snavList"></div>
     <div style="margin-top:auto">
@@ -1359,11 +1363,8 @@ html[data-motion="off"] .toast{transition:opacity .2s}
   <main class="main" id="main">
     <header class="topbar only-mob" id="topbar">
       <button class="brand brand-home" id="brandHome" aria-label="Открыть маршрут">
-        <svg class="brand-mark" viewBox="-2 -2 130 135" aria-hidden="true"><use href="#logoMark"/></svg>
-        <div class="brand-copy">
-          <div class="brand-name">Основа</div>
-          <div class="brand-sub" id="dayCounter">День 1</div>
-        </div>
+        <img class="brand-logo" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки инвалидов"><img class="brand-logo brand-logo-hc" src="img/logo/osnova-white.webp" width="720" height="294" alt="">
+        <span class="sr-only" id="dayCounter">День 1</span>
       </button>
       <button class="icon-btn" id="ttsBtn" aria-label="Настройки доступности"></button>
       <button class="icon-btn" id="helpBtn" aria-label="Открытая линия с куратором"></button>
@@ -1388,8 +1389,8 @@ html[data-motion="off"] .toast{transition:opacity .2s}
   <main class="main" id="curMain">
     <header class="topbar only-mob cur-top">
       <div class="brand" style="cursor:default">
-        <svg class="brand-mark" viewBox="-2 -2 130 135" aria-hidden="true"><use href="#logoMark"/></svg>
-        <div class="brand-copy"><div class="brand-name">Основа</div><div class="brand-sub">Кабинет службы · внутренний</div></div>
+        <img class="brand-logo" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки инвалидов"><img class="brand-logo brand-logo-hc" src="img/logo/osnova-white.webp" width="720" height="294" alt="">
+        <div class="brand-copy"><div class="brand-sub">Кабинет службы · внутренний</div></div>
       </div>
       <button class="icon-btn" id="curExit" aria-label="Выйти из режима куратора" title="К приложению пациента"></button>
     </header>
@@ -2266,9 +2267,7 @@ const AGE_T = { child: 'ребёнок', adult: 'взрослый', senior: 'с�
 const STEPS_ALL = [
   { key: 'hello', req: false, render: () => `
     <div style="display:flex;align-items:center;gap:13px;margin-bottom:22px">
-      <svg class="brand-mark" style="width:44px;height:46px" viewBox="-2 -2 130 135" aria-hidden="true"><use href="#logoMark"/></svg>
-      <div><div class="brand-name" style="font-size:1.45rem">Основа</div>
-      <div class="brand-sub">Служба поддержки инвалидов</div></div>
+      <img class="brand-logo" style="height:56px" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки инвалидов"><img class="brand-logo brand-logo-hc" style="height:56px" src="img/logo/osnova-white.webp" width="720" height="294" alt="">
     </div>
     <div class="eyebrow">Знакомство</div>
     <h1 class="onb-q">Соберём ваш маршрут восстановления</h1>
