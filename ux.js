@@ -227,7 +227,7 @@
         .concat(nx ? [{ t: 'Что дальше?', fn: () => F.openCard(nx.key) }] : []));
     }
     const g = e.target.closest('[data-td-go]'); if (g) return go(g.dataset.tdGo);
-    const x = e.target.closest('[data-td-ex]'); if (x) return openEx(x.dataset.tdEx);
+    const x = e.target.closest('[data-td-ex]'); if (x) return (window.openTrainer || openEx)(); // комплекс дня — пошаговый тренер с первого невыполненного
     if (e.target.closest('[data-td-diary]')) return openDiary();
     if (e.target.closest('[data-qb-ok]')) { const d = okDays(), k = todayKey(); if (!d.includes(k)) d.push(k); refreshAll();
       return toast('Отмечено: всё хорошо', [{ t: 'Отменить', fn: () => { const i = okDays().indexOf(k); if (i > -1) okDays().splice(i, 1); refreshAll(); toast('Отметка снята'); } }]); }

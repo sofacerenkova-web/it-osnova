@@ -129,32 +129,51 @@
       <ul class="me-ach">${shown.map(a => `<li class="${a.on ? 'on' : ''}"><span class="me-ach-i" aria-hidden="true">${a.on ? a.i : '<img src="img/icp/lock.svg" alt="">'}</span><span>${esc(a.t)}</span><span class="sr-only">${a.on ? ' — получена' : ' — впереди'}</span></li>`).join('')}</ul>
     </section>`;
   }
+  /* компактный персонаж — под списком дня: без второй кнопки «Начать» и без второй полосы прогресса дня */
+  function heroCompact() {
+    const n = total(), lv = levelOf(n), nx = nextOf(n), todayDone = G().days.includes(todayKey());
+    const pct = nx ? Math.round((n - lv.need) / (nx.need - lv.need) * 100) : 100;
+    return `<section class="card hero-card hero-compact" aria-label="Ваш персонаж">
+      <div class="hero-av" id="heroAv">${avatar(lv.n)}</div>
+      <div style="min-width:0">
+        <span class="hero-lv">Уровень ${lv.n} из ${LV.length}</span>
+        <h3>${lv.t}</h3>
+        <p class="small muted" style="margin:0">${todayDone ? 'Комплекс дня выполнен — персонаж стал сильнее.' : 'Выполните комплекс дня — персонаж станет сильнее.'}</p>
+        <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Сила до следующего уровня"><i style="width:${pct}%"></i></div>
+        <span class="small muted">${nx ? `До «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} · всего ${n}` : 'Максимальная сила — поддерживайте форму.'}</span>
+      </div>
+    </section>`;
+  }
   const _renderPractice = window.renderPractice;
   window.renderPractice = renderPractice = function () {
     _renderPractice.apply(this, arguments);
     const host = $('#scr-practice'); if (!host) return;
+    const slot = host.querySelector('#pxHeroSlot');
+    if (slot) { // комплекс назначен: список дня сверху, персонаж — компактно под ним, без медиа-карточки
+      slot.outerHTML = heroCompact();
+      $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: ')));
+      return;
+    }
     const h2 = host.querySelector('h2'); // персонаж — сразу под заголовком экрана, выше пояснений
     const head = h2 && h2.parentElement !== host ? h2.parentElement : h2; // персонаж и кнопка «Начать» — сразу под заголовком, пояснения ниже
     if (head) { const p = head.querySelector && head.querySelector('p'); if (p) { p.classList.add('hero-note'); head.after(p); } head.insertAdjacentHTML('afterend', `<div style="margin:12px 0 14px">${heroCard()}</div>`); }
     else host.insertAdjacentHTML('afterbegin', heroCard());
-    // медиа-карточка (как в референсе): иллюстрация, длительность из данных упражнения, кнопка «играть», название
-    const mex = EXS.find(e => !S.practiceDone.includes(e.id)) || EXS[0];
-    const dm = mex && String(mex.d || '').match(/(\d+(?:[–-]\d+)?)\s*мин/);
+    // медиа-карточка «Комплекс дня ещё не назначен» (как в референсе): иллюстрация, кнопка «играть», назначение с куратором
     let waitP = '';
-    if (!mex) { const c = [...host.querySelectorAll('.card')].find(x => /Комплекс дня ещё не назначен/.test((x.querySelector('b') || {}).textContent || '')); const p = c && c.querySelector('p'); if (p) { waitP = p.innerHTML; c.remove(); } }
-    const media = `<section class="card px-media" aria-label="${mex ? 'Комплекс дня' : 'Упражнения'}">
-      <div class="px-art">${dm ? `<span class="px-chip"><span class="px-chip-ic" aria-hidden="true"></span>${esc(dm[1])} мин</span>` : ''}
-        <button type="button" class="px-play" data-px-play="${mex ? esc(mex.id) : ''}" aria-label="${mex ? 'Начать: ' + esc(mex.t) : 'Посмотреть упражнения для ознакомления'}"></button></div>
-      <h3 class="px-t">${mex ? esc(mex.t) : 'Комплекс дня ещё не назначен'}</h3>
-      ${mex ? `<p class="px-ok"><span class="px-ok-ic" aria-hidden="true"></span>${(S.flow && S.flow.exPick && S.flow.exPick.at) ? 'Комплекс назначил куратор · ' + esc(String(S.flow.exPick.at).split('-').reverse().slice(0, 2).join('.')) + ' · ' + EXS.length + ' упр.' : 'Упражнения согласованы со специалистом'}</p>` : `<p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>`}
+    { const c = [...host.querySelectorAll('.card')].find(x => /Комплекс дня ещё не назначен/.test((x.querySelector('b') || {}).textContent || '')); const p = c && c.querySelector('p'); if (p) { waitP = p.innerHTML; c.remove(); } }
+    const media = `<section class="card px-media" aria-label="Упражнения">
+      <div class="px-art"><button type="button" class="px-play" data-px-play="" aria-label="Посмотреть упражнения для ознакомления"></button></div>
+      <h3 class="px-t">Комплекс дня ещё не назначен</h3>
+      <p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>
       <div class="px-cur"><button type="button" class="btn btn-ghost btn-block" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>
         <p class="small muted">Куратор подберёт комплекс вместе со специалистом. Если что-то не получается или болит — тоже напишите или позвоните, не дожидаясь приёма.</p></div>
     </section>`;
     const hc = host.querySelector('.hero-card'); if (hc) (hc.parentElement === host ? hc : hc.parentElement).insertAdjacentHTML('beforebegin', media);
-    $$('[data-px-play]', host).forEach(b => b.addEventListener('click', () => { if (b.dataset.pxPlay) return openEx(b.dataset.pxPlay); const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } }));
+    const showIntro = () => { const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } };
+    $$('[data-px-play]', host).forEach(b => b.addEventListener('click', showIntro));
     $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: ')));
-    $$('[data-hero-start]', host).forEach(b => b.addEventListener('click', () => openEx(b.dataset.heroStart)));
-    $$('[data-hero-intro]', host).forEach(b => b.addEventListener('click', () => { const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } }));
+    $$('[data-hero-start]', host).forEach(b => b.addEventListener('click', () => (window.openTrainer || openEx)(b.dataset.heroStart)));
+    $$('[data-hero-intro]', host).forEach(b => b.addEventListener('click', showIntro));
   };
 
   window.openCuratorAbout = function (topic) {
@@ -189,5 +208,13 @@
       <button class="btn btn-primary btn-block" style="margin-top:16px" data-close="1">Отлично</button>`);
   }
 
-  window.osnovaGame = { LV, levelOf, total, avatar, limbOpts, profileCard };
+  /* пошаговый тренер отмечает упражнения без закрытия шторки: день засчитывается здесь, поздравление — на его итоговом экране */
+  function dayCheck() {
+    const before = total();
+    if (!(EXS.length > 0 && EXS.every(x => S.practiceDone.includes(x.id))) || G().days.includes(todayKey())) return null;
+    G().days.push(todayKey());
+    const a = levelOf(before), b = levelOf(total());
+    return { up: b.n > a.n, lv: b, before, after: total() };
+  }
+  window.osnovaGame = { LV, levelOf, total, avatar, limbOpts, profileCard, dayCheck };
 })();

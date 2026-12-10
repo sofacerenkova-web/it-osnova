@@ -3590,8 +3590,21 @@ function ageModeCard() {
   }[S.ageGroup];
   return m ? `<div class="card" style="border-left:5px solid ${S.ageGroup === 'senior' ? '#e8a33a' : '#5A6BE0'}"><div class="eyebrow">${AGE_T[S.ageGroup]}</div><b style="display:block;margin:6px 0">${m[0]}</b><p class="small muted" style="margin:0">${m[1]}</p></div>` : '';
 }
+/* Минуты комплекса: для упражнений «на время» — длительность таймера, иначе — из подписи дозировки («20–30 минут» → 20). Нет данных — не считаем */
+function exMinutes(e) {
+  if (e.type === 'time' && +e.val > 0) return Math.max(1, Math.round(e.val / 60));
+  const m = String(e.d || '').match(/(\d+)(?:\s*[–-]\s*\d+)?\s*мин/); return m ? +m[1] : 0;
+}
+const exWord = n => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? 'упражнений' : k === 1 ? 'упражнение' : k > 1 && k < 5 ? 'упражнения' : 'упражнений'; };
+function pxRing(pct) { // кольцо прогресса комплекса (мята)
+  const sz = 76, sw = 8, r = (sz - sw) / 2, c = 2 * Math.PI * r;
+  return `<div class="px-ring" role="img" aria-label="Выполнено ${pct}%"><svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle class="px-ring-tr" cx="${sz / 2}" cy="${sz / 2}" r="${r}" stroke-width="${sw}"/>
+    <circle class="px-ring-fi" cx="${sz / 2}" cy="${sz / 2}" r="${r}" stroke-width="${sw}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - pct / 100)).toFixed(2)}"/></svg><b>${pct}%</b></div>`;
+}
+const exPickInfo = () => { const p = (S.flow || {}).exPick; return p && p.at ? 'Назначил куратор · ' + String(p.at).split('-').reverse().slice(0, 2).join('.') : 'Согласовано со специалистом'; };
 function renderPractice() {
   const done = EXS.filter(e => S.practiceDone.includes(e.id)).length, allDone = EXS.length > 0 && done === EXS.length;
+  const N = EXS.length, has = N > 0, cur = EXS.find(e => !S.practiceDone.includes(e.id)), mins = EXS.reduce((a, e) => a + exMinutes(e), 0);
   const week = (() => { let n = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const k = dkey(d), x = S.diary && S.diary[k];
     if (i === 0 ? allDone : x && Math.max((x.done || []).length, x.doneCount || 0) >= EXS.length) n++; } return n; })();
   const exList = () => EXS.map(e => `<div class="ex ${S.practiceDone.includes(e.id) ? 'is-done' : ''}">
@@ -3600,16 +3613,26 @@ function renderPractice() {
           ? ' <span style="color:var(--ok,#2E9E6B);font-weight:700" aria-label="выполнено">✓</span>' : ''}</b><span>${e.d}</span></div>
         <button class="ex-play" data-ex="${e.id}" aria-label="${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}: ${e.t}">${svg(ic.play)}</button>
       </div>`).join('');
-  $('#scr-practice').innerHTML = `
-    <div style="margin:6px 0 16px">
-      <div class="eyebrow">Сегодня · ${routeDay()}-й день с регистрации</div>
-      <h2 style="font-size:1.5rem;margin-top:6px">Комплекс упражнений на день</h2>
-      <p class="small muted" style="margin:6px 0 0">${isCarer() ? 'Упражнения выполняет ваш близкий, вы помогаете и страхуете. ' : ''}${practiceSubtitle()} Пропуск не обнуляет прогресс.</p>
-    </div>
-    ${ageModeCard()}
+  const note = `${isCarer() ? 'Упражнения выполняет ваш близкий, вы помогаете и страхуете. ' : ''}${practiceSubtitle()} Пропуск не обнуляет прогресс.`;
+  const infoCards = `${ageModeCard()}
     ${hasProsthesis() ? (routeBranch() === 'both' ? phaseCard('leg') + phaseCard('arm') : phaseCard(routeBranch() === 'arm' ? 'arm' : 'leg')) : ''}
-    ${surveyNotesCard('С учётом вашей анкеты', 'practice')}
-    ${allDone ? `<section class="card day-done" aria-live="polite">
+    ${surveyNotesCard('С учётом вашей анкеты', 'practice')}`;
+  /* «Список дня»: прогресс, строки упражнений (готово · текущее · впереди), одна кнопка запуска пошагового тренера */
+  const dayList = () => `<section class="card px-prog" aria-live="polite">
+      <div style="flex:1;min-width:0"><div class="eyebrow">Прогресс</div><b class="px-prog-n">${done} из ${N} готово</b>
+        <span class="px-prog-who"><span class="px-ok-ic" aria-hidden="true"></span>${esc(exPickInfo())}</span></div>
+      ${pxRing(Math.round(done / N * 100))}
+    </section>
+    <section class="card px-list" aria-label="Упражнения комплекса">
+      <ol class="px-rows">${EXS.map((e, i) => { const ok = S.practiceDone.includes(e.id), isCur = cur && cur.id === e.id;
+        return `<li><button type="button" class="px-row${ok ? ' is-done' : ''}${isCur ? ' is-cur' : ''}" data-tr="${esc(e.id)}"${isCur ? ' aria-current="step"' : ''}
+          aria-label="${i + 1}. ${esc(e.t)}, ${esc(e.d)}${ok ? ' — выполнено' : isCur ? ' — следующее' : ''}">
+          <span class="px-st" aria-hidden="true">${ok ? '<img src="img/icp/check.svg" alt="">' : isCur ? '<img src="img/icp/play.svg" alt="">' : i + 1}</span>
+          <span class="px-tx"><b>${esc(e.t)}</b><span>${esc(e.d)}</span></span><span class="px-chev" aria-hidden="true"></span></button></li>`; }).join('')}</ol>
+    </section>
+    <button type="button" class="btn btn-primary btn-block px-start" data-tr-start="1">${svg(ic.play, 'ck')} ${done ? `Продолжить · ${done + 1} из ${N}` : 'Начать комплекс'}</button>
+    <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>`;
+  const dayDone = () => `<section class="card day-done" aria-live="polite">
         <div class="day-done-ic" aria-hidden="true">✓</div>
         <div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--ok,#2E9E6B)">Сегодня выполнено</div>
           <h3 style="margin:4px 0 6px;font-size:1.15rem">Комплекс дня выполнен — ${EXS.length} из ${EXS.length}</h3>
@@ -3620,17 +3643,26 @@ function renderPractice() {
         <button class="doc kb" type="button" data-open-diary="1"><span style="flex:1;min-width:0"><b style="font-size:.94rem">Отметить самочувствие после занятий</b><span class="small muted" style="display:block">Боль, отёк, фантомные ощущения — в дневник</span></span><span aria-hidden="true" style="color:var(--blue)">→</span></button>
         <button class="doc kb" type="button" data-day-cur="1"><span style="flex:1;min-width:0"><b style="font-size:.94rem">Упражнения даются легко?</b><span class="small muted" style="display:block">Скажите куратору — расширить нагрузку может только специалист</span></span><span aria-hidden="true" style="color:var(--blue)">→</span></button>
       </div>
-      <details class="card day-repeat"><summary><b>Повторить упражнение из комплекса</b></summary>${exList()}</details>`
-    : !EXS.length ? `<div class="card" style="border-left:5px solid #e8a33a"><b style="font-size:1.02rem">Комплекс дня ещё не назначен</b>
-      <p class="small muted" style="margin:6px 0 0">Упражнения откроются, когда специалист согласует план — отдельно для ноги и для руки. Пока можно ознакомиться с ними ниже и обсудить с врачом.</p></div>`
-    : `<div class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
-        <b style="font-size:1.02rem">Комплекс дня: готово ${done} из ${EXS.length}</b>
-        ${done ? `<span class="small muted">осталось ${EXS.length - done}</span>` : ''}
-      </div>
-      <div class="bar" style="margin-top:14px"><i style="width:${done / EXS.length * 100}%"></i></div>
+      <details class="card day-repeat px-repeat"><summary><b>Повторить упражнение</b></summary>${exList()}</details>
+      <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>`;
+  $('#scr-practice').innerHTML = `${has ? `
+    <div class="px-head">
+      <div class="eyebrow">Сегодня · ${routeDay()}-й день с регистрации</div>
+      <h2 style="font-size:1.6rem;margin-top:6px">Комплекс на сегодня</h2>
+      <p class="px-sub">${N} ${exWord(N)}${mins ? ` · ~${mins} мин` : ''}</p>
     </div>
-    <div class="card">${exList()}</div>`}
+    ${allDone ? dayDone() : dayList()}
+    <div id="pxHeroSlot"></div>
+    <p class="small muted px-note">${note}</p>
+    ${infoCards}` : `
+    <div style="margin:6px 0 16px">
+      <div class="eyebrow">Сегодня · ${routeDay()}-й день с регистрации</div>
+      <h2 style="font-size:1.5rem;margin-top:6px">Комплекс упражнений на день</h2>
+      <p class="small muted" style="margin:6px 0 0">${note}</p>
+    </div>
+    ${infoCards}
+    <div class="card" style="border-left:5px solid #e8a33a"><b style="font-size:1.02rem">Комплекс дня ещё не назначен</b>
+      <p class="small muted" style="margin:6px 0 0">Упражнения откроются, когда специалист согласует план — отдельно для ноги и для руки. Пока можно ознакомиться с ними ниже и обсудить с врачом.</p></div>`}
     ${exsIntro().length ? `<details class="card day-repeat" ${EXS.length ? '' : 'open'}><summary><b>Для ознакомления — до согласования со специалистом · ${exsIntro().length}</b></summary>
       <p class="small muted" style="margin:0 0 8px">Эти упражнения пока нельзя выполнять: допуск ${[...new Set(exsIntro().map(exLimb))].map(l => l === 'arm' ? 'для руки' : 'для ноги').join(' и ')} не согласован. Прочитайте и обсудите с врачом или куратором.</p>
       ${exsIntro().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Прочитать: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
@@ -3661,6 +3693,8 @@ function renderPractice() {
       <button class="btn btn-ghost btn-block" data-report="1">Отметить фантомную боль</button>
     </div>`;
   $$('[data-ex]').forEach(b => b.addEventListener('click', () => openEx(b.dataset.ex)));
+  $$('#scr-practice [data-tr]').forEach(b => b.addEventListener('click', () => openTrainer(b.dataset.tr)));
+  $$('#scr-practice [data-tr-start]').forEach(b => b.addEventListener('click', () => openTrainer()));
   $$('[data-cx]').forEach(b => b.addEventListener('click', () => openComplex(b.dataset.cx)));
   $$('[data-phases]').forEach(b => b.addEventListener('click', () => openPhases(b.dataset.phases)));
   $$('[data-report]').forEach(b => b.addEventListener('click', openPain));
@@ -3907,18 +3941,164 @@ function openEx(id) {
   if ($('#exCur')) $('#exCur').addEventListener('click', () => { const t = 'Вопрос по упражнению «' + e.t + '»: '; closeSheet(); setTimeout(() => window.openCuratorAbout ? window.openCuratorAbout(t) : openCurator(), 320); });
 }
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-function complete(e) {
-  clearInterval(timer);
-  if (!exAllowed(e)) return toast('Это упражнение — только для ознакомления до согласования плана'); // допуск проверяется и при запуске
+/* Отметить упражнение выполненным: допуск, очки, дневник. Общая часть для complete() и пошагового тренера */
+function markExDone(e) {
+  if (!e || !exAllowed(e)) return false; // допуск проверяется и при запуске
   if (!S.practiceDone.includes(e.id)) { S.practiceDone.push(e.id); S.points += 15; }
   seedDiary(); syncPracticeToDiary();
+  const left = EXS.filter(x => !S.practiceDone.includes(x.id)).length;
+  if (!left) { const d = diaryDay(todayKey()); d.doneCount = Math.max(d.doneCount || 0, EXS.length); }
+  return true;
+}
+function complete(e) {
+  clearInterval(timer);
+  if (!markExDone(e)) return toast('Это упражнение — только для ознакомления до согласования плана');
   checkAchievements();
   closeSheet(); flash();
   const left = EXS.filter(x => !S.practiceDone.includes(x.id)).length;
   toast(left ? `Отмечено. В комплексе дня осталось ${left}` : 'Комплекс дня выполнен');
-  if (!left) { const d = diaryDay(todayKey()); d.doneCount = Math.max(d.doneCount || 0, EXS.length); }
   renderPractice(); renderAside();
   if (!left) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+/* ============================================================
+   ПОШАГОВЫЙ ТРЕНЕР: комплекс дня по одному упражнению.
+   Только упражнения комплекса (EXS — с допуском специалиста и назначенные). Ознакомительные открываются в openEx.
+   Отметка «выполнено» — только по нажатию «Готово»; таймер, дойдя до нуля, лишь подсвечивает кнопку.
+   ============================================================ */
+const TR = { ids: [], i: 0, n: 0, pain: false, day: null };
+const trList = () => TR.ids.map(id => EXS.find(e => e.id === id)).filter(Boolean);
+function openTrainer(id) {
+  const list = EXS;
+  if (id && !list.some(e => e.id === id)) return openEx(id); // не из комплекса дня — карточка для чтения (без отметки)
+  if (!list.length) { go('practice'); return; } // комплекс не назначен — только ознакомление в «Практике»
+  TR.ids = list.map(e => e.id); TR.day = null;
+  const first = list.findIndex(e => !S.practiceDone.includes(e.id));
+  TR.i = id ? TR.ids.indexOf(id) : first < 0 ? 0 : first;
+  if (!id && first < 0) return trFinal();
+  trStep();
+}
+function trRefreshBg() { // фон под шторкой — сразу в актуальном состоянии
+  if (S.tab === 'practice') renderPractice(); else if (S.tab === 'today' && window.renderToday) window.renderToday();
+  renderAside();
+}
+function trClose() { clearInterval(timer); if (window.speechSynthesis) speechSynthesis.cancel(); closeSheet(); setTimeout(checkAchievements, 420); }
+function trSeg(end) {
+  const list = trList(), cur = end ? null : TR.ids[TR.i];
+  return `<ol class="tr-seg" aria-hidden="true">${list.map(e => `<li class="${e.id === cur ? 'cur' : S.practiceDone.includes(e.id) ? 'done' : ''}"></li>`).join('')}</ol>`;
+}
+function trStep() {
+  clearInterval(timer); if (window.speechSynthesis) speechSynthesis.cancel();
+  const list = trList(), e = list[TR.i]; if (!e) return trFinal();
+  const N = list.length, k = TR.i + 1, isDone = S.practiceDone.includes(e.id), simple = H.dataset.simple === 'on';
+  const time = e.type === 'time', val = Math.max(1, +e.val || (time ? 60 : 10));
+  let left = val, reps = 0, run = false;
+  const others = list.filter(x => x.id !== e.id && !S.practiceDone.includes(x.id)).length;
+  const fig = e.img ? `img/ex/${e.img}.jpg` : 'img/ill/practice.webp';
+  sheet(`<div class="tr" data-tr-sheet="1">
+    <div class="tr-top">
+      <div style="flex:1;min-width:0"><div class="eyebrow">Упражнение ${k} из ${N}${isDone ? ' · уже выполнено' : ''}</div>${trSeg()}</div>
+      <button class="icon-btn tr-x" data-tr-close="1" aria-label="Закрыть тренер">${svg(ic.close)}</button>
+    </div>
+    <span class="sr-only" aria-live="polite">Упражнение ${k} из ${N}: ${esc(e.t)}</span>
+    <figure class="tr-fig${e.img ? '' : ' is-ill'}"><img src="${fig}" alt="" onerror="this.onerror=null;this.src='img/ill/practice.webp';this.parentNode.classList.add('is-ill')">
+      ${e.videoUrl ? `<a class="tr-vid" href="${esc(e.videoUrl)}" target="_blank" rel="noopener">${svg(ic.play, 'ck')} Видео${e.vlen ? ' · ' + esc(e.vlen) : ''}</a>` : ''}</figure>
+    <h2 id="sheetTitle" class="tr-t">${esc(e.t)}</h2>
+    <p class="tr-d">${esc(e.d)}</p>
+    <div class="tr-tools">${window.osnovaSpeak ? `<button type="button" class="tts-btn" id="trTts" aria-pressed="false"><img class="tts-i" src="img/icp/sound.svg" alt="" aria-hidden="true" draggable="false"><span class="tts-l">Прочитать вслух</span></button>` : ''}</div>
+    <div class="tr-box">
+      ${time ? `<div class="tr-count num" id="trCount" role="timer" aria-live="off">${fmt(left)}</div>
+        <div class="tr-sub" id="trSub">осталось</div>
+        <div class="tr-ctl"><button type="button" class="btn btn-ghost tr-run" id="trRun">${svg(ic.play, 'ck')} Старт</button></div>`
+      : `<div class="tr-count num" id="trCount" aria-live="polite"><span id="trRep">0</span><small> / ${val}</small></div>
+        <div class="tr-sub" id="trSub">${val > 1 ? 'повторов' : 'раз'} — нажимайте «+» после каждого</div>
+        <div class="tr-ctl"><button type="button" class="tr-pm" id="trMinus" aria-label="Убрать один повтор">−</button>
+          <button type="button" class="tr-pm tr-plus" id="trPlus" aria-label="Добавить повтор">+</button></div>`}
+    </div>
+    <div class="tr-acts">
+      <button type="button" class="btn btn-primary btn-block tr-done" id="trDone">${svg(ic.check, 'ck')} ${others ? 'Готово — следующее' : isDone ? 'Дальше' : 'Готово — завершить'}</button>
+      ${others || !isDone ? `<button type="button" class="btn btn-ghost btn-block" id="trSkip">Пропустить</button>` : ''}
+      <button type="button" class="btn btn-ghost btn-block tr-pain" id="trPain" aria-expanded="false">Больно или неприятно — сообщить</button>
+      <div class="tr-painbox" id="trPainBox" hidden>
+        <b>Остановитесь — не продолжайте через боль</b>
+        <p class="small">Отметьте, что почувствовали, в дневнике и напишите куратору: нагрузку меняет только специалист. Сильная или нарастающая боль, отёк, кровь, температура — <a href="#" data-tr-urgent="1">когда срочно к врачу</a>.</p>
+        <div class="tr-painacts"><button type="button" class="btn btn-ghost" data-tr-diary="1">Отметить в дневнике</button>
+          <button type="button" class="btn btn-ghost" data-tr-cur="pain">Написать куратору</button></div>
+      </div>
+    </div>
+    <details class="tr-more"${simple ? ' open' : ''}><summary>Как выполнять</summary>
+      <ol class="tr-how">${(e.how || []).map(h => `<li>${h}</li>`).join('')}</ol></details>
+    ${e.why ? `<details class="tr-more"${simple ? ' open' : ''}><summary>Зачем</summary><p class="small">${e.why}</p></details>` : ''}
+    <button type="button" class="tr-link" data-tr-cur="ex"><span class="px-cur-ic" aria-hidden="true"></span>Обсудить это упражнение с куратором</button>
+  </div>`);
+  const box = $('#sheet'), doneBtn = $('#trDone', box), sub = $('#trSub', box), cnt = $('#trCount', box);
+  const ready = msg => { doneBtn.classList.add('tr-ready'); if (msg) sub.textContent = msg; };
+  if (time) $('#trRun', box).addEventListener('click', function () {
+    if (left <= 0) { left = val; cnt.textContent = fmt(left); doneBtn.classList.remove('tr-ready'); sub.textContent = 'осталось'; }
+    run = !run; clearInterval(timer);
+    this.innerHTML = run ? svg(ic.pause, 'ck') + ' Пауза' : svg(ic.play, 'ck') + ' Продолжить';
+    if (run) timer = setInterval(() => {
+      left = Math.max(0, left - 1); cnt.textContent = fmt(left);
+      if (left <= 0) { clearInterval(timer); run = false; this.innerHTML = svg(ic.play, 'ck') + ' Ещё раз'; ready('Время вышло — отметьте «Готово»'); }
+    }, 1000);
+  });
+  else {
+    const upd = () => { $('#trRep', box).textContent = reps; if (reps >= val) ready('Все повторы — отметьте «Готово»'); else { doneBtn.classList.remove('tr-ready'); sub.textContent = `${val > 1 ? 'повторов' : 'раз'} — нажимайте «+» после каждого`; } };
+    $('#trPlus', box).addEventListener('click', () => { reps = Math.min(val, reps + 1); upd(); });
+    $('#trMinus', box).addEventListener('click', () => { reps = Math.max(0, reps - 1); upd(); });
+  }
+  doneBtn.addEventListener('click', () => {
+    clearInterval(timer);
+    if (!isDone && !markExDone(e)) return;
+    if (!isDone && window.osnovaGame && osnovaGame.dayCheck) TR.day = osnovaGame.dayCheck() || TR.day;
+    trRefreshBg(); trNext();
+  });
+  if ($('#trSkip', box)) $('#trSkip', box).addEventListener('click', () => { clearInterval(timer); trNext(); });
+  $('#trPain', box).addEventListener('click', function () {
+    clearInterval(timer); run = false; if ($('#trRun', box)) $('#trRun', box).innerHTML = svg(ic.play, 'ck') + ' Продолжить';
+    const pb = $('#trPainBox', box), open = pb.hidden; pb.hidden = !open; this.setAttribute('aria-expanded', String(open));
+    if (open) pb.scrollIntoView({ block: 'nearest', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' });
+  });
+  $('[data-tr-diary]', box).addEventListener('click', () => { clearInterval(timer); openDiary(); });
+  $('[data-tr-urgent]', box).addEventListener('click', ev => { ev.preventDefault(); clearInterval(timer); openUrgent(); });
+  $$('[data-tr-cur]', box).forEach(b => b.addEventListener('click', () => {
+    const t = (b.dataset.trCur === 'pain' ? 'Больно или неприятно при упражнении «' : 'Вопрос по упражнению «') + e.t + '»: ';
+    trClose(); setTimeout(() => window.openCuratorAbout ? window.openCuratorAbout(t) : openCurator(), 320);
+  }));
+  $('[data-tr-close]', box).addEventListener('click', trClose);
+  if ($('#trTts', box)) $('#trTts', box).addEventListener('click', function () {
+    window.osnovaSpeak([e.t, e.d, 'Как выполнять.', ...(e.how || []).map((h, i) => `${i + 1}. ${h}`)].join('. ').replace(/<[^>]+>/g, ''), this);
+  });
+}
+function trNext() { // следующее невыполненное после текущего (по кругу); нет — итог
+  const list = trList(), n = list.length;
+  for (let s = 1; s < n; s++) { const j = (TR.i + s) % n; if (!S.practiceDone.includes(list[j].id)) { TR.i = j; return trStep(); } }
+  trFinal();
+}
+function trFinal() {
+  clearInterval(timer);
+  const list = trList().length ? trList() : EXS, N = list.length, k = list.filter(e => S.practiceDone.includes(e.id)).length, all = N > 0 && k === N;
+  const g = TR.day, lv = window.osnovaGame && osnovaGame.levelOf ? osnovaGame.levelOf(osnovaGame.total()) : null;
+  sheet(`<div class="tr tr-end" data-tr-sheet="1">
+    <div class="tr-top"><div style="flex:1;min-width:0"><div class="eyebrow">${all ? 'Комплекс дня' : 'Пошаговый тренер'}</div>${trSeg(1)}</div>
+      <button class="icon-btn tr-x" data-tr-close="1" aria-label="Закрыть тренер">${svg(ic.close)}</button></div>
+    <div class="tr-end-ic${all ? '' : ' part'}" aria-hidden="true">${all ? '<img src="img/icp/check.svg" alt="">' : k}</div>
+    <h2 id="sheetTitle" class="tr-t" style="text-align:center">${all ? `Комплекс выполнен — ${N}&nbsp;из&nbsp;${N}` : `Выполнено ${k}&nbsp;из&nbsp;${N}`}</h2>
+    <p class="tr-d" style="text-align:center">${all
+      ? (g && g.up ? `Персонаж стал сильнее: уровень ${g.lv.n} «${esc(g.lv.t)}». ` : lv ? `Персонаж: уровень ${lv.n} «${esc(lv.t)}». ` : '') + 'Отметьте, как вы себя чувствуете после занятий, — это видит куратор.'
+      : 'Пропущенные упражнения можно сделать позже — пропуск не обнуляет прогресс.'}</p>
+    <div class="tr-acts">
+      ${all ? '' : `<button type="button" class="btn btn-primary btn-block" data-tr-back="1">Вернуться к пропущенному</button>`}
+      <button type="button" class="btn ${all ? 'btn-primary' : 'btn-ghost'} btn-block" data-tr-diary="1">Отметить самочувствие</button>
+      <button type="button" class="btn btn-ghost btn-block" data-tr-close="1">Закрыть</button>
+    </div>
+    <p class="small muted" style="text-align:center;margin:14px 0 0">Упражнения даются легко или, наоборот, тяжело — скажите куратору. Нагрузку меняет только специалист.</p>
+  </div>`);
+  const box = $('#sheet');
+  $$('[data-tr-close]', box).forEach(b => b.addEventListener('click', trClose));
+  $('[data-tr-diary]', box).addEventListener('click', () => openDiary());
+  if ($('[data-tr-back]', box)) $('[data-tr-back]', box).addEventListener('click', () => openTrainer());
+  if (all && H.dataset.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches) flash();
 }
 
 /* ============================================================
