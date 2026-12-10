@@ -778,10 +778,10 @@
     ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
     ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились <span class="fl-badge">!</span></b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>`
       : unk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Ответьте на пару вопросов <span class="fl-badge">!</span></b><span class="small">Не хватает ответа о возрасте или уровне ампутации — шаги будут точнее.</span></button>` : ''}
-    <section class="card fl-how" aria-label="Как устроен путь"><b>Двигайтесь сразу по всем направлениям</b>
+    ${(S.hints || {}).how ? '' : `<section class="card fl-how hint-box" aria-label="Как устроен путь"><button type="button" class="hint-x" data-hint-close="how" aria-label="Закрыть пояснение">×</button><b>Двигайтесь сразу по всем направлениям</b>
       <div class="fl-how-d">${['h', 'd', 'p', 's'].map(k => `<span class="pg-dir" style="--c:var(--fl-${k})"><i></i>${DIRS[k]}</span>`).join('')}</div>
       <p>Направления идут параллельно. Например, документы можно оформлять и консультацию протезиста обсуждать, пока заживает рана, — так протез получится раньше.</p>
-      <p>${isCarer() ? 'На экране «Сегодня» — комфортный план на день для вашего близкого из этих шагов.' : 'На экране «Сегодня» — комфортный план на день из этих шагов.'} <button type="button" class="fl-inl" data-td-go="today">Открыть «Сегодня» →</button></p></section>
+      <p>${isCarer() ? 'На экране «Сегодня» — комфортный план на день для вашего близкого из этих шагов.' : 'На экране «Сегодня» — комфортный план на день из этих шагов.'} <button type="button" class="fl-inl" data-td-go="today">Открыть «Сегодня» →</button></p></section>`}
     <section class="path-map pg-path" aria-label="Путь: пройденные и следующие шаги">
       ${doneKeys.length > 2 ? `<div class="pg-more">Пройдено раньше: ${doneKeys.length - 2}</div>` : ''}
       ${doneKeys.slice(-2).map(([k]) => findX(k)).filter(Boolean).map(x => pgNode(x, 'done')).join('')}

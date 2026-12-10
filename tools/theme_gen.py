@@ -943,5 +943,13 @@ u('.fl-how p','margin:6px 0 0;font-size:.95rem;line-height:1.45')
 u('.td-plan','margin:0 4px 12px;font-size:.95rem;line-height:1.45;color:var(--ink-2,#334155)')
 u('html[data-contrast="high"] .td-plan','color:#fff')
 
+# закрываемые пояснения
+u('.hint-box','position:relative;padding-right:44px')
+u('.hint-x','position:absolute;top:6px;right:6px;width:36px;height:36px;border:0;border-radius:50%;background:rgba(15,23,42,.06);color:var(--ink,#0f172a);font-size:1.3rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center')
+u('.hint-x:hover','background:rgba(15,23,42,.12)')
+u('.hint-x:focus-visible','outline:3px solid var(--blue,#2563eb);outline-offset:2px')
+u('html[data-contrast="high"] .hint-x','background:#000;color:#fff;border:2px solid #FFE100')
+u('html[data-targets="large"] .hint-x','width:48px;height:48px')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))
