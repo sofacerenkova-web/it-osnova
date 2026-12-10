@@ -657,7 +657,7 @@ u(H+' #scr-today .qb-links .td-link b','font-size:1.04rem')
 # «Я»: плитки всегда в две колонки
 u(H+' #scr-me .me-tiles','display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important')
 u(H+' #scr-me .me-tiles .td-link','min-width:0')
-u(H+' #scr-me .me-tiles .td-link b','font-size:1rem;overflow-wrap:anywhere;hyphens:auto')
+u(H+' #scr-me .me-tiles .td-link b','font-size:1rem;overflow-wrap:break-word;hyphens:manual')
 # маршрут: текущая карточка без лишнего сдвига вправо
 raw(MQ+H+' .pg-node.is-cur{margin-right:0}}')
 
@@ -868,7 +868,7 @@ u('.oc-ava i','display:block;width:22px;height:22px;background:url("img/logo/osn
 u('html[data-contrast="high"] .oc-ava','background:#000;border-color:#FFE100;box-shadow:none')
 u('html[data-contrast="high"] .oc-ava i','background-image:url("img/logo/osnova-white.webp")')
 # пузырьки
-u('.oc-b','padding:12px 16px;border-radius:20px;font-size:1rem;line-height:1.45;overflow-wrap:anywhere;min-width:0')
+u('.oc-b','padding:12px 16px;border-radius:20px;font-size:1rem;line-height:1.45;overflow-wrap:break-word;min-width:0')
 u('.oc-ai .oc-b','background:var(--surface,#fff);border:1px solid var(--line);color:var(--ink);border-top-left-radius:6px')
 r('.oc-ai .oc-b','box-shadow:0 1px 2px rgba(13,19,50,.04),0 6px 16px rgba(47,91,234,.07)')
 u('.oc-me .oc-b','background:var(--n-blue,var(--blue));color:#fff;border-bottom-right-radius:6px;font-weight:600')
@@ -950,6 +950,17 @@ u('.hint-x:hover','background:rgba(15,23,42,.12)')
 u('.hint-x:focus-visible','outline:3px solid var(--blue,#2563eb);outline-offset:2px')
 u('html[data-contrast="high"] .hint-x','background:#000;color:#fff;border:2px solid #FFE100')
 u('html[data-targets="large"] .hint-x','width:48px;height:48px')
+
+# без разрывов слов: ширина колонок и размер шрифта подстраиваются, слова целиком
+raw('html{overflow-wrap:break-word;word-break:normal}')
+raw('.cabinet-hero>div:nth-child(2){min-width:0;width:100%}')
+raw('.cabinet-hero h2{width:auto;max-width:100%;font-size:clamp(1.05rem,4.6vw,1.4rem)!important;line-height:1.2}')
+raw('@media (max-width:899px){.cabinet-hero{grid-template-columns:56px minmax(0,1fr)!important;grid-template-areas:"ava act" "txt txt";gap:12px!important;align-items:center}.cabinet-hero>.cabinet-avatar{grid-area:ava;width:56px!important;height:56px!important;font-size:1.2rem!important}.cabinet-hero>div:nth-child(2){grid-area:txt;padding-right:0!important}.cabinet-hero>.cabinet-actions{grid-area:act;position:static!important;display:flex!important;justify-content:flex-end;gap:8px}}')
+raw('@media (max-width:400px){.ex b{font-size:clamp(.92rem,4.3vw,1.02rem)!important}}')
+
+# крупный шрифт: длинные слова переносятся по слогам с дефисом, плитки — в одну колонку
+raw('html:is([data-scale="1.5"],[data-scale="1.75"]) :is(h2,h3,.ex b){-webkit-hyphens:auto!important;hyphens:auto!important}')
+raw('html:is([data-scale="1.5"],[data-scale="1.75"]) #scr-me .me-tiles{grid-template-columns:1fr!important}')
 
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))

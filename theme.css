@@ -563,7 +563,7 @@ html:not([data-contrast="high"]) #scr-today .qb-links .td-link{position:relative
 html:not([data-contrast="high"]) #scr-today .qb-links .td-link b{font-size:1.04rem}
 html:not([data-contrast="high"]) #scr-me .me-tiles{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
 html:not([data-contrast="high"]) #scr-me .me-tiles .td-link{min-width:0}
-html:not([data-contrast="high"]) #scr-me .me-tiles .td-link b{font-size:1rem;overflow-wrap:anywhere;hyphens:auto}
+html:not([data-contrast="high"]) #scr-me .me-tiles .td-link b{font-size:1rem;overflow-wrap:break-word;hyphens:manual}
 @media(max-width:899px){html:not([data-contrast="high"]) .pg-node.is-cur{margin-right:0}}
 html:not([data-contrast="high"]) #scr-me .me-prog{margin:14px 0!important}
 html:not([data-contrast="high"]) #scr-me .me-tiles{margin:0 0 14px!important}
@@ -739,7 +739,7 @@ html[data-contrast="high"] .oc-prog-t{color:#fff}
 .oc-ava i{display:block;width:22px;height:22px;background:url("img/logo/osnova.webp") no-repeat 0 50%/auto 22px}
 html[data-contrast="high"] .oc-ava{background:#000;border-color:#FFE100;box-shadow:none}
 html[data-contrast="high"] .oc-ava i{background-image:url("img/logo/osnova-white.webp")}
-.oc-b{padding:12px 16px;border-radius:20px;font-size:1rem;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+.oc-b{padding:12px 16px;border-radius:20px;font-size:1rem;line-height:1.45;overflow-wrap:break-word;min-width:0}
 .oc-ai .oc-b{background:var(--surface,#fff);border:1px solid var(--line);color:var(--ink);border-top-left-radius:6px}
 html:not([data-contrast="high"]) .oc-ai .oc-b{box-shadow:0 1px 2px rgba(13,19,50,.04),0 6px 16px rgba(47,91,234,.07)}
 .oc-me .oc-b{background:var(--n-blue,var(--blue));color:#fff;border-bottom-right-radius:6px;font-weight:600}
@@ -810,3 +810,10 @@ html[data-contrast="high"] .td-plan{color:#fff}
 .hint-x:focus-visible{outline:3px solid var(--blue,#2563eb);outline-offset:2px}
 html[data-contrast="high"] .hint-x{background:#000;color:#fff;border:2px solid #FFE100}
 html[data-targets="large"] .hint-x{width:48px;height:48px}
+html{overflow-wrap:break-word;word-break:normal}
+.cabinet-hero>div:nth-child(2){min-width:0;width:100%}
+.cabinet-hero h2{width:auto;max-width:100%;font-size:clamp(1.05rem,4.6vw,1.4rem)!important;line-height:1.2}
+@media (max-width:899px){.cabinet-hero{grid-template-columns:56px minmax(0,1fr)!important;grid-template-areas:"ava act" "txt txt";gap:12px!important;align-items:center}.cabinet-hero>.cabinet-avatar{grid-area:ava;width:56px!important;height:56px!important;font-size:1.2rem!important}.cabinet-hero>div:nth-child(2){grid-area:txt;padding-right:0!important}.cabinet-hero>.cabinet-actions{grid-area:act;position:static!important;display:flex!important;justify-content:flex-end;gap:8px}}
+@media (max-width:400px){.ex b{font-size:clamp(.92rem,4.3vw,1.02rem)!important}}
+html:is([data-scale="1.5"],[data-scale="1.75"]) :is(h2,h3,.ex b){-webkit-hyphens:auto!important;hyphens:auto!important}
+html:is([data-scale="1.5"],[data-scale="1.75"]) #scr-me .me-tiles{grid-template-columns:1fr!important}
