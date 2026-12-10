@@ -1306,6 +1306,11 @@ html[data-contrast="high"] .brand-logo-hc{display:block}
 .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .aside-cc{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.aside-cc .btn{min-height:46px;padding:0 10px;text-decoration:none;display:flex;align-items:center;justify-content:center}
+
+.demo-ex{margin-top:14px}.demo-ex p{margin:8px 2px 0}
+.demo-bar{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;margin:4px 0 14px;padding:12px 14px;border-radius:16px;background:#FFF4D9;color:#5C3D00;font-size:.92rem;line-height:1.4}
+.demo-bar .btn{min-height:40px;padding:0 16px}
+html[data-contrast="high"] .demo-bar{background:#000;color:#FFE100;border:2px solid #FFE100}
 </style>
 <style>
 #designerNav{position:fixed;right:10px;top:8px;z-index:99999;font:12px system-ui;color:#fff;background:#141c46;border-radius:10px;box-shadow:0 3px 18px #0003;max-width:230px;opacity:.85}
@@ -3603,7 +3608,22 @@ function pxRing(pct) { // кольцо прогресса комплекса (м
   return `<div class="px-ring" role="img" aria-label="Выполнено ${pct}%"><svg viewBox="0 0 ${sz} ${sz}" aria-hidden="true"><circle class="px-ring-tr" cx="${sz / 2}" cy="${sz / 2}" r="${r}" stroke-width="${sw}"/>
     <circle class="px-ring-fi" cx="${sz / 2}" cy="${sz / 2}" r="${r}" stroke-width="${sw}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c * (1 - pct / 100)).toFixed(2)}"/></svg><b>${pct}%</b></div>`;
 }
-const exPickInfo = () => { const p = (S.flow || {}).exPick; return p && p.at ? 'Назначил куратор · ' + String(p.at).split('-').reverse().slice(0, 2).join('.') : 'Согласовано со специалистом'; };
+/* Тестовая версия (без сервера службы): можно сразу посмотреть комплекс упражнений, не дожидаясь куратора */
+const isTestBuild = () => !(window.OSNOVA_API && window.OSNOVA_API.on && window.OSNOVA_API.on());
+function demoExOn() {
+  const f = S.flow || (S.flow = {}), all = exsAll(), limbs = [...new Set(all.map(exLimb))];
+  f.demoPrev = JSON.stringify({ plan: f.plan || null, exPick: f.exPick || null });
+  f.plan = Object.assign({ leg: 0, arm: 0 }, f.plan || {}); limbs.forEach(l => { if (!f.plan[l]) f.plan[l] = 1; });
+  const d = new Date(), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  f.exPick = { ids: all.slice(0, 4).map(e => e.id), at: iso, demo: 1 }; f.demoEx = 1;
+  toast('Демо-комплекс включён — так он выглядит, когда куратор назначит упражнения'); renderPractice(); renderAside();
+}
+function demoExOff() {
+  const f = S.flow || {}; if (!f.demoEx) return;
+  const prev = JSON.parse(f.demoPrev || '{}'); if (prev.exPick) f.exPick = prev.exPick; else delete f.exPick; f.plan = prev.plan || { leg: 0, arm: 0 }; delete f.demoEx; delete f.demoPrev;
+  toast('Демо-комплекс выключен'); renderPractice(); renderAside();
+}
+const exPickInfo = () => { const p = (S.flow || {}).exPick; if (p && p.demo) return 'Демо-комплекс тестовой версии'; return p && p.at ? 'Назначил куратор · ' + String(p.at).split('-').reverse().slice(0, 2).join('.') : 'Согласовано со специалистом'; };
 function renderPractice() {
   const done = EXS.filter(e => S.practiceDone.includes(e.id)).length, allDone = EXS.length > 0 && done === EXS.length;
   const N = EXS.length, has = N > 0, cur = EXS.find(e => !S.practiceDone.includes(e.id)), mins = EXS.reduce((a, e) => a + exMinutes(e), 0);
@@ -3664,7 +3684,7 @@ function renderPractice() {
     </div>
     ${infoCards}
     <div class="card" style="border-left:5px solid #e8a33a"><b style="font-size:1.02rem">Комплекс дня ещё не назначен</b>
-      <p class="small muted" style="margin:6px 0 0">Упражнения откроются, когда специалист согласует план — отдельно для ноги и для руки. Пока можно ознакомиться с ними ниже и обсудить с врачом.</p></div>`}
+      <p class="small muted" style="margin:6px 0 0">Упражнения откроются, когда специалист согласует план — отдельно для ноги и для руки. Пока можно ознакомиться с ними ниже и обсудить с врачом.</p>${isTestBuild() ? `<div class="demo-ex"><button type="button" class="btn btn-primary btn-block" data-demo-ex="on">Посмотреть, как работает комплекс</button><p class="small muted">Тестовая версия: включит пример комплекса из 4 упражнений без назначения куратора. Выключить можно в любой момент.</p></div>` : ''}</div>`}
     ${exsIntro().length ? `<details class="card day-repeat" ${EXS.length ? '' : 'open'}><summary><b>Для ознакомления — до согласования со специалистом · ${exsIntro().length}</b></summary>
       <p class="small muted" style="margin:0 0 8px">Эти упражнения пока нельзя выполнять: допуск ${[...new Set(exsIntro().map(exLimb))].map(l => l === 'arm' ? 'для руки' : 'для ноги').join(' и ')} не согласован. Прочитайте и обсудите с врачом или куратором.</p>
       ${exsIntro().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Прочитать: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
@@ -3694,6 +3714,8 @@ function renderPractice() {
       <p class="small muted" style="margin:0 0 12px">Если появились приступы — отметьте их в дневнике и расскажите врачу: физиотерапию и план меняет специалист.</p>
       <button class="btn btn-ghost btn-block" data-report="1">Отметить фантомную боль</button>
     </div>`;
+  if (S.flow && S.flow.demoEx && EXS.length) $('#scr-practice').insertAdjacentHTML('afterbegin', `<div class="demo-bar" role="status"><span><b>Демо-режим тестовой версии.</b> Комплекс показан для проверки, его не назначал куратор.</span><button type="button" class="btn btn-ghost" data-demo-ex="off">Выключить</button></div>`);
+  $$('[data-demo-ex]').forEach(b => b.addEventListener('click', () => b.dataset.demoEx === 'on' ? demoExOn() : demoExOff()));
   $$('[data-ex]').forEach(b => b.addEventListener('click', () => openEx(b.dataset.ex)));
   $$('#scr-practice [data-tr]').forEach(b => b.addEventListener('click', () => openTrainer(b.dataset.tr)));
   $$('#scr-practice [data-tr-start]').forEach(b => b.addEventListener('click', () => openTrainer()));
