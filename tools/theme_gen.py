@@ -828,5 +828,16 @@ u('#hdrCur::before','content:"";width:22px;height:22px;'+M('var(--i-bell)'))
 u(H+' #hdrCur::before',f'-webkit-mask:none;mask:none;background:{PI("chat")} no-repeat center/contain;width:26px;height:26px')
 u('html[data-contrast="high"] #hdrCur::before','-webkit-mask:none;mask:none;background:url("img/icp/chat.svg") no-repeat center/contain;width:26px;height:26px')
 
+# «Почему такие шаги» на маршруте
+u('.fl-basis','padding:14px 16px;margin:0 0 12px')
+u('.fl-basis>summary','text-align:left;list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding-right:28px;position:relative')
+u('.fl-basis>summary::-webkit-details-marker','display:none')
+u('.fl-basis>summary::after','content:"›";position:absolute;right:4px;top:50%;transform:translateY(-50%) rotate(90deg);font-size:1.4rem;color:var(--muted,#64748b)')
+u('.fl-basis[open]>summary::after','transform:translateY(-50%) rotate(-90deg)')
+u('.fl-basis>summary .small','font-weight:400')
+u('.fl-basis-l','list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px')
+u('.fl-basis-l li','padding:10px 12px;border-radius:14px;background:rgba(37,99,235,.06);line-height:1.35')
+u('.fl-basis-l li span','display:block;font-size:.9rem;color:var(--muted,#475569);margin-top:2px')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))

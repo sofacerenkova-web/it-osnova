@@ -2555,6 +2555,7 @@ $('#onbBody').addEventListener('click', e => {
   if (d.secondary !== undefined) {
     S.secondary = d.secondary === '1';
     if (S.secondary) { Object.keys(S.amp).forEach(k => S.amp[k] = null); S.digits.clear(); S.toes.clear(); } // уровень вторичным не нужен
+    else S.pros = []; // «протеза нет» — черновик формы протеза не сохраняем
     renderStep();
   }
   const pr = d.pi !== undefined ? S.pros[+d.pi] : null; // форма конкретного протеза
@@ -2644,6 +2645,7 @@ function applyHandFromAmp() {
 }
 function finishOnb() {
   applyHandFromAmp();
+  S.pros = S.secondary === true ? (S.pros || []).filter(p => p && p.type) : []; // протезы — только если в анкете отмечено «протез уже есть»
   if (!S.secondary && S.papers.length && !S.docsDone.length) { // ответ анкеты «Что уже оформлено» → отметки в «Документах»
     const codes = new Set(DOCUMENT_FLOW.papers.filter(pp => S.papers.includes(pp.title)).flatMap(pp => pp.items || []));
     S.docsDone = DOCS.flatMap(g => g.items).filter(i => codes.has(i.code)).map(i => i.id);
@@ -4545,7 +4547,7 @@ function prosStatus(pr) {
     : d.monthsLeft <= 3 ? [`Срок замены через ${d.monthsLeft} мес. — пора готовить документы`, 'warn'] : [`До плановой замены ${d.monthsLeft} мес.`, ''];
 }
 function myProsthesisCard() {
-  if (!S.pros.length) return '';
+  if (S.secondary !== true || !S.pros.some(p => p && p.type)) return '';
   const pi = Math.min(S._prosView || 0, S.pros.length - 1), pr = S.pros[pi];
   const d = prosDates(pr), status = prosStatus(pr);
   const bad = pr.issues.length && !pr.issues.includes('Всё в порядке');

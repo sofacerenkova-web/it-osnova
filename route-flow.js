@@ -281,11 +281,12 @@
   const srcOf = pr => /сертиф|направ|СФР|фонд|госконтр/i.test(pr.source || '') ? 'sfr' : /сам|покуп|куп/i.test(pr.source || '') ? 'self' : '';
   function prefill() {
     const f = F(), q = f.q;
+    if (S.secondary !== true && (S.pros || []).length && (document.getElementById('onb') || {}).hidden !== false) S.pros = []; // протез не отмечали — пустые черновики формы убираем
     if (!f.v4) {
       f.v4 = 1; f.sig = surveySig();
       if (!q.items.length) {
         const add = o => q.items.push(Object.assign({ id: 'i' + (q.items.length + 1), limb: '', side: '', level: '', state: '', src: '' }, o));
-        if (S.secondary && (S.pros || []).length) S.pros.forEach(pr => add({ limb: prosLimb(pr) === 'arm' ? 'arm' : 'leg', side: pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '', level: pr.type || '', state: 'issued', src: srcOf(pr) }));
+        if (S.secondary && realPros().length) realPros().forEach(pr => add({ limb: prosLimb(pr) === 'arm' ? 'arm' : 'leg', side: pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '', level: pr.type || '', state: 'issued', src: srcOf(pr) }));
         else Object.entries(S.amp || {}).forEach(([k, v]) => { if (!v) return; const [side, l] = k.split('-'); add({ limb: l === 'arm' ? 'arm' : 'leg', side: side === 'R' ? 'R' : 'L', level: String(v) }); });
         if (!q.items.length) add({});
       }
@@ -340,6 +341,7 @@
   const dn = k => Q().done[k] === 'да';
   const stDone = k => Object.entries(F().st).some(([key, v]) => (key === k || key.startsWith(k + '@')) && v.st === 'done');
   const items = () => Q().items;
+  const realPros = () => (S.pros || []).filter(p => p && p.type);
   function normalizeItems() {
     const q = Q(); if (!q.items || !q.items.length) return;
     const f = F(), drop = id => Object.keys(f.st).forEach(k => { if (k.endsWith('@' + id)) delete f.st[k]; });
@@ -348,8 +350,11 @@
     let list = withLimb.length ? withLimb : q.items.slice(0, 1);
     const seen = {}; list = list.filter(it => { const k = it.limb + '|' + (it.side || ''); if (seen[k]) { drop(it.id); return false; } seen[k] = 1; return true; });
     // протез этой конечности уже есть (из анкеты) → изделие «выдано», запись к протезисту для него не нужна
-    (S.pros || []).forEach(pr => { const l = prosLimb(pr) === 'arm' ? 'arm' : 'leg', sd = pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '';
-      const it = list.find(x => x.limb === l && (!sd || !x.side || x.side === sd)); if (it && !it.state) { it.state = 'issued'; it.src = it.src || srcOf(pr); } });
+    // только если в анкете отмечено «протез уже есть» и указан тип; пустая форма протеза (передумали в анкете) ничего не значит
+    if (S.secondary === true) realPros().forEach(pr => { const l = prosLimb(pr) === 'arm' ? 'arm' : 'leg', sd = pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '';
+      const it = list.find(x => x.limb === l && (!sd || !x.side || x.side === sd)); if (it && !it.state) { it.state = 'issued'; it.auto = 'pros'; it.src = it.src || srcOf(pr); } });
+    // починка: раньше «протез выдан» ставился по пустой форме протеза — снимаем, если человек сам этого не отмечал
+    if (S.secondary !== true) list.forEach(it => { if (it.state === 'issued' && !it.byUser && !Object.entries(f.st).some(([k, g]) => k.startsWith('P03') && k.endsWith('@' + it.id) && g.st === 'done')) { it.state = ''; delete it.auto; } });
     q.items = list;
   }
   const anyState = (...s) => items().some(it => s.includes(it.state));
@@ -732,6 +737,18 @@
       <span class="pg-tx"><span class="pg-k">${DIRS[k]}${lbl(x)}</span><b>${esc(x.c.t)}</b>${sub && kind !== 'done' ? `<span class="pg-s ${cls}">${esc(sub)}</span>` : ''}${kind === 'next' && afterHint(x) ? `<span class="pg-s fl-after">${afterHint(x)}</span>` : ''}</span>
       <span class="sr-only">${kind === 'done' ? ' — пройдено' : kind === 'wait' ? ' — ждём ответа' : ' — следующий шаг'}</span><span class="fl-chev" aria-hidden="true">›</span></button>`;
   }
+  /* «Почему такой маршрут»: на каких ответах анкеты он построен — чтобы было видно и легко исправить */
+  function basisHTML() {
+    const q = Q(), st = it => it.state === 'issued' ? (it.auto === 'pros' || (!it.byUser && S.secondary === true) ? 'протез есть (из анкеты)' : 'протез получен') : ((ITEM_ST.find(x => x[0] === (it.state || '')) || ['', ''])[1] || 'протеза пока нет');
+    const lvl = it => { const L = (typeof LEVEL !== 'undefined' && LEVEL[it.level]) || null; return L ? L.name.replace(/\s*—\s*точно не знаю/, '') : (it.level && !/^Протез/.test(it.level) ? it.level : ''); };
+    const rows = items().map(it => `<li><b>${esc(itemName(it).replace(/^Протез /, '').replace(/^ноги/, 'Нога').replace(/^руки/, 'Рука').replace(/^Протез$/, 'Конечность не указана'))}</b>${lvl(it) ? ' · ' + esc(lvl(it)) : ''}<span>${esc(st(it) === 'ещё не обращались' ? 'протеза пока нет, к протезисту ещё не обращались' : st(it))}</span></li>`).join('');
+    const why = (REASONS.find(r => r[0] === q.reason) || ['', 'не указан'])[1];
+    return `<details class="card fl-basis"><summary><b>Почему такие шаги</b><span class="small muted">Маршрут собран по вашим ответам. Если что-то не так — исправьте.</span></summary>
+      <ul class="fl-basis-l">${rows}</ul>
+      <p class="small" style="margin:6px 0 0">Повод обращения: <b>${esc(why)}</b>${q.reasonOk ? '' : ' (предположение)'}.</p>
+      <p class="small muted" style="margin:6px 0 0">Шаги появляются по порядку: сначала уход и документы, затем запись к протезисту, примерка и получение протеза, обучение. Когда вы отмечаете шаг выполненным, открывается следующий. Сами по себе шаги не переходят — решение принимаете вы и специалист.</p>
+      <button type="button" class="btn btn-ghost btn-block" data-fl-anketa="1" style="margin-top:10px">Исправить ответы</button></details>`;
+  }
   window.renderRoute = renderRoute = function () {
     prefill();
     const openDet = new Set($$('#scr-route details[open]').map(d => d.dataset.k));
@@ -756,6 +773,7 @@
     ${(() => { const due = dueAppts(), up = upcoming(); if (!due.length && !up.length) return '';
       return `<section class="card fl-appts">${due.map(({ k, g, when }) => `<button type="button" class="fl-due" data-fl-card="${esc(k)}"><b>${when}: ${esc(apptT(k))}</b><span>${esc(apptText(g))}</span></button>`).join('')}
         ${up.filter(([k]) => !due.some(d => d.k === k)).length ? `<div class="eyebrow" style="margin:${due.length ? '10px' : '0'} 0 4px">Ближайшие приёмы</div>${up.filter(([k]) => !due.some(d => d.k === k)).map(([k, g]) => `<button type="button" class="fl-up" data-fl-card="${esc(k)}"><b class="num">${esc(fd(g.date))}${g.time ? ' · ' + esc(g.time) : ''}</b><span>${esc(apptT(k))}</span></button>`).join('')}` : ''}</section>`; })()}
+    ${basisHTML()}
     ${levelUnknown() ? `<section class="card fl-alert" style="padding:14px 16px;margin-bottom:12px"><b>Уровень ампутации не указан.</b><p>Уточните его в анкете или попросите куратора — без этого не подобрать упражнения и материалы.</p><div class="fl-btns" style="margin-top:4px"><button type="button" class="btn btn-primary" data-fl-redo="1">Уточнить в анкете</button></div></section>` : ''}
     ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
     ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились <span class="fl-badge">!</span></b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>`
@@ -1007,16 +1025,16 @@
     if (d.flConfirm && key) { setSt(key, { conf: 1, src: 'spec' }); if (/^P03/.test(key) && get(key).st === 'done') S.stageDone.add(10); log('Подтверждено специалистом: ' + C[key.split('@')[0]].t, key, { src: 'spec' }); toast('Подтверждено'); return refresh(); }
     if (t.hasAttribute('data-fl-ipra')) { q.ipraMatch = d.flIpra; if (d.flIpra === 'да') docItem('ipra-1', true); return refresh(); }
     if (t.hasAttribute('data-fl-svc')) { q.svc = d.flSvc; const i = q.now.indexOf('warranty'); if (d.flSvc === 'no' && i < 0) q.now.push('warranty'); if (d.flSvc !== 'no' && i > -1) q.now.splice(i, 1); return refresh(); }
-    if (d.flMatch && key) { const it = findX(key).it; if (it) { it.state = d.flMatch === 'yes' ? (get(key).st === 'done' ? 'issued' : 'ready') : 'remark'; } return refresh(); }
+    if (d.flMatch && key) { const it = findX(key).it; if (it) { it.byUser = 1; it.state = d.flMatch === 'yes' ? (get(key).st === 'done' ? 'issued' : 'ready') : 'remark'; } return refresh(); }
     if (d.flGender) { S.gender = d.flGender; return reopen(); }
     if (d.flAge) { S.ageGroup = d.flAge; F().sig = surveySig(); return reopen(); }
     if (d.flReason) { q.reason = d.flReason; q.reasonPicked = 1; q.reasonOk = 1; delete q.reasonGuess; return reopen(); }
     if (d.flDone) { q.done[d.flDone] = d.flV; docToApp(d.flDone, d.flV); if (d.flDone === 'ipra' && d.flV !== 'да') q.ipraMatch = ''; return reopen(); }
     if (d.flNow) { const i = q.now.indexOf(d.flNow); if (i > -1) q.now.splice(i, 1); else if (d.flNow === 'danger' || d.flNow === 'wound') alarmEpisode(d.flNow); else q.now.push(d.flNow); return reopen(); }
     if (d.flBroken && key) { const sel = d.flBroken; issuedItems().forEach(it2 => { if (sel === '*' || it2.id === sel) it2.broken = 1; }); log('Неисправен: ' + (sel === '*' ? 'оба протеза' : itemName(items().find(i2 => i2.id === sel)))); OWN = null; closeSheet(); return setTimeout(() => { const k2 = instances().find(x => x.c.id === 'P06'); if (k2) openCard(k2.key); }, 330); }
-    if (d.flEv && key) { const it = findX(key).it; if (it) { it.state = d.flEv; log('Событие: ' + itemName(it) + ' — ' + (ITEM_ST.find(s2 => s2[0] === d.flEv) || ['', d.flEv])[1], key);
+    if (d.flEv && key) { const it = findX(key).it; if (it) { it.byUser = 1; it.state = d.flEv; log('Событие: ' + itemName(it) + ' — ' + (ITEM_ST.find(s2 => s2[0] === d.flEv) || ['', d.flEv])[1], key);
       if (key.startsWith('P03') && d.flEv === 'issued') setSt(key, { st: 'done', src: 'patient' }); if (key.startsWith('P01') && d.flEv === 'consult') setSt(key, { st: 'done', src: 'patient' }); } return refresh(); }
-    if (d.flIt) { const [i, f, v] = d.flIt.split('|'); items()[+i][f] = v; return reopen(); }
+    if (d.flIt) { const [i, f, v] = d.flIt.split('|'); items()[+i][f] = v; if (f === 'state') { items()[+i].byUser = 1; delete items()[+i].auto; } return reopen(); }
     if (d.flItadd) { items().push({ id: uid('i'), limb: '', side: '', level: '', state: '', src: '' }); return reopen(); }
     if (d.flItdel) { const it = items()[+d.flItdel]; Object.keys(F().st).forEach(k => { if (k.endsWith('@' + it.id)) delete F().st[k]; }); items().splice(+d.flItdel, 1); return reopen(); }
     if (d.flSave) { q.reasonOk = 1; closeSheet(); return toast('Маршрут обновлён'); }
