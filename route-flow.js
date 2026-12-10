@@ -535,8 +535,17 @@
   };
   // P04 для старшего возраста — только при протезе ноги
   const legCard = x => x && x.it ? x.it.limb === 'leg' : items().some(it => it.limb === 'leg');
-  const ageNote = (id, x) => { const m = AGE_NOTE[S.ageGroup]; if (!m) return ''; if (S.ageGroup === 'senior' && id === 'P04' && !legCard(x)) return ''; return m[id] || ''; };
-  const ageBox = (id, x) => { const t = ageNote(id, x); return t ? `<div class="fl-age"><b>${S.ageGroup === 'child' ? 'Для ребёнка' : 'В старшем возрасте'}</b>${esc(t)}</div>` : ''; };
+  // P05 и P08 для ребёнка — только когда у ребёнка уже есть протез
+  const hasPros = x => (x && x.it ? ['issued', 'remark'].includes(x.it.state) : issuedItems().length > 0) || (S.secondary === true && realPros().length > 0);
+  const CHILD_BANDAGE = 'Пока рана под послеоперационной повязкой, ухаживайте за ней по указаниям по перевязкам из выписки.';
+  const ageNote = (id, x) => { const m = AGE_NOTE[S.ageGroup]; if (!m) return '';
+    if (S.ageGroup === 'senior' && id === 'P04' && !legCard(x)) return '';
+    if (S.ageGroup === 'child' && (id === 'P05' || id === 'P08') && !hasPros(x)) return '';
+    if (S.ageGroup === 'child' && id === 'H06' && Q().childBandage === 'да') return CHILD_BANDAGE; // H06 — для доступной осмотру кожи; под повязкой — указания из выписки
+    return m[id] || ''; };
+  const ageBox = (id, x) => { const t = ageNote(id, x); if (!t) return '';
+    const ask = S.ageGroup === 'child' && id === 'H06' ? `<div class="fl-opts" role="group" aria-label="Рана ещё под послеоперационной повязкой?" style="margin-top:8px"><span class="small" style="width:100%">Рана ещё под послеоперационной повязкой?</span>${['да', 'нет'].map(v => `<button type="button" class="fl-opt" data-fl-bandage="${v}" aria-pressed="${(Q().childBandage || 'нет') === v}">${v === 'да' ? 'Да' : 'Нет'}</button>`).join('')}</div>` : '';
+    return `<div class="fl-age"><b>${S.ageGroup === 'child' ? 'Для ребёнка' : 'В старшем возрасте'}</b>${esc(t)}${ask}</div>`; };
 
   /* ---------- Дата приёма и напоминание ---------- */
   const REM = [['both', 'за день и в день приёма'], ['day', 'за день'], ['same', 'в день приёма'], ['off', 'не напоминать']];
@@ -1025,7 +1034,7 @@
     const art = e.target.closest('[data-fl-art]');
     if (art) { const id = art.dataset.flArt, from = art.dataset.flFrom; OWN = null; closeSheet();
       return setTimeout(() => openArticle(id, () => { go('route'); setTimeout(() => openCard(from), 60); }), 320); }
-    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-age],[data-fl-gender],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto],[data-fl-broken],[data-fl-ev],[data-fl-mv],[data-fl-tr],[data-fl-trv],[data-fl-way],[data-fl-goal],[data-fl-needs],[data-fl-wait],[data-fl-answer],[data-fl-problem],[data-fl-askc],[data-fl-mkadd],[data-fl-rub],[data-fl-h03],[data-fl-redo]');
+    const t = e.target.closest('[data-fl-card],[data-fl-anketa],[data-fl-go],[data-fl-help],[data-fl-st],[data-fl-cur],[data-fl-history],[data-fl-reason],[data-fl-age],[data-fl-bandage],[data-fl-gender],[data-fl-done],[data-fl-ipra],[data-fl-now],[data-fl-it],[data-fl-itadd],[data-fl-itdel],[data-fl-save],[data-fl-confirm],[data-fl-svc],[data-fl-match],[data-fl-goto],[data-fl-broken],[data-fl-ev],[data-fl-mv],[data-fl-tr],[data-fl-trv],[data-fl-way],[data-fl-goal],[data-fl-needs],[data-fl-wait],[data-fl-answer],[data-fl-problem],[data-fl-askc],[data-fl-mkadd],[data-fl-rub],[data-fl-h03],[data-fl-redo]');
     if (!t) return;
     const d = t.dataset, key = OWN && OWN.type === 'card' ? OWN.key : null, q = Q();
     if (t.hasAttribute('data-fl-card')) return openCard(d.flCard);
@@ -1047,6 +1056,7 @@
     if (t.hasAttribute('data-fl-svc')) { q.svc = d.flSvc; const i = q.now.indexOf('warranty'); if (d.flSvc === 'no' && i < 0) q.now.push('warranty'); if (d.flSvc !== 'no' && i > -1) q.now.splice(i, 1); return refresh(); }
     if (d.flMatch && key) { const it = findX(key).it; if (it) { it.byUser = 1; it.state = d.flMatch === 'yes' ? (get(key).st === 'done' ? 'issued' : 'ready') : 'remark'; } return refresh(); }
     if (d.flGender) { S.gender = d.flGender; return reopen(); }
+    if (d.flBandage) { Q().childBandage = d.flBandage; return reopen(); }
     if (d.flAge) { S.ageGroup = d.flAge; F().sig = surveySig(); return reopen(); }
     if (d.flReason) { q.reason = d.flReason; q.reasonPicked = 1; q.reasonOk = 1; delete q.reasonGuess; return reopen(); }
     if (d.flDone) { q.done[d.flDone] = d.flV; docToApp(d.flDone, d.flV); if (d.flDone === 'ipra' && d.flV !== 'да') q.ipraMatch = ''; return reopen(); }
