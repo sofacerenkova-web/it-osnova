@@ -1283,10 +1283,19 @@ html[data-motion="off"] .toast{transition:opacity .2s}
   .main{grid-template-columns:minmax(0,1fr) 340px;padding-right:34px}
   .screen{max-width:none}
   .aside{display:block;position:sticky;top:24px;align-self:start}
+  #scr-me .me-quick{display:none}
   .topbar{grid-column:1/-1}
 }
 .only-desk{display:none}
 @media(min-width:900px){.only-desk{display:block}.only-mob{display:none}}
+
+.aq-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 4px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer;color:inherit;font:inherit}
+.aq-row:first-of-type{border-top:0}
+.aq-row .ex-ic{flex:none;width:44px;height:44px}
+.aq-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.aq-tx b{font-size:.95rem}
+.aq-ar{color:var(--blue);font-weight:700}
+.aq-row:hover .aq-tx b{color:var(--blue)}
 </style>
 <style>
 #designerNav{position:fixed;right:10px;top:8px;z-index:99999;font:12px system-ui;color:#fff;background:#141c46;border-radius:10px;box-shadow:0 3px 18px #0003;max-width:230px;opacity:.85}
@@ -3740,11 +3749,12 @@ function surveyNotesCard(title = 'С учётом вашей анкеты', ctx)
 /* «Когда срочно к врачу» — по памяткам службы */
 /* Общие правила срочности — одни и те же в дневнике, «Когда срочно к врачу» и маршруте (H01/H03). Тексты утверждает медицинский редактор. */
 const URGENT_EMERGENCY = ['Сильное кровотечение, которое не останавливается', 'Внезапная одышка или боль в груди', 'Обморок, спутанность сознания'];
-function urgentBlock() { // экстренный звонок + обращение за медицинской оценкой сегодня
+document.addEventListener('click', e => { const b = e.target.closest('[data-open-help]'); if (!b) return; closeSheet(); setTimeout(() => window.openHelpHub && window.openHelpHub(), 320); });
+function urgentBlock() { // экстренные номера — только в «Помощи» (решение владельца 10.12); здесь — переход туда + обращение за оценкой сегодня
   return `<div class="card alarm-card" role="note">
-    <b style="display:block;font-size:.96rem;color:var(--alert)">Угроза жизни — звоните 112 или 103, не ждите ответа куратора</b>
-    <p class="small muted" style="margin:6px 0 10px">${URGENT_EMERGENCY.join('; ')}.</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-primary" style="background:var(--alert);box-shadow:none" href="tel:112">Позвонить 112</a><a class="btn btn-primary" style="background:var(--alert);box-shadow:none" href="tel:103">Позвонить 103</a></div>
+    <b style="display:block;font-size:.96rem;color:var(--alert)">Если состояние угрожает жизни — нажмите «Помощь»</b>
+    <p class="small muted" style="margin:6px 0 10px">${URGENT_EMERGENCY.join('; ')}. Звонок 112 и 103 — в кнопке «Помощь» в углу экрана.</p>
+    <button type="button" class="btn btn-primary" style="background:var(--alert);box-shadow:none" data-open-help="1">Открыть «Помощь»</button>
     <hr class="hr">
     <b style="display:block;font-size:.94rem">Рана или кожа культи ухудшается, температура, выделения — без угрозы жизни</b>
     <p class="small muted" style="margin:6px 0 10px">Обратитесь за медицинской оценкой сегодня: к лечащему врачу или хирургу, в поликлинику или неотложную помощь.</p>
@@ -3770,6 +3780,7 @@ function openUrgent() {
       <b style="font-size:1rem">Экстренно — звоните 112 или 103, не ждите ответа куратора</b>
       ${emergency.map(li).join('')}
       <div style="display:flex;gap:10px;margin-top:12px"><a class="btn btn-primary" style="flex:1" href="tel:112">Позвонить 112</a><a class="btn btn-primary" style="flex:1" href="tel:103">Позвонить 103</a></div>
+      <p class="small muted sos-note"><b>112</b> — единый номер экстренных служб: скорая, полиция, пожарные. Работает с любого телефона, даже без SIM-карты и денег на счёте.<br><b>103</b> — сразу скорая медицинская помощь.</p>
     </div>
     <div class="card" style="border-left:5px solid #E08A2E">
       <b style="font-size:1rem">К врачу (хирургу) — сегодня, в неотложку или поликлинику</b>
@@ -5538,7 +5549,6 @@ function handbookSections(category) {
     <div class="eyebrow">Служба поддержки</div><h3>Контакты, которые всегда под рукой</h3>
     <div class="ach"><div class="ach-ic">${svg(ic.me)}</div><div style="flex:1"><b>Игорь Сергеевич</b><span>Ваш координатор · будни 09:00–18:00</span></div><button class="btn btn-primary" data-handbook-curator="1">Написать</button></div>
     <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Телефон службы «Основа»</b><span style="white-space:nowrap">8 800 201-55-04</span></div><a class="btn btn-ghost" href="tel:88002015504">Позвонить</a></div>
-    <div class="ach"><div class="ach-ic">${svg(ic.phone)}</div><div style="flex:1"><b>Экстренная помощь</b><span>112 или 103 — не ждите ответа куратора</span></div><a class="btn btn-ghost" href="tel:112">112</a></div>
   </section>`;
   return `<section class="card handbook-section">
     ${artsOf(category.id).map(a => artRow(a.id)).join('')}
@@ -5729,13 +5739,13 @@ function renderMe() {
     </div>` : ''}
 
 
-    <button class="card aftercare-card" data-guide="1" type="button">
+    <button class="card aftercare-card me-quick" data-guide="1" type="button">
       <span class="ex-ic ic-dark">${svg(ic.spark)}</span>
       <span style="flex:1;min-width:0"><b style="display:block;font-size:1rem">Навигация по приложению</b>
         <span class="small muted">Что где находится, кнопки без подписи и видео-гид по разделам</span></span>
       <span aria-hidden="true" style="color:var(--blue);font-weight:700">→</span></button>
 
-    <button class="card handbook-card" data-handbook="1" aria-label="Открыть справочник восстановления">
+    <button class="card handbook-card me-quick" data-handbook="1" aria-label="Открыть справочник восстановления">
       <div class="ex-ic">${svg(ic.book)}</div>
       <div style="flex:1;min-width:0"><div class="eyebrow">Справочник</div><b>Полезные материалы для восстановления</b><span class="small muted">Уход, движение, подготовка к протезированию и документы</span></div>
       <span class="handbook-arrow" aria-hidden="true">→</span>
@@ -5743,7 +5753,6 @@ function renderMe() {
 
     
     <div class="cabinet-tools">
-      <button class="btn btn-ghost" data-guide="1">Навигация по приложению</button>
       <button class="btn btn-ghost" data-a11y="1">Настройки доступности</button>
     </div>`;
 
@@ -5778,9 +5787,18 @@ function renderAside() {
       <div class="eyebrow" style="margin-bottom:10px">Главное сейчас</div>
       <b style="font-size:.95rem">${(() => { try { const m = window.osnovaFlow && (osnovaFlow.prefill(), osnovaFlow.feed().main); return m ? esc(m.c.t) : 'Сейчас от вас ничего не нужно'; } catch (e) { return 'Откройте «Маршрут»'; } })()}</b>
       <button class="btn btn-ghost btn-block" style="margin-top:12px" data-aside-route="1">Открыть маршрут</button>
+    </div>
+    <div class="card aside-nav-card aside-quick">
+      <div class="eyebrow" style="margin-bottom:10px">Часто нужно</div>
+      <button type="button" class="aq-row" data-guide="1"><span class="ex-ic ic-dark">${svg(ic.spark)}</span>
+        <span class="aq-tx"><b>Навигация по приложению</b><span class="small muted">Что где находится и видео-гид</span></span><span class="aq-ar" aria-hidden="true">→</span></button>
+      <button type="button" class="aq-row" data-handbook="1"><span class="ex-ic">${svg(ic.book)}</span>
+        <span class="aq-tx"><b>Справочник</b><span class="small muted">Уход, движение, протезирование, документы</span></span><span class="aq-ar" aria-hidden="true">→</span></button>
     </div>`;
   $$('[data-curator]', $('#aside')).forEach(b => b.addEventListener('click', openCurator));
   $$('[data-aside-route]', $('#aside')).forEach(b => b.addEventListener('click', () => go('route')));
+  $$('[data-guide]', $('#aside')).forEach(b => b.addEventListener('click', openGuide));
+  $$('[data-handbook]', $('#aside')).forEach(b => b.addEventListener('click', () => { go('me'); renderHandbookPage(); }));
 }
 
 /* ============================================================

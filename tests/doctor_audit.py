@@ -28,8 +28,11 @@ with sync_playwright() as p:
     pg.evaluate("()=>{S.flow.q.now=[];delete S.flow.st.H01}")
     # 02
     pg.evaluate("()=>openDiary()"); pg.wait_for_timeout(400)
-    d=pg.evaluate("()=>[!!document.querySelector('#sheet a[href=\"tel:112\"]'),!!document.querySelector('#sheet a[href=\"tel:103\"]'),$('#sheet').innerText.includes('медицинской оценкой сегодня')]")
-    ok('02 дневник: 112/103 прямо + оценка сегодня', all(d), str(d))
+    d=pg.evaluate("()=>[!!document.querySelector('#sheet [data-open-help]'),$('#sheet').innerText.includes('медицинской оценкой сегодня')]")
+    pg.evaluate("()=>{closeSheet();openHelpHub()}"); pg.wait_for_timeout(500)
+    d+=pg.evaluate("()=>[!!document.querySelector('#sheet a[href=\"tel:112\"]'),!!document.querySelector('#sheet a[href=\"tel:103\"]')]")
+    pg.evaluate("()=>{closeSheet();openDiary()}"); pg.wait_for_timeout(500)
+    ok('02 дневник: переход в «Помощь» (там 112/103) + оценка сегодня', all(d), str(d))
     # 03
     pg.locator('#sheet [data-sym="fever"]').click(); pg.wait_for_timeout(300)
     v=pg.evaluate("()=>{const d=S.diary[todayKey()];return [d.sym.fever, $('#sheet').innerText.includes('температура не измерена'), !!document.querySelector('#sheet [data-symtemp]')]}")

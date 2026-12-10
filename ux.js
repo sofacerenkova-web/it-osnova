@@ -52,7 +52,9 @@
   .td-links{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .td-link{display:flex;flex-direction:column;gap:2px;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--surface,#fff);font:inherit;color:inherit;cursor:pointer;min-height:var(--tap)}
   .td-link b{font-size:.95rem}.td-link span{font-size:.8rem;color:var(--slate)}
-  .help-hub .hh-sos{background:#fdecea;border-radius:18px;padding:14px;margin-bottom:12px}
+  .help-hub .hh-sos-note{margin:10px 2px 0;font-size:.85rem;line-height:1.4;color:rgba(255,255,255,.92)}
+    .hh-sos-note b{color:#fff}
+    .hh-sos{background:#fdecea;border-radius:18px;padding:14px;margin-bottom:12px}
   .help-hub .hh-sos .td-acts .btn{background:#c13f27;color:#fff;border-color:#c13f27;text-decoration:none}
   .hh-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface,#fff);font:inherit;color:inherit;cursor:pointer;margin:0 0 8px;text-decoration:none;min-height:var(--tap)}
   .hh-row .hh-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(62,82,200,.1);font-size:1.2rem}
@@ -188,7 +190,8 @@
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
       <div class="help-hub">
         <div class="hh-sos"><b>Экстренная помощь · 112 / 103</b><p class="small" style="margin:4px 0 0">Сильное кровотечение, высокая температура с ознобом, потеря сознания — не ждите ответа куратора.</p>
-          <div class="td-acts"><a class="btn" href="tel:112">Позвонить 112</a><a class="btn" href="tel:103">Позвонить 103</a></div></div>
+          <div class="td-acts"><a class="btn" href="tel:112">Позвонить 112</a><a class="btn" href="tel:103">Позвонить 103</a></div>
+          <p class="hh-sos-note"><b>112</b> — единый номер экстренных служб: скорая, полиция, пожарные. Работает с любого телефона, даже без SIM-карты и денег на счёте.<br><b>103</b> — сразу скорая медицинская помощь.</p></div>
         <a class="hh-row" href="tel:${PHONE}"><span class="hh-ic" aria-hidden="true">📞</span><span><b>Позвонить в службу «Основа»</b><span class="small" style="white-space:nowrap">${PHONE_T}</span></span></a>
         <button type="button" class="hh-row" data-hh="ai"><span class="hh-ic" aria-hidden="true">✦</span><span><b>Спросить консультанта</b><span class="small">Ответ на вопрос о протезе, документах, уходе</span></span></button>
         <button type="button" class="hh-row" data-hh="cur"><span class="hh-ic" aria-hidden="true">💬</span><span><b>${live ? 'Написать куратору' : 'Куратор'}</b><span class="small">${live ? 'Ответит в рабочее время' : 'Переписка пока не подключена — звоните в службу'}</span></span></button>
