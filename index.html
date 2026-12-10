@@ -192,15 +192,15 @@ body .community-head-side .community-link,body .card .clinic-address,body .card 
 .art-float-back.on{opacity:1;transform:none;pointer-events:auto}
 .art-float-back svg{width:22px;height:22px}
 html[data-contrast="high"] .art-float-back{background:#000;color:#fff;border-color:#fff}
-/* Телефон: «Назад» и красная «Помощь» стоят в непрозрачной полосе над нижним меню — текст статьи под кнопками не просвечивает,
+/* Телефон: «Назад» и красная «Помощь» висят над нижним меню без фона и линии;
    а в конце статьи есть отступ на высоту полосы (art-dock-space). Высоту и положение полосы считает openArticle по кнопке «Помощь» */
 @media (max-width:899px){
   .art-dock{position:fixed;left:0;right:0;bottom:var(--art-dock-b,79px);height:var(--art-dock-h,76px);z-index:38;
-    background:rgba(246,248,255,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+    background:none;border:0;pointer-events:none}
+  .art-dock .art-float-back.on{pointer-events:auto}
   .art-dock .art-float-back{position:absolute;top:calc(50% - 22px);bottom:auto;left:16px;right:auto}
   html[data-hand="left"] .art-dock .art-float-back{left:auto;right:16px}
   .art-dock-space{height:calc(var(--art-dock-h,76px) + 8px)}
-  html[data-contrast="high"] .art-dock{background:#000;border-top-color:#FFE100}
 }
 @media (min-width:900px){.art-dock{display:contents}.art-dock-space{display:none}}
 /* «Подробнее →» у упражнений в статьях */
@@ -1374,11 +1374,11 @@ html[data-contrast="high"] .demo-bar{background:#000;color:#FFE100;border:2px so
 <div class="onb" id="onb" role="dialog" aria-modal="true" aria-label="Первичный опрос">
   <div class="onb-top">
     <button class="icon-btn" id="onbBack" aria-label="Назад"></button>
-    <div class="onb-steps" id="onbSteps" role="progressbar" aria-label="Шаг опроса" aria-valuemin="1" aria-valuemax="9" aria-valuenow="1"></div>
+    <div class="onb-steps oc-prog" id="onbSteps" role="progressbar" aria-label="Ход анкеты" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0"></div>
     <button class="btn btn-quiet small" id="onbSkip" style="min-height:var(--tap);padding:0 10px">Позже</button>
   </div>
   <div class="onb-body" id="onbBody"></div>
-  <div class="onb-foot">
+  <div class="onb-foot" hidden><!-- анкета в формате чата: кнопки ответа — внутри переписки -->
     <button class="btn btn-primary btn-block" id="onbNext">Продолжить</button>
   </div>
 </div>
@@ -2157,20 +2157,9 @@ const GOALS_ARM = [
 ];
 
 let registrationDone = false;
-function renderRegistration() {
-  const body = $('#onbBody');
-  $('#onbSteps').hidden = true;
-  $('#onbBack').style.visibility = 'hidden';
-  $('#onbSkip').style.visibility = 'hidden';
-  $('#onbNext').textContent = 'Создать аккаунт';
-  body.innerHTML = `
-    <section class="card registration-hero">
-      <div class="eyebrow">Добро пожаловать в «Основу»</div>
-      <h1>Начнём путь вместе?</h1>
-      <div class="reg-art" aria-hidden="true"></div>
-      <p class="small">После регистрации зададим несколько вопросов и соберём персональный маршрут восстановления.</p>
-    </section>
-    <form class="card registration-form" id="registrationForm" novalidate>
+/* Регистрация — карточка внутри чата анкеты (шаг «hello»): согласие на обработку данных (152-ФЗ) — до вопросов о здоровье */
+function regCardHTML() {
+  return `<form class="card registration-form oc-card" id="registrationForm" novalidate>
       <label class="registration-field"><span>Имя и фамилия</span>
         <input class="registration-input" id="registrationName" name="name" autocomplete="name" placeholder="Например, Алексей Морозов" value="${esc(S.account.name)}" required>
       </label>
@@ -2186,30 +2175,27 @@ function renderRegistration() {
         <input id="registrationConsent" type="checkbox" ${S.account.consent ? 'checked' : ''} required>
         <span>Я согласен на обработку персональных данных и получение сообщений, связанных с маршрутом восстановления, в соответствии с <a href="https://24osnova.ru/politika-konfidencialnosti/" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:underline">политикой конфиденциальности</a> и <a href="https://24osnova.ru/usloviya-ispolzovaniya/" target="_blank" rel="noopener" style="color:var(--blue);text-decoration:underline">условиями использования</a>.</span>
       </label>
-      <div class="registration-note"><span aria-hidden="true">●</span><span>Телефон нужен для связи с куратором. Данные профиля можно изменить позже в кабинете.</span></div>
+      <div class="oc-send-row"><button type="submit" class="btn btn-primary oc-send">${registrationDone ? 'Дальше' : 'Создать аккаунт'}</button></div>
     </form>`;
-  body.scrollTop = 0;
+}
+function bindRegistration() {
+  const form = $('#registrationForm'); if (!form) return;
   const sync = () => {
     S.account.name = $('#registrationName').value.trim();
     S.account.phone = $('#registrationPhone').value.trim();
     S.account.city = $('#registrationCity').value;
     S.account.consent = $('#registrationConsent').checked;
-    $('#onbNext').disabled = false; // кнопка всегда нажимается: если чего-то не хватает — подскажем, что именно
-    $$('.reg-err', $('#registrationForm')).forEach(x => { const f = x.dataset.f; if (!regMissing().includes(f)) x.remove(); });
+    $$('.reg-err', form).forEach(x => { const f = x.dataset.f; if (!regMissing().includes(f)) x.remove(); });
   };
-  // Регистрация обязательна до вопросов о здоровье: нужно согласие на обработку персональных данных (152-ФЗ)
   ['registrationName', 'registrationPhone', 'registrationCity', 'registrationConsent'].forEach(id => {
     $('#' + id).addEventListener('input', sync);
     $('#' + id).addEventListener('change', sync);
   });
-  $('#registrationForm').addEventListener('submit', e => {
-    e.preventDefault();
-    sync();
-    $('#onbNext').click();
-  });
-  // без согласия анкету о здоровье не открываем: кнопки «пропустить регистрацию» нет
+  // кнопка всегда нажимается: если чего-то не хватает — подскажем у поля, что именно
+  form.addEventListener('submit', e => { e.preventDefault(); sync(); cxSend(); });
   sync();
 }
+function renderRegistration() { registrationDone = false; step = 0; renderStep(); }
 
 /* Чего не хватает для регистрации — и подсказка прямо у поля */
 function regMissing() {
@@ -2503,60 +2489,300 @@ const STEPS_ALL = [
     </div>` } }
 ];
 
+/* ============================================================
+   АНКЕТА В ФОРМАТЕ ЧАТА
+   Вопросы, условия when(), обязательность, проверки и данные в S — прежние (STEPS_ALL).
+   Текст вопроса и подсказка берутся из render() шага (h1.onb-q, p.onb-hint) — формулировки не дублируются;
+   остальное содержимое шага — поле ответа прямо под сообщением «Основы».
+   Ответы остаются в истории; «Изменить» возвращает к шагу, как кнопка «Назад».
+   ============================================================ */
 let step = 0;
-function renderStep() {
-  const s = STEPS[step], body = $('#onbBody');
-  $('#onbSteps').hidden = false;
-  $('#onbSkip').style.visibility = 'visible';
-  const keepY = renderStep.last === step ? body.scrollTop : 0, keepW = renderStep.last === step ? scrollY : null;
-  body.innerHTML = s.render();
-  body.scrollTop = keepY; if (keepW !== null) window.scrollTo(0, keepW); // выбор в том же шаге не прокручивает в начало
-  renderStep.last = step;
-  const stepLabel = $('.eyebrow', body);
-  if (stepLabel && /^Шаг \d+$/.test(stepLabel.textContent.trim())) stepLabel.textContent = `Шаг ${step}`; // шаг 0 — приветствие
-  $('#onbSteps').innerHTML = STEPS.map((_, i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('');
-  $('#onbSteps').setAttribute('aria-valuenow', step + 1);
-  $('#onbSteps').setAttribute('aria-valuemax', STEPS.length);
-  $('#onbBack').style.visibility = step ? 'visible' : 'hidden';
-  $('#onbNext').textContent = step === STEPS.length - 1 ? 'Открыть маршрут' : 'Продолжить';
-  if (s.key === 'level') { bindBody(body); applyBody(body); }
-  if (s.key === 'date') bindCal($('#calBox'));
-  if (s.key === 'done') animateRings(body);
-  updateNext();
-}
-function updateNext() {
-  const s = STEPS[step]; let ok = true;
-  if (s.req) {
-    if (s.key === 'role') ok = !!S.role;
-    if (s.key === 'age') ok = !!S.ageGroup;
-    if (s.key === 'gender') ok = !!S.gender;
-    if (s.key === 'svo') ok = S.svo !== null;
-    if (s.key === 'prosthesis') ok = S.secondary !== null;
-    if (s.key === 'pros') ok = S.pros.length > 0 && S.pros.every(pr => !!pr.type);
-    if (s.key === 'level') ok = ampEntries().length > 0 || S._unknown;
-    if (s.key === 'date') ok = !!S.opDate;
-    if (s.key === 'goal') ok = !!S.goal;
-    if (s.key === 'use') ok = [...onbLimbs()].every(l => !!S.useLvl[l]);
+const CX_PICK = ['role', 'age', 'gender', 'svo', 'prosthesis', 'goal']; // один ответ — уходит сам, как сообщение
+const CX_CARD = ['level', 'date', 'state'];                              // сложный ответ — карточкой внутри чата
+const cxCalm = () => H.dataset.motion === 'off' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let cxTok = 0, cxAutoT = 0;
+
+/* Можно ли идти дальше — те же правила, что были у кнопки «Продолжить» */
+function stepOk(s = STEPS[step]) {
+  if (!s) return true;
+  if (s.key === 'hello') return !regMissing().length;
+  if (!s.req) return true;
+  switch (s.key) {
+    case 'role': return !!S.role;
+    case 'age': return !!S.ageGroup;
+    case 'gender': return !!S.gender;
+    case 'svo': return S.svo !== null;
+    case 'prosthesis': return S.secondary !== null;
+    case 'pros': return S.pros.length > 0 && S.pros.every(pr => !!pr.type);
+    case 'level': return ampEntries().length > 0 || !!S._unknown;
+    case 'date': return !!S.opDate;
+    case 'goal': return !!S.goal;
+    case 'use': return [...onbLimbs()].every(l => !!S.useLvl[l]);
   }
-  $('#onbNext').disabled = !ok;
+  return true;
 }
-const autoNext = () => {}; // автопереход отключён: выбор подсвечивается, дальше — по кнопке «Далее»
+/* Что сказать, если ответа не хватает (вместо неактивной кнопки) */
+const CX_NEED = {
+  role: 'Выберите один из вариантов',
+  age: 'Выберите один из вариантов',
+  gender: 'Выберите один из вариантов',
+  svo: 'Выберите «Да» или «Нет»',
+  prosthesis: 'Выберите один из вариантов',
+  level: 'Нажмите на фигуре нужную область — или выберите «Нога — уровень пока не знаю» / «Рука — уровень пока не знаю»',
+  pros: 'Выберите тип протеза',
+  use: 'Выберите вариант для каждого протеза',
+  date: 'Выберите дату в календаре или впишите её вручную',
+  goal: 'Выберите цель'
+};
+
+/* Ответ человека одной строкой — для его «сообщения» в истории */
+function cxAnswer(key) {
+  const pick = (list, v) => (list.find(x => x[0] === v) || [])[1] || '';
+  switch (key) {
+    case 'hello': return [S.account.name, S.account.city].filter(Boolean).join(', ');
+    case 'role': return S.role || '';
+    case 'age': return pick(AGE_GROUPS, S.ageGroup);
+    case 'gender': return { m: 'Мужской', f: 'Женский' }[S.gender] || '';
+    case 'svo': return S.svo === null ? '' : S.svo ? 'Да' : 'Нет';
+    case 'prosthesis': return S.secondary === null ? '' : S.secondary ? 'Протез уже есть' : 'Протеза ещё нет';
+    case 'level': {
+      const l = ampList();
+      if (l.length) return l.join('; ');
+      return S._unknown === 'arm' ? 'Рука — уровень пока не знаю' : S._unknown ? 'Нога — уровень пока не знаю' : '';
+    }
+    case 'pros': return S.pros.filter(pr => pr.type).map(pr => prosLabel(pr) + (pr.issued ? ` · ${prosIssuedLabel(pr).toLowerCase()}` : '')).join('; ');
+    case 'use': return [...onbLimbs()].map(l => pick(useLevels(l), S.useLvl[l])).filter(Boolean).join('; ');
+    case 'date': return S.opDate ? new Date(S.opDate).toLocaleDateString('ru-RU') : '';
+    case 'cause': return S.cause ? (S.cause === 'Другое' && S.causeOther ? `Другое: ${S.causeOther}` : S.cause) : '';
+    case 'state': return [...S.symptoms, ...(S.pain !== null && S.pain !== undefined ? [`боль ${S.pain} из 10`] : [])].join(', ');
+    case 'papers': return S.papers.join('; ');
+    case 'goal': return S.goal || '';
+  }
+  return '';
+}
+
+/* Разбор render() шага: вопрос, подсказка и поле ответа */
+function cxParts(s) {
+  const t = document.createElement('template');
+  t.innerHTML = s.render();
+  const c = t.content;
+  [...c.children].filter(el => el.classList.contains('eyebrow')).forEach(el => el.remove()); // «Шаг N» — теперь в полоске сверху
+  const q = c.querySelector('.onb-q'), h = c.querySelector('.onb-hint');
+  const out = { q: q ? q.innerHTML.trim() : '', qt: q ? q.textContent.trim() : '', hint: h ? h.innerHTML.trim() : '' };
+  if (q) q.remove(); if (h) h.remove();
+  const box = document.createElement('div'); box.appendChild(c);
+  out.rest = box.innerHTML.trim();
+  return out;
+}
+const CX_AVA = `<span class="oc-ava" aria-hidden="true"><i></i></span>`;
+const cxAi = (inner, first) => `<div class="oc-row oc-ai">${CX_AVA}<div class="oc-col">${first ? '<span class="oc-name">Основа</span>' : ''}${inner}</div></div>`;
+const cxMsgs = list => list.map(t => `<div class="oc-b">${t}</div>`).join('');
+
+/* Сообщения «Основы» для текущего шага */
+function cxBubbles(s, p) {
+  if (s.key === 'hello') {
+    const msgs = [`<p class="oc-q">Здравствуйте! ${p.q}</p>${p.hint ? `<p class="oc-h">${p.hint}</p>` : ''}`,
+      `<p class="oc-h" style="margin:0">Ответы видны только вам и вашему куратору. Материалы приложения не заменяют назначения врача.</p>`];
+    msgs.push(registrationDone
+      ? `<p class="oc-q">Проверьте, пожалуйста, ваши данные</p>`
+      : `<p class="oc-q">Для начала создадим аккаунт</p><p class="oc-h">Телефон нужен для связи с куратором. Данные профиля можно изменить позже в кабинете.</p>`);
+    return msgs;
+  }
+  if (s.key === 'done') {
+    const t = document.createElement('template'); t.innerHTML = s.render();
+    const b = t.content.querySelector('.built');
+    return [`<p class="oc-q">${b ? b.querySelector('h2').innerHTML : 'Маршрут собран'}</p>${b && b.querySelector('p') ? `<p class="oc-h">${b.querySelector('p').innerHTML}</p>` : ''}`];
+  }
+  return [`<p class="oc-q">${p.q}</p>${p.hint ? `<p class="oc-h">${p.hint}</p>` : ''}`];
+}
+
+/* Поле ответа под вопросом */
+function cxControls(s, p) {
+  if (s.key === 'hello') return regCardHTML();
+  if (s.key === 'done') {
+    const t = document.createElement('template'); t.innerHTML = s.render();
+    const b = t.content.querySelector('.built'); if (b) b.remove();
+    const box = document.createElement('div'); box.appendChild(t.content);
+    return `<div class="oc-card oc-done">${box.innerHTML}</div><div class="oc-send-row"><button type="button" class="btn btn-primary oc-send" data-oc-send="1">Открыть маршрут</button></div>`;
+  }
+  const pick = CX_PICK.includes(s.key) || (s.key === 'use' && onbLimbs().size === 1);
+  const answered = !!cxAnswer(s.key);
+  const label = s.req || answered ? 'Дальше' : 'Пропустить';
+  const send = pick && !(answered && stepOk(s)) ? '' // один ответ — уходит сам, кнопка не нужна
+    : `<div class="oc-send-row"><button type="button" class="btn ${label === 'Пропустить' ? 'btn-ghost' : 'btn-primary'} oc-send" data-oc-send="1">${label}</button></div>`;
+  const body = CX_CARD.includes(s.key) ? `<div class="oc-card">${p.rest}</div>` : p.rest;
+  return `<div class="oc-ans oc-ans-${s.key}">${body}</div>${send}`;
+}
+
+/* Полоска сверху: «Вопрос N из M» */
+function cxProgress() {
+  const n = STEPS.length, total = Math.max(1, n - 2), s = STEPS[step];
+  const cur = s.key === 'hello' ? 0 : s.key === 'done' ? total : Math.min(step, total);
+  const label = s.key === 'hello' ? 'Знакомство' : s.key === 'done' ? 'Готово' : `Вопрос ${cur} из ${total}`;
+  const bar = $('#onbSteps');
+  bar.innerHTML = `<span class="oc-prog-t">${label}</span><span class="oc-prog-bar"><i style="width:${Math.round(cur / total * 100)}%"></i></span>`;
+  bar.setAttribute('aria-valuemin', '0');
+  bar.setAttribute('aria-valuemax', String(total));
+  bar.setAttribute('aria-valuenow', String(cur));
+  bar.setAttribute('aria-valuetext', label);
+}
+
+/* Фокус после перерисовки: та же кнопка (по data-атрибутам), иначе первая кнопка ответа */
+function cxFocusSel(el) {
+  if (!el || !el.closest || !el.closest('#onbBody')) return null;
+  if (el.id) return '#' + CSS.escape(el.id);
+  const ds = Object.entries(el.dataset || {});
+  if (!ds.length) return null;
+  return ds.map(([k, v]) => `[data-${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}="${CSS.escape(v)}"]`).join('');
+}
+
+function renderStep() {
+  if (step >= STEPS.length) step = STEPS.length - 1;
+  if (step < 0) step = 0;
+  const s = STEPS[step], body = $('#onbBody');
+  const same = renderStep.last === step && renderStep.lastKey === s.key && !!$('#ocLog', body);
+  const fresh = !same; // новый вопрос — «печатает…», прокрутка к нему
+  const keepY = body.scrollTop;
+  const focusSel = same ? cxFocusSel(document.activeElement) : null;
+  renderStep.last = step; renderStep.lastKey = s.key;
+  clearTimeout(cxAutoT);
+  $('#onbSteps').hidden = false; cxProgress();
+  $('#onbSkip').style.visibility = registrationDone && s.key !== 'done' ? 'visible' : 'hidden';
+  $('#onbBack').style.visibility = step ? 'visible' : 'hidden';
+
+  if (!$('#ocLog', body)) {
+    body.innerHTML = `<div class="oc-log" id="ocLog" role="log" aria-live="polite" aria-relevant="additions" aria-label="Переписка с «Основой»"></div>
+      <div class="oc-ctrl" id="ocCtrl"></div>`;
+  }
+  const log = $('#ocLog'), ctrl = $('#ocCtrl');
+
+  /* История: прежние вопросы и ответы. Добавляем только новое — экранный диктор не перечитывает всё */
+  const items = [];
+  for (let i = 0; i < step; i++) {
+    const st = STEPS[i], p = cxParts(st), a = cxAnswer(st.key);
+    const qt = st.key === 'hello' ? 'Знакомство и регистрация' : p.qt;
+    const q = st.key === 'hello' ? `<p class="oc-q">Здравствуйте! ${p.q}</p>` : `<p class="oc-q">${p.q}</p>`;
+    items.push({ sig: `h|${i}|${st.key}|${qt}|${a}`, html: `<div class="oc-pair">${cxAi(cxMsgs([q]), i === 0)}
+      <div class="oc-row oc-me"><div class="oc-col"><div class="oc-b">${a ? esc(a) : '<span class="oc-skip">Пропущу</span>'}</div>
+        <button type="button" class="oc-edit" data-oc-edit="${i}" aria-label="Изменить ответ: ${esc(qt)}">Изменить</button></div></div></div>` });
+  }
+  const p = cxParts(s);
+  const bubbles = cxBubbles(s, p);
+  items.push({ sig: `n|${step}|${s.key}|${bubbles.join('')}`, now: true,
+    html: `<div class="oc-pair oc-now">${cxAi(cxMsgs(bubbles), step === 0)}</div>` });
+  const kids = [...log.children];
+  let k = 0;
+  while (k < kids.length && k < items.length && kids[k].dataset.sig === items[k].sig) k++;
+  kids.slice(k).forEach(el => el.remove());
+  items.slice(k).forEach(it => {
+    const w = document.createElement('div');
+    w.innerHTML = it.html; const el = w.firstElementChild; el.dataset.sig = it.sig;
+    log.appendChild(el);
+  });
+  const nowEl = log.lastElementChild;
+
+  ctrl.innerHTML = `<div class="oc-in" data-oc-key="${s.key}">${cxControls(s, p)}</div>`;
+  if (s.key === 'hello') bindRegistration();
+  if (s.key === 'level') { bindBody(ctrl); applyBody(ctrl); }
+  if (s.key === 'date') bindCal($('#calBox'));
+  if (s.key === 'done') animateRings(ctrl);
+  updateNext();
+
+  if (same) {
+    body.scrollTop = keepY; // выбор в том же вопросе не прокручивает
+    if (focusSel) { const f = $(focusSel, ctrl); if (f) f.focus({ preventScroll: true }); }
+    return;
+  }
+  /* Новый вопрос: короткое «печатает…», затем сообщение и поле ответа */
+  const tok = ++cxTok;
+  const reveal = () => {
+    if (tok !== cxTok) return;
+    const ty = $('.oc-typing', log); if (ty) ty.remove();
+    nowEl.hidden = false; ctrl.hidden = false;
+    const top = nowEl.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8;
+    body.scrollTo({ top: Math.max(0, top), behavior: cxCalm() ? 'auto' : 'smooth' });
+    const ae = document.activeElement;
+    if (!ae || ae === document.body || !document.contains(ae)) {
+      const f = $('button:not([disabled]), [tabindex="0"]', ctrl);
+      if (f && s.key !== 'hello') f.focus({ preventScroll: true });
+    }
+  };
+  if (fresh && !cxCalm() && k < items.length) {
+    nowEl.hidden = true; ctrl.hidden = true;
+    $$('.oc-typing', log).forEach(x => x.remove());
+    log.insertAdjacentHTML('beforeend', `<div class="oc-row oc-ai oc-typing" aria-hidden="true">${CX_AVA}<div class="oc-col"><div class="oc-b"><span class="oc-dots"><i></i><i></i><i></i></span></div></div></div>`);
+    body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' });
+    setTimeout(reveal, 380);
+  } else reveal();
+}
+
+/* Обновить кнопку отправки после выбора на фигуре, в календаре, в шторке уровня */
+function updateNext() {
+  const s = STEPS[step], btn = $('#ocCtrl [data-oc-send]');
+  if (btn && s && !['hello', 'done'].includes(s.key)) {
+    const answered = !!cxAnswer(s.key);
+    const label = s.req || answered ? 'Дальше' : 'Пропустить';
+    btn.textContent = label;
+    btn.classList.toggle('btn-primary', label === 'Дальше'); btn.classList.toggle('btn-ghost', label !== 'Дальше');
+  }
+  if (stepOk(s)) $$('#ocCtrl .oc-err').forEach(x => x.remove());
+}
+function cxHint(key) {
+  const ctrl = $('#ocCtrl'); if (!ctrl) return;
+  $$('.oc-err', ctrl).forEach(x => x.remove());
+  const msg = CX_NEED[key] || 'Выберите вариант ответа';
+  const row = $('.oc-send-row', ctrl);
+  const html = `<p class="reg-err oc-err" role="alert">${msg}</p>`;
+  if (row) row.insertAdjacentHTML('beforebegin', html); else ctrl.insertAdjacentHTML('beforeend', html);
+  const el = $('.oc-err', ctrl); el.scrollIntoView({ behavior: cxCalm() ? 'auto' : 'smooth', block: 'center' });
+}
+/* Отправить ответ: проверка → следующий вопрос */
+function cxSend() {
+  clearTimeout(cxAutoT);
+  const s = STEPS[step]; if (!s) return;
+  if (s.key === 'done') return finishOnb();
+  if (s.key === 'hello') {
+    if (regMissing().length) { regHint(); return; }
+    if (!registrationDone) {
+      registrationDone = true; S.registeredAt = S.registeredAt || new Date().toISOString();
+      toast('Аккаунт создан. Теперь настроим маршрут');
+    }
+  } else if (!stepOk(s)) return cxHint(s.key);
+  S._mcalOpen = null; S._mcalYear = null;
+  step++; renderStep();
+}
+/* Один вариант ответа — отправляется сам (как раньше автопереход), с короткой паузой, чтобы был виден выбор */
+function autoNext() {
+  const s = STEPS[step]; if (!s) return;
+  const auto = CX_PICK.includes(s.key) || (s.key === 'use') || (s.key === 'cause' && S.cause && S.cause !== 'Другое');
+  if (!auto || !stepOk(s)) return;
+  const at = step, key = s.key;
+  clearTimeout(cxAutoT);
+  cxAutoT = setTimeout(() => { if (step === at && STEPS[step] && STEPS[step].key === key) cxSend(); }, cxCalm() ? 80 : 280);
+}
 $('#onbBody').addEventListener('change', e => {
   if (e.target.dataset.prosTerm !== undefined) { const v = Math.round(+e.target.value); const pr = S.pros[+e.target.dataset.prosTerm]; pr.termM = v >= 1 && v <= 120 ? v : null; pr.term = null; }
+});
+$('#onbBody').addEventListener('keydown', e => {
+  const t = e.target;
+  if (e.key !== 'Enter' || t.tagName !== 'INPUT' || t.id === 'dateIn' || t.closest('#registrationForm') || t.type === 'checkbox') return;
+  e.preventDefault(); t.dispatchEvent(new Event('change', { bubbles: true })); cxSend(); // Enter в поле ответа — «Отправить»
 });
 $('#onbBody').addEventListener('input', e => { if (e.target.dataset.prosOther !== undefined) S.pros[+e.target.dataset.prosOther].other = e.target.value.trim(); });
 $('#onbBody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset;
+  if (d.ocSend) { cxSend(); return; }
+  if (d.ocEdit !== undefined) { step = +d.ocEdit; S._mcalOpen = null; renderStep(); return; } // «Изменить» — как «Назад» к этому вопросу
   if (d.role) { S.role = d.role; renderStep(); autoNext(); }
   if (d.age) { S.ageGroup = d.age; renderStep(); autoNext(); }
   if (d.gender) { S.gender = d.gender; renderStep(); autoNext(); }
-  if (d.svo !== undefined) { S.svo = d.svo === '1'; renderStep(); }
+  if (d.svo !== undefined) { S.svo = d.svo === '1'; renderStep(); autoNext(); }
   if (d.secondary !== undefined) {
     S.secondary = d.secondary === '1';
     if (S.secondary) { Object.keys(S.amp).forEach(k => S.amp[k] = null); S.digits.clear(); S.toes.clear(); } // уровень вторичным не нужен
     else S.pros = []; // «протеза нет» — черновик формы протеза не сохраняем
-    renderStep();
+    renderStep(); autoNext();
   }
   const pr = d.pi !== undefined ? S.pros[+d.pi] : null; // форма конкретного протеза
   if (d.prosAdd) { S.pros.push(prosNew()); S._mcalOpen = null; renderStep(); { const b = $('#onbBody'); b.scrollTo({ top: b.scrollHeight, behavior: 'smooth' }); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } }
@@ -2584,11 +2810,11 @@ $('#onbBody').addEventListener('click', e => {
   if (d.cause) {
     const on = S.cause !== d.cause; S.cause = on ? d.cause : null;
     if (S.cause !== 'Другое') S.causeOther = '';
-    renderStep();
+    renderStep(); autoNext();
     if (S.cause === 'Другое') { const f = $('#causeOtherIn'); if (f) f.focus(); }
   }
   if (d.goal) { S.goal = d.goal; renderStep(); autoNext(); }
-  if (d.useLimb) { const v = +d.useVal; S.useLvl[d.useLimb] = v; renderStep(); }
+  if (d.useLimb) { const v = +d.useVal; S.useLvl[d.useLimb] = v; renderStep(); autoNext(); }
   if (d.pain !== undefined) { S.pain = +d.pain; renderStep(); }
   if (d.sym) {
     const NONE = 'Ничего из этого';
@@ -2618,19 +2844,8 @@ $('#onbBody').addEventListener('click', e => {
   if (d.clear) { Object.keys(S.amp).forEach(k => S.amp[k] = null); S.digits.clear(); S.toes.clear(); S._unknown = false; applyBody($('#onbBody')); updateNext(); }
   if (d.unknown) { S._unknown = d.unknown; $$('[data-unknown]', $('#onbBody')).forEach(x => x.setAttribute('aria-pressed', String(x.dataset.unknown === d.unknown))); toast('Уточним вместе с куратором'); updateNext(); }
 });
-$('#onbNext').addEventListener('click', () => {
-  if (!registrationDone) {
-    if ($('#registrationForm') && regMissing().length) { regHint(); return; }
-    registrationDone = true; S.registeredAt = S.registeredAt || new Date().toISOString();
-    step = 0;
-    renderStep();
-    toast('Аккаунт создан. Теперь настроим маршрут');
-    return;
-  }
-  if (step === STEPS.length - 1) return finishOnb();
-  step++; renderStep();
-});
 $('#onbBack').addEventListener('click', () => { if (step) { step--; renderStep(); } });
+$('#onbNext').addEventListener('click', () => cxSend()); // старая нижняя кнопка скрыта; оставлена для совместимости
 $('#onbSkip').addEventListener('click', () => {
   // Демо-данные не подставляем: без опроса персональные разделы закрыты (bridge.js)
   window.__osnovaSkip = true; // черновик: не отправляем на сервер

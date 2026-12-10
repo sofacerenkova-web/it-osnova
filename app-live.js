@@ -16,6 +16,26 @@
   const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* приватный режим */ } };
 
+  /* ---------- Эпоха данных пациента ----------
+     Если сохранённое состояние из прежней версии (нет S.epoch или он другой) — всё прохождение пациента обнуляется:
+     анкета, маршрут (S.flow), дневник, отметки «Практики», напоминания и уведомления (всё это внутри osnova.state.v1)
+     и токен пациента (иначе состояние вернулось бы с сервера). Человек начинает с анкеты.
+     Сохраняются: настройки доступности и отображения (osnova-a11y — отдельный ключ; из состояния переносим simpleAsked),
+     данные службы — osnova.videos.v1, osnova.staffToken. */
+  const STATE_EPOCH = '2026-12-10-chat';
+  window.OSNOVA_STATE_EPOCH = STATE_EPOCH;
+  (function epochReset() {
+    const saved = lsGet(LS_STATE); if (!saved) return;
+    let old = null; try { old = JSON.parse(saved); } catch (e) { /* повреждено — тоже обнуляем */ }
+    if (old && old.epoch === STATE_EPOCH) return;
+    const KEEP = ['osnova-a11y', 'osnova.videos.v1', LS_STAFF];
+    try {
+      Object.keys(localStorage).filter(k => /^osnova[.\-]/.test(k) && !KEEP.includes(k)).forEach(k => localStorage.removeItem(k));
+    } catch (e) { lsSet(LS_STATE, null); lsSet(LS_TOKEN, null); }
+    if (old && old.simpleAsked) S.simpleAsked = old.simpleAsked; // пользователь уже ответил про простой режим
+    window.__osnovaEpochReset = true;
+  })();
+
   /* ---------- API ---------- */
   const API = {
     on: () => !!CFG.apiBase,
@@ -52,6 +72,7 @@
   function save(force) {
     if (viewingOther) return; // в кабинете службы S временно содержит данные другого пациента
     S.regDone = S.regDone || (typeof registrationDone !== 'undefined' && registrationDone);
+    S.epoch = STATE_EPOCH;
     const t = ser();
     if (!force && t === last) return;
     last = t; lsSet(LS_STATE, t);
@@ -409,7 +430,7 @@
     if (saved) { try { deser(saved); last = saved; } catch (e) { console.warn('Сохранённые данные повреждены', e); } }
     if (API.on() && API.token) {
       const r = await safe(API.get('/me/state'));
-      if (r && r.state) { Object.keys(r.state).forEach(k => { S[k] = r.state[k]; }); ['digits', 'toes', 'stageDone'].forEach(k => { const v = S[k]; S[k] = new Set(Array.isArray(v) ? v : v && v.__set ? v.__set : []); }); }
+      if (r && r.state && r.state.epoch === STATE_EPOCH) { Object.keys(r.state).forEach(k => { S[k] = r.state[k]; }); ['digits', 'toes', 'stageDone'].forEach(k => { const v = S[k]; S[k] = new Set(Array.isArray(v) ? v : v && v.__set ? v.__set : []); }); }
     }
     if (location.hash === '#curator') return openCuratorMode();
     if (S.onbDone) enterApp();

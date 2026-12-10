@@ -971,6 +971,19 @@
   };
   $('#sheetBg') && $('#sheetBg').addEventListener('click', () => { if (OWN) closeSheet(); });
   const reopen = () => { if (!OWN || $('#sheet').hidden) return; const a = $('#sheet').scrollTop, b = $('#sheetContent').scrollTop; if (OWN.type === 'card') openCard(OWN.key); else openAnketa(); $('#sheet').scrollTop = a; $('#sheetContent').scrollTop = b; };
+  /* После «Сделано»: открыть следующий шаг с пояснением; если шагов нет — закрыть и сказать об этом */
+  function goNext(key) {
+    const title = C[key.split('@')[0]].t;
+    if (S.tab === 'route') renderRoute(); renderAside();
+    const nx = feed().main;
+    if (!nx || nx.key === key) { closeSheet(); return toast('Сделано: ' + title + '. Сейчас других шагов нет — новые появятся, когда что-то изменится'); }
+    openCard(nx.key);
+    const sc = $('#sheetContent'); if (!sc) return;
+    const b = document.createElement('div'); b.className = 'fl-next-ok'; b.setAttribute('role', 'status');
+    b.innerHTML = `<b>✓ Отмечено: ${esc(title)}</b><span>Ваш следующий шаг — ниже.</span>`;
+    const h = sc.querySelector('.sheet-head, header, h2'); (h && h.parentNode === sc ? h.nextSibling : sc.firstChild) ? sc.insertBefore(b, h && h.parentNode === sc ? h.nextSibling : sc.firstChild) : sc.appendChild(b);
+    $('#sheet').scrollTop = 0; sc.scrollTop = 0;
+  }
   const refresh = () => { if (S.tab === 'route') renderRoute(); renderAside(); reopen(); };
   const setSt = (key, patch) => { F().st[key] = Object.assign({}, get(key), patch, { upd: today() }); delete F().st[key].auto;
     if (/^P01@/.test(key)) items().forEach(it => { const k = keyOf('P01', it); if (k !== key && (shows('P01', it) || F().st[k])) { F().st[k] = Object.assign({}, F().st[key]); } }); };
@@ -1021,7 +1034,9 @@
       if (m.act === 'help') { OWN = null; closeSheet(); go('help'); return toast('Выберите протезную организацию и нажмите «Подробнее»'); }
       renderRoute(); return openCard(k); }
     if (t.hasAttribute('data-fl-st') && key) { const was = get(key).st; setSt(key, { st: d.flSt, src: window.__flowCuratorView ? 'spec' : 'patient', conf: window.__flowCuratorView ? 1 : 0, who: d.flSt === 'doing' ? (get(key).who || 'patient') : get(key).who });
-      if (d.flSt === 'done') onDone(key); if (was !== d.flSt) log(ST[d.flSt] + ': ' + C[key.split('@')[0]].t, key, window.__flowCuratorView ? { src: 'spec' } : null); return refresh(); }
+      if (d.flSt === 'done') onDone(key); if (was !== d.flSt) log(ST[d.flSt] + ': ' + C[key.split('@')[0]].t, key, window.__flowCuratorView ? { src: 'spec' } : null);
+      if (d.flSt === 'done' && was !== 'done' && !window.__flowCuratorView && !/^P0[13]/.test(key)) return goNext(key); // у P01/P03 ниже ещё отмечается событие с изделием (правка врача) — остаёмся в карточке // сразу показываем, что дальше
+      return refresh(); }
     if (d.flConfirm && key) { setSt(key, { conf: 1, src: 'spec' }); if (/^P03/.test(key) && get(key).st === 'done') S.stageDone.add(10); log('Подтверждено специалистом: ' + C[key.split('@')[0]].t, key, { src: 'spec' }); toast('Подтверждено'); return refresh(); }
     if (t.hasAttribute('data-fl-ipra')) { q.ipraMatch = d.flIpra; if (d.flIpra === 'да') docItem('ipra-1', true); return refresh(); }
     if (t.hasAttribute('data-fl-svc')) { q.svc = d.flSvc; const i = q.now.indexOf('warranty'); if (d.flSvc === 'no' && i < 0) q.now.push('warranty'); if (d.flSvc !== 'no' && i > -1) q.now.splice(i, 1); return refresh(); }
