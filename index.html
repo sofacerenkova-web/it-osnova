@@ -192,6 +192,34 @@ body .community-head-side .community-link,body .card .clinic-address,body .card 
 .art-float-back.on{opacity:1;transform:none;pointer-events:auto}
 .art-float-back svg{width:22px;height:22px}
 html[data-contrast="high"] .art-float-back{background:#000;color:#fff;border-color:#fff}
+/* Телефон: «Назад» и красная «Помощь» стоят в непрозрачной полосе над нижним меню — текст статьи под кнопками не просвечивает,
+   а в конце статьи есть отступ на высоту полосы (art-dock-space). Высоту и положение полосы считает openArticle по кнопке «Помощь» */
+@media (max-width:899px){
+  .art-dock{position:fixed;left:0;right:0;bottom:var(--art-dock-b,79px);height:var(--art-dock-h,76px);z-index:38;
+    background:rgba(246,248,255,.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+  .art-dock .art-float-back{position:absolute;top:calc(50% - 22px);bottom:auto;left:16px;right:auto}
+  html[data-hand="left"] .art-dock .art-float-back{left:auto;right:16px}
+  .art-dock-space{height:calc(var(--art-dock-h,76px) + 8px)}
+  html[data-contrast="high"] .art-dock{background:#000;border-top-color:#FFE100}
+}
+@media (min-width:900px){.art-dock{display:contents}.art-dock-space{display:none}}
+/* «Подробнее →» у упражнений в статьях */
+.art-more{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 4px;margin:0 0 0 2px;border:0;background:none;color:var(--blue);font:inherit;font-weight:700;font-size:.92em;cursor:pointer;vertical-align:baseline;white-space:nowrap}
+.art-more:hover{text-decoration:underline}
+.art-more:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:8px}
+.art-more-row{margin:-6px 0 6px}
+html[data-contrast="high"] .art-more{color:#FFE100}
+/* Видео к упражнению */
+.vid-slot{margin:0 0 4px}
+.vid-frame{position:relative;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#0d1330;margin:0 0 8px}
+.vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vid-empty{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:10px 14px;border:1px dashed var(--line);border-radius:14px;color:var(--muted,#6b7393);font-size:.9rem;background:rgba(255,255,255,.6)}
+.vid-empty svg{width:20px;height:20px;opacity:.55}
+html[data-contrast="high"] .vid-empty{color:#fff;border-color:#FFE100;background:#000}
+.exi-fig{margin:0 0 12px;display:flex;justify-content:center}.exi-fig img{width:96px;height:96px}
+.exi-review{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:#FFF6E5;color:#7a4b00}
+html[data-contrast="high"] .exi-review{background:#000;color:#FFE100;border:1px solid #FFE100}
+.tr-video{margin:6px 0 10px}
 .topbar .icon-btn{width:min(var(--tap),56px);height:min(var(--tap),56px)}
 .topbar .brand-name{font-size:1.06rem}
 html[data-contrast="high"] .topbar{background:#000}
@@ -3917,7 +3945,7 @@ function openEx(id) {
         <button class="btn btn-primary" style="flex:1" id="exPlay">${svg(ic.play, 'ck')} ${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}</button>
         <button class="btn btn-ghost" id="exDone">Готово</button>
       </div>`}
-      ${e.videoUrl ? `<a class="btn btn-ghost btn-block" style="margin-top:10px" href="${esc(e.videoUrl)}" target="_blank" rel="noopener">${svg(ic.play, 'ck')} Смотреть видео</a>` : ''}
+      <div style="margin-top:10px">${videoSlot(e)}</div>
       <button type="button" class="btn btn-ghost btn-block ex-cur" style="margin-top:10px" id="exCur"><span class="px-cur-ic" aria-hidden="true"></span>Обсудить это упражнение с куратором</button>
     </div>
     
@@ -3964,6 +3992,180 @@ function openEx(id) {
   if ($('#exDone')) $('#exDone').addEventListener('click', () => complete(e));
   if ($('#exCur')) $('#exCur').addEventListener('click', () => { const t = 'Вопрос по упражнению «' + e.t + '»: '; closeSheet(); setTimeout(() => window.openCuratorAbout ? window.openCuratorAbout(t) : openCurator(), 320); });
 }
+/* ============================================================
+   ПОДРОБНОЕ ОПИСАНИЕ УПРАЖНЕНИЙ ИЗ СТАТЕЙ + ВИДЕО К УПРАЖНЕНИЯМ
+   EX_INFO — упражнения, которые упоминаются в статьях, но не входят в EXS_*. Тексты — только из материалов «Основы»
+   (src — откуда взято), needsReview — описание ждёт проверки врачом. Пустой how — «Как выполнять — покажет специалист».
+   EX_LINKS — таблица «статья + фраза → упражнение (ex) или статья (art)»; ссылки «Подробнее →» добавляются при выводе статьи,
+   текст статей не меняется. Заголовок (h) сравнивается целиком, остальное — по вхождению фразы в пункт или абзац.
+   ============================================================ */
+const EX_INFO = [
+  { id: 'mirror-arm', limb: 'arm', t: 'Зеркальная терапия', needsReview: 1, bothArmsHide: 1,
+    src: 'статья arm-06 «Фантомная боль после ампутации руки», раздел «Что может помочь»; EXS_ARM mental (вычленение в плечевом суставе) — «Для чего»',
+    why: 'Зеркальная терапия может уменьшить фантомную боль у части пациентов — эффект и переносимость оцениваются индивидуально, вместе с врачом.',
+    how: ['Поставьте зеркало между руками так, чтобы культя была за ним, а в отражении была видна здоровая рука', 'Медленно двигайте здоровой кистью и представляйте, что так же двигается фантом', '10–15 минут в день', 'Если кружится голова — сократите время'],
+    warn: 'Эффект у каждого свой. Если боль мешает спать или нарастает — обратитесь к врачу.' },
+  { id: 'mirror-leg', limb: 'leg', t: 'Зеркальная терапия', needsReview: 1,
+    src: 'статья post-05 «Фантомные боли», раздел «Что помогает»; EXS_BASE phantom — «Для чего» и «Как выполнять»',
+    why: 'Зеркальная терапия может уменьшить фантомную боль у части пациентов — эффект и переносимость оцениваются индивидуально, вместе с врачом.',
+    how: ['Зеркало между ногами: смотрите на отражение здоровой ноги и двигайте ею 10–15 минут', 'Медленно представляйте то же движение отсутствующей ногой', 'Кружится голова — сократите время'],
+    warn: 'Если боль сильная, изнуряющая или мешает спать, обратитесь к врачу.' },
+  { id: 'arm-rom', limb: 'arm', t: 'Движения в сохранённых суставах', needsReview: 1,
+    src: 'статья arm-02 «Первые 2 недели после ампутации руки», разделы «Положение руки» и «Движение с первых дней»; статья arm-05, «Основные упражнения»',
+    why: 'Чтобы суставы и мышцы не «застыли»: в первые дни после операции формируются контрактуры, которые потом мешают носить протез.',
+    how: ['По разрешению врача и без боли', 'Движения во всех сохранённых суставах больной стороны — плечо, локоть, лопатка: по 10 повторов 3–4 раза в день', 'Полный объём движений в оставшихся суставах: сгибание и разгибание локтя, вращение предплечья, поднятие и отведение плеча', 'Ампутация предплечья или кисти: не держите локоть всё время согнутым на косынке, несколько раз в день полностью разгибайте его', 'Ампутация плеча или вычленение: не прижимайте культю к телу постоянно, отводите плечо в сторону и вперёд, расправляйте лопатки'],
+    warn: 'Все упражнения согласуйте с лечащим врачом или инструктором ЛФК.' },
+  { id: 'leg-strong', limb: 'leg', t: 'Укрепление сохранной ноги и стопы', needsReview: 1,
+    src: 'статья move-04 «Физические упражнения после реабилитации», «Базовый комплекс»; статья move-01, «Что тренировать»',
+    why: 'Сохранной ноге предстоит работать за двоих.', how: [] },
+  { id: 'arm-girdle', limb: 'leg', t: 'Мышцы рук и плечевого пояса', needsReview: 1,
+    src: 'статья move-01 «Тренировка баланса, возвращение мобильности и обучение ходьбе», «Что тренировать»',
+    why: 'На мышцы рук и плечевого пояса приходится большая нагрузка при ходьбе с костылями.', how: [] },
+  { id: 'core-balance', limb: 'leg', t: 'Равновесие и мышцы корпуса', needsReview: 1,
+    src: 'статья move-01 «Тренировка баланса, возвращение мобильности и обучение ходьбе», «Что тренировать»',
+    why: '', lead: 'В статье «Тренировка баланса, возвращение мобильности и обучение ходьбе» это названо среди того, что нужно тренировать.', how: [],
+    warn: 'Сложные упражнения — только после обучения и со страховкой; самостоятельно с закрытыми глазами не выполнять.' }
+];
+const EX_LINKS = {
+  'arm-06': [{ m: '**Зеркальная терапия.**', ex: 'mirror-arm' }, { m: '**Мысленные движения фантомом**', ex: 'mental' }, { m: '**Компрессия**', art: 'arm-03' }, { m: '**Активность и ношение протеза.**', art: 'arm-11' }],
+  'post-05': [{ m: 'Компрессионная терапия', art: 'pros-02' }, { m: 'Лечебная и фантомно-импульсная гимнастика', ex: 'phantom' }, { m: 'Зеркальная терапия.', ex: 'mirror-leg' }, { m: 'Массаж и физиотерапия', ex: 'massage' }],
+  'post-04': [{ m: 'правильное положение культи в течение дня', ex: 'position' }, { m: 'напрягать мышцы культи на 3–5 секунд', ex: 'antagon' }, { m: 'ложиться на живот на 20–40 минут', ex: 'prone' }, { m: 'Дома к лечению положением добавляют бинтование', art: 'pros-02' }],
+  'post-06': [{ h: 'Лимфодренажный массаж', ex: 'massage' }, { h: 'Если кожа слишком чувствительная', ex: 'sense' }],
+  'post-07': [{ h: 'Диафрагмальное дыхание', ex: 'breath' }],
+  'post-02': [{ m: 'делайте самомассаж', ex: 'massage' }],
+  'post-03': [{ m: 'Соблюдайте лечение положением', ex: 'position' }, { m: 'Используйте компрессию', art: 'pros-02' }],
+  'move-03': [{ m: 'Ложитесь на живот несколько раз в день', ex: 'prone' }, { h: 'Упражнения', ex: 'contract' }],
+  'move-01': [{ h: 'Подбор костылей', ex: 'crutch-first' }, { m: 'Мышцы рук и плечевого пояса', ex: 'arm-girdle' }, { m: 'Сохранную ногу', ex: 'leg-strong' }, { m: 'Равновесие и мышцы корпуса', ex: 'core-balance' }],
+  'move-04': [{ m: 'Напряжение и расслабление мышц культи', ex: 'antagon' }, { m: 'Разгибание и отведение в тазобедренном суставе', ex: 'contract' }, { m: 'Упражнения для мышц живота и спины', ex: 'back' }, { m: 'Упражнения на равновесие', ex: 'coord' }, { m: 'Укрепление сохранной ноги и стопы', ex: 'leg-strong' }],
+  'move-05': [{ m: 'Мышцы корпуса, таза и плечевого пояса', ex: 'back' }, { m: 'Координацию и равновесие', ex: 'coord' }, { m: 'Выносливость: скандинавская ходьба', ex: 'nordic' }],
+  'move-06': [{ m: 'Посадку гильзы, состояние кожи и объём культи', ex: 'volume' }],
+  'pros-02': [{ h: 'Как бинтовать', ex: 'bandage' }],
+  'pros-03': [{ h: 'Как надевать', ex: 'don' }],
+  'pros-04': [{ m: 'Тренируйте равновесие и перенос веса', ex: 'weight' }],
+  'pros-05': [{ h: 'Каждый день', ex: 'liner' }],
+  'pros-06': [{ h: 'Ранняя вертикализация', ex: 'crutch-first' }, { m: 'Надевание протеза, вставание', ex: 'don' }, { m: 'Стояние в брусьях', ex: 'weight' }, { m: 'Ходьба в брусьях', ex: 'walk4' }, { m: 'Ходьба с костылями или тростью', ex: 'crutch' }, { m: 'Лестница, пандус, неровные', ex: 'stairs' }],
+  'sec-01': [{ m: 'Занимайтесь регулярно: ходьба', ex: 'endure' }],
+  'arm-02': [{ m: 'Первые дни держите культю приподнятой', ex: 'arm-position' }, { m: 'Эластичное бинтование начинают', art: 'arm-03' }, { m: 'Дыхательная гимнастика:', ex: 'arm:breath' }, { m: 'Движения во всех сохранённых суставах', ex: 'arm-rom' }, { m: 'Упражнения для здоровой руки и спины', ex: 'back-arm' }, { h: 'Здоровая рука', ex: 'onehand' }],
+  'arm-03': [{ h: 'Как бинтовать', ex: 'arm:bandage' }],
+  'arm-04': [{ h: 'Рубец', ex: 'scar' }, { h: 'Снижение чувствительности', ex: 'scar' }],
+  'arm-05': [{ m: 'Полный объём движений в оставшихся суставах', ex: 'arm-rom' }, { m: 'Силовые упражнения с резиновой лентой', ex: 'arm-strength' }, { m: 'Мышцы спины и корпуса', ex: 'back-arm' }, { m: '«Сжимайте» и «разжимайте»', ex: 'mental' }],
+  'arm-07': [{ h: 'Быт одной рукой', ex: 'onehand' }],
+  'arm-10': [{ m: 'Надевать и снимать протез самостоятельно', ex: 'don-arm' }, { m: 'Управлять кистью вхолостую', ex: 'grip' }, { m: 'Брать и переносить крупные', ex: 'grasp' }, { m: 'Брать мягкие и хрупкие', ex: 'grasp' }, { m: 'Двуручные бытовые дела', ex: 'bimanual' }, { m: 'Рабочие и личные задачи', ex: 'daily' }],
+  'arm-11': [{ m: 'После каждого снятия осматривайте культю', ex: 'skin-arm' }, { h: 'Уход за протезом', ex: 'care-arm' }],
+  'sec-02': [{ m: 'Тренируйте плечо, лопатку и спину', ex: 'arm-strength' }, { m: 'Тренируйте сигналы мышц культи', ex: 'mental' }]
+};
+const EX_SETS = () => ({ leg: [EXS_BASE, EXS_SECONDARY_COMMON, EXS_SECONDARY_LEG, [EXS_SECONDARY_UPGRADE.leg]], arm: [EXS_ARM, EXS_SECONDARY_COMMON_ARM, EXS_SECONDARY_ARM, [EXS_SECONDARY_UPGRADE.arm]] });
+/* Найти упражнение по ключу: «arm:breath» — из набора для руки; иначе сначала нога, потом рука, потом EX_INFO */
+function exRaw(key) {
+  const S2 = EX_SETS(), arm = /^arm:/.test(key), id = key.replace(/^arm:/, '');
+  const find = sets => { for (const l of sets) { const e = (l || []).find(x => x && x.id === id); if (e) return e; } return null; };
+  let e = arm ? find(S2.arm) : find(S2.leg), limb = arm ? 'arm' : 'leg';
+  if (!e && !arm) { e = find(S2.arm); limb = 'arm'; }
+  if (e) return { e, limb, info: false, key: exVKey(e, limb) };
+  const i = EX_INFO.find(x => x.id === id); return i ? { e: i, limb: i.limb, info: true, key: i.id } : null;
+}
+/* Ключ видео: id, а у упражнений руки с тем же id, что у ноги (дыхание, компрессия), — «arm:id» */
+function exVKey(e, limb) {
+  if (!e) return '';
+  if (EX_INFO.includes(e)) return e.id;
+  const S2 = EX_SETS(), inLeg = S2.leg.some(l => (l || []).some(x => x && x.id === e.id)), armE = S2.arm.map(l => (l || []).find(x => x && x.id === e.id)).find(Boolean);
+  if (inLeg && armE && (limb === 'arm' || (limb == null && armE.article === e.article))) return 'arm:' + e.id;
+  return e.id;
+}
+/* Описание для пациента: вариант под его уровень (byLevel), правки для двух рук. null — упражнение не подходит (не показываем ссылку) */
+function exInfoFor(key) {
+  const r = exRaw(key); if (!r) return null;
+  if (r.info) { if (r.e.bothArmsHide && armBoth()) return null; return { ...r.e, _key: r.key, _limb: r.limb, _info: 1 }; }
+  const lg = levelGroup(r.limb), ad = adaptEx(r.e, lg); if (!ad) return null;
+  const fx = exFix(ad); if (!fx) return null;
+  return { ...fx, _key: r.key, _limb: r.limb };
+}
+/* ---------- Видео к упражнениям: своё поле videoUrl или ссылка из кабинета службы (osnova.videos.v1) ---------- */
+const VID_LS = 'osnova.videos.v1';
+const osnovaVideos = window.osnovaVideos = {
+  all() { try { return JSON.parse(localStorage.getItem(VID_LS) || '{}') || {}; } catch (e) { return {}; } },
+  get(key) { const v = this.all()[key]; return typeof v === 'string' ? v : ''; },
+  valid(url) { try { const u = new URL(String(url || '').trim()); return u.protocol === 'https:' && !!u.hostname && u.hostname.includes('.'); } catch (e) { return false; } },
+  set(key, url) { const all = this.all(); url = String(url || '').trim(); if (url && !this.valid(url)) return false;
+    if (url) all[key] = url; else delete all[key]; try { localStorage.setItem(VID_LS, JSON.stringify(all)); } catch (e) { return false; } return true; }
+};
+const exVideoUrl = (e, limb) => { const own = e && e.videoUrl && osnovaVideos.valid(e.videoUrl) ? e.videoUrl : ''; return own || osnovaVideos.get(e && (e._key || exVKey(e, limb))); };
+/* Плеер для YouTube, Rutube, VK Видео — без рекомендаций и с режимом конфиденциальности, где это есть. Иначе — только ссылка */
+function videoEmbed(url) {
+  let u; try { u = new URL(url); } catch (e) { return ''; }
+  const h = u.hostname.replace(/^(www\.|m\.)/, ''), p = u.pathname; let m;
+  if (h === 'youtu.be' && (m = p.match(/^\/([\w-]{11})/))) return `https://www.youtube-nocookie.com/embed/${m[1]}?rel=0&modestbranding=1&playsinline=1`;
+  if (/(^|\.)youtube(-nocookie)?\.com$/.test(h)) {
+    const id = u.searchParams.get('v') || ((m = p.match(/^\/(?:embed|shorts|live)\/([\w-]{11})/)) && m[1]);
+    if (id && /^[\w-]{11}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}?rel=0&modestbranding=1&playsinline=1`;
+  }
+  if (h === 'rutube.ru' && (m = p.match(/^\/(?:video|shorts|play\/embed)\/(?:private\/)?([0-9a-f]{32})/i))) return `https://rutube.ru/play/embed/${m[1]}`;
+  if (/^(vk\.com|vkvideo\.ru|vk\.ru)$/.test(h)) {
+    const s = (u.searchParams.get('z') || '') + ' ' + p; if ((m = s.match(/video(-?\d+)_(\d+)/))) return `https://vk.com/video_ext.php?oid=${m[1]}&id=${m[2]}&hd=2`;
+  }
+  return '';
+}
+function videoSlot(e, limb) {
+  const url = exVideoUrl(e, limb);
+  if (!url) return `<div class="vid-slot vid-empty" role="note">${svg(ic.play, 'ck')}<span>Видео появится позже</span></div>`;
+  const src = videoEmbed(url);
+  return `<div class="vid-slot">${src ? `<div class="vid-frame"><iframe src="${esc(src)}" title="Видео: ${esc(e.t)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : ''}
+    <a class="btn btn-ghost btn-block" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${svg(ic.play, 'ck')} Смотреть видео</a></div>`;
+}
+/* Ссылка «Подробнее →» для блока статьи (пункт списка, абзац, заголовок) */
+function artExLink(aid, bl, raw, used) {
+  const rows = EX_LINKS[aid]; if (!rows) return '';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; if (used.has(i)) continue;
+    const hit = r.h ? bl === 'h' && raw.trim() === r.h : bl !== 'h' && raw.includes(r.m);
+    if (!hit) continue;
+    used.add(i);
+    if (r.art) { const t = artById(r.art); if (!t || r.art === aid) return '';
+      return `<button type="button" class="art-more" data-art-link="${esc(r.art)}" aria-label="Подробнее: ${esc(t.t)}">Подробнее <span aria-hidden="true">→</span></button>`; }
+    const e = exInfoFor(r.ex); if (!e) return '';
+    return `<button type="button" class="art-more" data-exinfo="${esc(r.ex)}" aria-label="Подробнее: ${esc(e.t)}">Подробнее <span aria-hidden="true">→</span></button>`;
+  }
+  return '';
+}
+/* Полное описание упражнения — только чтение, независимо от допуска. Кнопка «Начать» — только если упражнение в комплексе дня */
+function openExInfo(key, fromArt) {
+  const e = exInfoFor(key); if (!e) return;
+  const today = typeof EXS !== 'undefined' && EXS.some(x => x.id === e.id && exVKey(x) === e._key) && exAllowed(e);
+  const how = (e.how || []).filter(Boolean);
+  const doc = e.warn || 'Начинайте после разрешения лечащего врача. Без боли.';
+  sheet(`
+    <div class="sheet-head">
+      <div style="flex:1"><div class="eyebrow">Упражнение</div><h2 id="sheetTitle" style="margin-top:6px">${esc(e.t)}</h2>
+        ${e.d ? `<p class="small muted" style="margin:6px 0 0">${esc(e.d)}</p>` : ''}</div>
+      <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
+    </div>
+    ${e.img ? `<figure class="art-cover"><img src="img/ex/${e.img}.jpg" alt="" onerror="this.parentNode.remove()"></figure>`
+      : `<figure class="exi-fig" aria-hidden="true"><img src="${A3D.practice}" alt=""></figure>`}
+    ${e.lead ? `<p class="small muted" style="margin:0 0 10px">${esc(e.lead)}</p>` : ''}
+    ${e.needsReview ? `<p class="exi-review small">Описание из материалов «Основы». Проверяется врачом.</p>` : ''}
+    ${e.id === 'bandage' && !e._info ? bandageBySide(e._limb) : ''}
+    ${videoSlot(e, e._limb)}
+    ${today ? `<button type="button" class="btn btn-primary btn-block" id="exiStart" style="margin-top:10px">${svg(ic.play, 'ck')} Начать — в комплексе на сегодня</button>` : ''}
+    <div class="card" style="margin-top:14px;text-align:left">
+      ${e.why ? `<b style="font-size:.95rem">Для чего это нужно</b><p class="small muted" style="margin:6px 0 14px">${e.why}</p>` : ''}
+      <b style="font-size:.95rem">Как выполнять</b>
+      ${how.length ? how.map((h, i) => `<div style="display:flex;gap:12px;padding:9px 0"><span class="num" style="color:var(--blue);width:18px;flex:none">${i + 1}</span><span class="small">${h}</span></div>`).join('')
+        : `<p class="small muted" style="margin:6px 0 0">Как выполнять — покажет специалист.</p>`}
+    </div>
+    <div class="card" style="border-left:5px solid #E08A2E"><span class="small">${esc(doc)}</span></div>
+    ${e.article && e.article !== fromArt && artById(e.article) ? `<button class="doc kb" type="button" id="exiArt" aria-label="Открыть статью «${esc(artById(e.article).t)}»"><span style="flex:1;min-width:0"><b style="font-size:.93rem">Полный материал</b></span><span style="color:var(--blue)" aria-hidden="true">→</span></button>` : ''}
+    <button class="btn btn-ghost btn-block" data-close="1" style="margin-top:12px">Закрыть</button>`);
+  if ($('#exiStart')) $('#exiStart').addEventListener('click', () => { closeSheet(); setTimeout(() => { go('practice'); (window.openTrainer || openEx)(e.id); }, 300); });
+  if ($('#exiArt')) $('#exiArt').addEventListener('click', () => { closeSheet(); setTimeout(() => openArticle(e.article, fromArt ? () => openArticle(fromArt) : undefined), 300); });
+}
+window.openExInfo = openExInfo;
+document.addEventListener('click', ev => { // «Подробнее →» в статьях
+  const b = ev.target.closest('[data-exinfo],[data-art-link]'); if (!b || !b.closest('.art-body')) return;
+  ev.preventDefault();
+  const cur = b.closest('.art-body').dataset.art;
+  if (b.dataset.exinfo) return openExInfo(b.dataset.exinfo, cur);
+  openArticle(b.dataset.artLink, cur ? () => openArticle(cur) : undefined);
+});
 const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /* Отметить упражнение выполненным: допуск, очки, дневник. Общая часть для complete() и пошагового тренера */
 function markExDone(e) {
@@ -4026,9 +4228,10 @@ function trStep() {
     </div>
     <span class="sr-only" aria-live="polite">Упражнение ${k} из ${N}: ${esc(e.t)}</span>
     <figure class="tr-fig${e.img ? '' : ' is-ill'}"><img src="${fig}" alt="" onerror="this.onerror=null;this.src='img/ill/practice.webp';this.parentNode.classList.add('is-ill')">
-      ${e.videoUrl ? `<a class="tr-vid" href="${esc(e.videoUrl)}" target="_blank" rel="noopener">${svg(ic.play, 'ck')} Видео${e.vlen ? ' · ' + esc(e.vlen) : ''}</a>` : ''}</figure>
+      ${exVideoUrl(e) ? `<a class="tr-vid" href="${esc(exVideoUrl(e))}" target="_blank" rel="noopener noreferrer">${svg(ic.play, 'ck')} Смотреть видео</a>` : ''}</figure>
     <h2 id="sheetTitle" class="tr-t">${esc(e.t)}</h2>
     <p class="tr-d">${esc(e.d)}</p>
+    ${exVideoUrl(e) ? `<details class="tr-more tr-video"><summary>Видео</summary>${videoSlot(e)}</details>` : `<div class="tr-video">${videoSlot(e)}</div>`}
     <div class="tr-tools">${window.osnovaSpeak ? `<button type="button" class="tts-btn" id="trTts" aria-pressed="false"><img class="tts-i" src="img/icp/sound.svg" alt="" aria-hidden="true" draggable="false"><span class="tts-l">Прочитать вслух</span></button>` : ''}</div>
     <div class="tr-box">
       ${time ? `<div class="tr-count num" id="trCount" role="timer" aria-live="off">${fmt(left)}</div>
@@ -5785,11 +5988,12 @@ function artBlocks(a) {
   const inl = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*\*/g, '');
   const cell = (row, tag) => row.split('|').slice(1, -1)
     .map(c => `<${tag}>${inl(c.trim())}</${tag}>`).join('');
+  const used = new Set(), more = (t, raw) => { const l = typeof artExLink === 'function' ? artExLink(a.id, t, raw, used) : ''; return l ? ' ' + l : ''; }; // «Подробнее →» к упражнениям (EX_LINKS)
   return a.b.map(bl => {
-    if (bl.t === 'h') return `<h3 class="art-h" id="${slug(bl.v)}">${esc(bl.v)}</h3>`;
-    if (bl.t === 'p') return `<p class="art-p">${inl(bl.v)}</p>`;
-    if (bl.t === 'ul') return `<ul class="art-ul">${bl.v.map(x => `<li>${inl(x)}</li>`).join('')}</ul>`;
-    if (bl.t === 'ol') return `<ol class="art-ol">${bl.v.map(x => `<li><span>${inl(x)}</span></li>`).join('')}</ol>`;
+    if (bl.t === 'h') { const l = more('h', bl.v); return `<h3 class="art-h" id="${slug(bl.v)}">${esc(bl.v)}</h3>${l ? `<p class="art-more-row">${l}</p>` : ''}`; }
+    if (bl.t === 'p') return `<p class="art-p">${inl(bl.v)}${more('p', bl.v)}</p>`;
+    if (bl.t === 'ul') return `<ul class="art-ul">${bl.v.map(x => `<li>${inl(x)}${more('li', x)}</li>`).join('')}</ul>`;
+    if (bl.t === 'ol') return `<ol class="art-ol">${bl.v.map(x => `<li><span>${inl(x)}${more('li', x)}</span></li>`).join('')}</ol>`;
     if (bl.t === 'tb') {
       const isSep = r => r.split('|').slice(1, -1).every(c => /^:?-{2,}:?$/.test(c.trim()));
       const rows = bl.v.filter(r => r.split('|').length > 2 && !isSep(r));
@@ -5802,6 +6006,17 @@ function artBlocks(a) {
   }).join('');
 }
 let artFloatObs = null; // следит, видна ли верхняя стрелка статьи
+/* Полоса под «Назад» и «Помощь»: от верха нижнего меню до верха кнопки «Помощь» (с запасом), не ниже 60 px */
+function artDockFit() {
+  const root = document.documentElement, tb = $('#app .tabbar') || $('.tabbar'), fab = $('#a11yFab');
+  const shown = el => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().height > 0; // у fixed-элементов offsetParent = null
+  const tbr = shown(tb) ? tb.getBoundingClientRect() : null, vh = window.innerHeight;
+  const b = tbr ? Math.max(0, vh - tbr.top) : 0;
+  const fr = shown(fab) ? fab.getBoundingClientRect() : null;
+  const h = Math.max(60, fr && fr.height ? Math.ceil(vh - fr.top - b + 8) : 60);
+  root.style.setProperty('--art-dock-b', b + 'px'); root.style.setProperty('--art-dock-h', h + 'px');
+}
+addEventListener('resize', () => { if ($('#artDock')) artDockFit(); });
 async function openArticle(id, backTo) {
   try { await loadHandbook(); }
   catch (e) { toast('Не удалось загрузить справочник. Проверьте связь'); return; }
@@ -5829,14 +6044,16 @@ async function openArticle(id, backTo) {
     ${heads.length > 1 ? `<nav class="card art-toc" aria-label="Содержание статьи">
       <div class="eyebrow" style="margin-bottom:8px">Содержание</div>
       <ol>${heads.map(h => `<li><a href="#${slug(h)}">${esc(h)}</a></li>`).join('')}</ol></nav>` : ''}
-    <article class="card art-body">${artBlocks(a)}</article>
+    <article class="card art-body" data-art="${esc(a.id)}">${artBlocks(a)}</article>
     ${a.src ? `<div class="card">${siteLink(esc(a.src), `${esc(a.t)}: источник`,
       `<span style="flex:1;min-width:0"><b style="font-size:.94rem">Материал по теме на 24osnova.ru</b></span>${extIco}`, 'doc kb')}</div>` : ''}
     ${same.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Читайте также</div>
       ${same.map(x => artRow(x.id)).join('')}</div>` : ''}
     <button class="btn btn-ghost btn-block" id="artBackBottom" style="margin-top:14px">${svg(ic.back)} Вернуться к статьям</button>
-    <button class="art-float-back" id="artFloatBack" type="button" aria-label="Назад к статьям" tabindex="-1">${svg(ic.back)} Назад</button>
-    <p class="small muted" style="margin:16px 0 0">Материалы носят справочный характер. Следуйте назначениям вашей медицинской команды.</p>`;
+    <div class="art-dock" id="artDock"><button class="art-float-back" id="artFloatBack" type="button" aria-label="Назад к статьям" tabindex="-1">${svg(ic.back)} Назад</button></div>
+    <p class="small muted" style="margin:16px 0 0">Материалы носят справочный характер. Следуйте назначениям вашей медицинской команды.</p>
+    <div class="art-dock-space" aria-hidden="true"></div>`;
+  artDockFit();
   const goBack = () => { if (artFloatObs) artFloatObs.disconnect(); backTo ? backTo() : renderHandbookCategory(a.c); };
   $('#artBack').addEventListener('click', goBack);
   $('#artBackBottom').addEventListener('click', goBack);

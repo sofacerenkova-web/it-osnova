@@ -134,6 +134,10 @@
   .cx-gh{font-weight:700;margin:0 0 6px}
   .cx-gh span{font-weight:500;color:var(--slate)}
   .cx-row{display:flex;gap:12px;align-items:flex-start;padding:12px 4px;border-top:1px solid var(--line);cursor:pointer}
+  .vid-row{padding:12px 0;border-top:1px solid var(--line)}.vid-row-h{display:flex;flex-direction:column;gap:2px;margin:0 0 8px}
+  .vid-row-f{display:flex;gap:8px;flex-wrap:wrap}.vid-row-f .vid-in{flex:1 1 200px;min-width:0;min-height:44px}.vid-row-f .btn{min-height:44px}
+  .vid-msg{margin:6px 0 0;color:#1f6a3c}.vid-msg.cx-err{color:#B3123A}
+  .vid-on{color:var(--green,#1f8a4c);font-weight:700}.vid-q{width:100%;margin:0 0 10px}
   .cx-cb{flex:none;width:24px;height:24px;margin:2px 0 0;accent-color:#2F5BEA}
   .cx-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
   .cx-tx b{font-size:1rem;line-height:1.3}
@@ -1182,6 +1186,67 @@
       toast('Комплекс отправлен пациенту');
     });
   }
+
+  /* ---------- Кабинет службы: видео к упражнениям (osnova.videos.v1; при связи с сервером — POST /curator/videos) ---------- */
+  function vidItems() {
+    if (typeof EX_SETS !== 'function') return [];
+    const out = [], seen = new Set(), sets = EX_SETS();
+    const add = (e, limb, grp) => { if (!e) return; const key = limb === 'info' ? e.id : exVKey(e, limb); if (seen.has(key)) return; seen.add(key);
+      out.push({ key, t: e.t, grp, own: e.videoUrl || '' }); };
+    sets.leg.forEach(l => (l || []).forEach(e => add(e, 'leg', 'Нога')));
+    sets.arm.forEach(l => (l || []).forEach(e => add(e, 'arm', 'Рука')));
+    (window.EX_INFO || (typeof EX_INFO !== 'undefined' ? EX_INFO : [])).forEach(e => add(e, 'info', 'Из статей · ' + (e.limb === 'arm' ? 'рука' : 'нога')));
+    return out;
+  }
+  function vidAdminHTML() {
+    const V = window.osnovaVideos, list = vidItems();
+    return `<div class="vid-adm" id="vidAdm">
+      <input type="search" class="cur-search vid-q" placeholder="Найти упражнение" aria-label="Поиск упражнения">
+      <p class="small muted" style="margin:0 0 8px">Ссылка только https: YouTube, Rutube, VK Видео (покажем плеер) или любой другой адрес (откроется в новой вкладке). Пустое поле — убрать видео.</p>
+      ${list.map(x => { const v = V.get(x.key); return `<div class="vid-row" data-vid-row="${esc(x.key)}" data-q="${esc((x.t + ' ' + x.grp + ' ' + x.key).toLowerCase())}">
+        <div class="vid-row-h"><b>${esc(x.t)}</b><span class="small muted">${esc(x.grp)} · ${esc(x.key)}${v || x.own ? ' · <span class="vid-on">есть видео</span>' : ''}</span></div>
+        <div class="vid-row-f"><input type="url" inputmode="url" class="registration-input vid-in" value="${esc(v)}" placeholder="https://…" aria-label="Ссылка на видео: ${esc(x.t)}">
+          <button type="button" class="btn btn-primary vid-save">Сохранить</button>${v ? `<button type="button" class="btn btn-ghost vid-clear">Убрать</button>` : ''}</div>
+        ${x.own ? `<p class="small muted" style="margin:4px 0 0">Своё видео в описании упражнения: ${esc(x.own)} — показывается первым.</p>` : ''}
+        <p class="small vid-msg" role="status" hidden></p></div>`; }).join('')}
+      <div class="directory-empty vid-none" hidden>Ничего не найдено</div>
+    </div>`;
+  }
+  function vidAdminBind(root) {
+    const box = $('#vidAdm', root); if (!box) return;
+    const q = $('.vid-q', box);
+    q.addEventListener('input', () => { const t = q.value.trim().toLowerCase(); let n = 0;
+      $$('[data-vid-row]', box).forEach(r => { const on = !t || r.dataset.q.includes(t); r.hidden = !on; if (on) n++; }); $('.vid-none', box).hidden = n > 0; });
+    box.addEventListener('click', ev => {
+      const b = ev.target.closest('.vid-save,.vid-clear'); if (!b) return;
+      const row = b.closest('[data-vid-row]'), key = row.dataset.vidRow, inp = $('.vid-in', row), msg = $('.vid-msg', row);
+      const url = b.classList.contains('vid-clear') ? '' : inp.value.trim();
+      msg.hidden = false;
+      if (url && !window.osnovaVideos.valid(url)) { msg.className = 'small vid-msg cx-err'; msg.textContent = 'Нужна полная ссылка, начинающаяся с https://'; inp.focus(); return; }
+      if (!window.osnovaVideos.set(key, url)) { msg.className = 'small vid-msg cx-err'; msg.textContent = 'Не удалось сохранить на этом устройстве'; return; }
+      const API = window.OSNOVA_API; if (API && API.on && API.on() && API.staff) API.post('/curator/videos', { id: key, url }, true).catch(() => {});
+      if (!url) inp.value = '';
+      msg.className = 'small vid-msg'; msg.textContent = url ? 'Сохранено. Пациенты увидят видео в описании упражнения.' : 'Видео убрано.';
+      const h = $('.vid-row-h .small', row); if (h) h.innerHTML = h.innerHTML.replace(/ · <span class="vid-on">есть видео<\/span>/, '') + (url ? ' · <span class="vid-on">есть видео</span>' : '');
+      const clr = $('.vid-clear', row); if (url && !clr) $('.vid-row-f', row).insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-ghost vid-clear">Убрать</button>'); else if (!url && clr) clr.remove();
+      toast(url ? 'Видео сохранено' : 'Видео убрано');
+    });
+  }
+  window.openVideoAdmin = function () {
+    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Кабинет службы</div><h2 id="sheetTitle" style="margin-top:6px">Видео к упражнениям</h2>
+        <p class="small muted" style="margin:6px 0 0">Видео появится у пациентов в описании упражнения, в «Практике» и в пошаговом тренере.</p></div>
+      <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>${vidAdminHTML()}`);
+    vidAdminBind($('#sheet'));
+  };
+  /* Кнопка на экране «Пациенты» кабинета (и в тестовой версии, и при связи с сервером) */
+  function vidEntry() {
+    const scr = $('#cur-patients'); if (!scr || $('#curVidEntry', scr) || !scr.children.length || $('#staffForm', scr)) return;
+    scr.insertAdjacentHTML('beforeend', `<section class="card" id="curVidEntry"><div class="eyebrow">Видео к материалам</div>
+      <p class="small muted" style="margin:6px 0 10px">Добавьте ссылки на видео к упражнениям — пациенты увидят их в описании упражнения и в тренере.</p>
+      <button type="button" class="btn btn-ghost btn-block" data-vid-admin="1">Видео к упражнениям</button></section>`);
+    $('[data-vid-admin]', scr).addEventListener('click', () => window.openVideoAdmin());
+  }
+  if ($('#cur-patients')) new MutationObserver(vidEntry).observe($('#cur-patients'), { childList: true });
 
   /* ---------- Проверки из Excel врача (консоль: osnovaFlowSelfTest()) ---------- */
   /* Отметить «Сделано» одним нажатием; возвращает функцию «Отменить» */
