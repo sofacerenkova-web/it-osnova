@@ -962,5 +962,17 @@ raw('@media (max-width:400px){.ex b{font-size:clamp(.92rem,4.3vw,1.02rem)!import
 raw('html:is([data-scale="1.5"],[data-scale="1.75"]) :is(h2,h3,.ex b){-webkit-hyphens:auto!important;hyphens:auto!important}')
 raw('html:is([data-scale="1.5"],[data-scale="1.75"]) #scr-me .me-tiles{grid-template-columns:1fr!important}')
 
+# «Часто нужно» — иконки как в остальных плитках
+u(H+' .ex-ic.aq-ic','position:relative;width:52px!important;height:52px!important;border-radius:16px;background:#EAF1FF!important;box-shadow:none!important;filter:none!important')
+u(H+' .aq-ic>svg','display:none')
+u(H+' .ex-ic.aq-ic::before,'+H+' .ex-ic.aq-ic::after','content:none!important')
+u(H+' .ex-ic.aq-ic','background-image:var(--pi)!important;background-repeat:no-repeat!important;background-position:center!important;background-size:36px 36px!important')
+
+# карточка «Справочник» на светлом фоне — тёмный текст
+u(H+' .handbook-card','color:var(--ink)')
+u(H+' .handbook-card .eyebrow','color:var(--n-blue);-webkit-text-fill-color:var(--n-blue)')
+u(H+' .handbook-card .muted','color:var(--slate)')
+u(H+' .handbook-card .handbook-arrow','color:var(--n-blue)')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))

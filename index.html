@@ -6378,13 +6378,13 @@ function renderMe() {
 
 
     <button class="card aftercare-card me-quick" data-guide="1" type="button">
-      <span class="ex-ic ic-dark">${svg(ic.spark)}</span>
+      <span class="ex-ic ic-dark aq-ic" style="--pi:url(img/icp/help.svg)">${svg(ic.spark)}</span>
       <span style="flex:1;min-width:0"><b style="display:block;font-size:1rem">Навигация по приложению</b>
         <span class="small muted">Что где находится, кнопки без подписи и видео-гид по разделам</span></span>
       <span aria-hidden="true" style="color:var(--blue);font-weight:700">→</span></button>
 
     <button class="card handbook-card me-quick" data-handbook="1" aria-label="Открыть справочник восстановления">
-      <div class="ex-ic">${svg(ic.book)}</div>
+      <div class="ex-ic aq-ic" style="--pi:url(img/icp/knowledge.svg)">${svg(ic.book)}</div>
       <div style="flex:1;min-width:0"><div class="eyebrow">Справочник</div><b>Полезные материалы для восстановления</b><span class="small muted">Уход, движение, подготовка к протезированию и документы</span></div>
       <span class="handbook-arrow" aria-hidden="true">→</span>
     </button>
@@ -6428,9 +6428,9 @@ function renderAside() {
     </div>
     <div class="card aside-nav-card aside-quick">
       <div class="eyebrow" style="margin-bottom:10px">Часто нужно</div>
-      <button type="button" class="aq-row" data-guide="1"><span class="ex-ic ic-dark">${svg(ic.spark)}</span>
+      <button type="button" class="aq-row" data-guide="1"><span class="ex-ic ic-dark aq-ic" style="--pi:url(img/icp/help.svg)">${svg(ic.spark)}</span>
         <span class="aq-tx"><b>Навигация по приложению</b><span class="small muted">Что где находится и видео-гид</span></span><span class="aq-ar" aria-hidden="true">→</span></button>
-      <button type="button" class="aq-row" data-handbook="1"><span class="ex-ic">${svg(ic.book)}</span>
+      <button type="button" class="aq-row" data-handbook="1"><span class="ex-ic aq-ic" style="--pi:url(img/icp/knowledge.svg)">${svg(ic.book)}</span>
         <span class="aq-tx"><b>Справочник</b><span class="small muted">Уход, движение, протезирование, документы</span></span><span class="aq-ar" aria-hidden="true">→</span></button>
     </div>`;
   $$('[data-curator]', $('#aside')).forEach(b => b.addEventListener('click', openCurator));
