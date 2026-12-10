@@ -20,12 +20,13 @@
     speechSynthesis.speak(u);
   }
   window.osnovaSpeak = speakText;
-  const ttsBtn = sel => `<button type="button" class="tts-btn" data-tts="${sel}" aria-pressed="false"><span aria-hidden="true">🔊</span><span class="tts-l">Прочитать вслух</span></button>`;
+  const ttsBtn = sel => `<button type="button" class="tts-btn" data-tts="${sel}" aria-pressed="false"><img class="tts-i" src="img/icp/sound.svg" alt="" aria-hidden="true" draggable="false"><span class="tts-l">Прочитать вслух</span></button>`;
 
   /* ---------- Стили ---------- */
   const st = document.createElement('style');
   st.textContent = `
   .tts-btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface,#fff);color:var(--ink);border-radius:99px;padding:6px 12px;font:inherit;font-size:.84rem;font-weight:600;cursor:pointer;min-height:36px}
+  .tts-i{width:20px;height:20px;flex:none;display:block}
   .tts-btn[aria-pressed=true]{background:#2E9E8F;color:#fff;border-color:#2E9E8F}
   html[data-targets=large] .tts-btn{min-height:var(--tap);padding:10px 16px}
   html[data-targets=large] .pm-dot{width:64px!important;height:64px!important;font-size:1.2rem}html[data-targets=large] .pm-dot.pm-cur{transform:none}html[data-targets=large] .pm-row{grid-template-columns:1fr;gap:6px}

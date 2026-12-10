@@ -58,6 +58,7 @@
   .help-hub .hh-sos .td-acts .btn{background:#c13f27;color:#fff;border-color:#c13f27;text-decoration:none}
   .hh-row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:16px;border:1px solid var(--line);background:var(--surface,#fff);font:inherit;color:inherit;cursor:pointer;margin:0 0 8px;text-decoration:none;min-height:var(--tap)}
   .hh-row .hh-ic{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:rgba(62,82,200,.1);font-size:1.2rem}
+  .hh-row .hh-ic img{width:30px;height:30px;display:block}
   .hh-row b{display:block}.hh-row span.small{display:block;color:var(--slate)}
   #a11yFab.help-fab{background:#c13f27!important;color:#fff!important}
   #a11yFab.help-fab .fab-label{color:#fff}#a11yFab.help-fab .fab-sub{color:rgba(255,255,255,.85)}
@@ -123,6 +124,9 @@
     };
   }
   const KIND = { h: 'health', d: 'docs', p: 'prosthesis', s: 'support' };
+  /* только рука — значок протеза руки, иначе — протез ноги */
+  const armOnly = () => { const k = Object.entries(S.amp || {}).filter(([, v]) => v).map(([x]) => x); return k.length > 0 && k.every(x => /-arm$/.test(x)); };
+  const kindOf = d => d === 'p' && armOnly() ? 'prosthesis-arm' : KIND[d];
   const qHead = (n, done, tag, c) => `<div class="qb-qh"><span class="qb-ico" aria-hidden="true">${done ? '✓' : n}</span>
     ${tag ? `<span class="qb-tag td-dir"${c ? ` style="--c:${c}"` : ''}>${esc(tag)}</span>` : ''}<span class="qb-xp">${done ? 'Выполнено' : '+1 к пути'}</span></div>`;
   /* строка задания: иконка направления, заголовок, подпись, стрелка; нажатие открывает задание.
@@ -140,9 +144,9 @@
     const lastDone = q.doneToday.length ? F.C[q.doneToday[q.doneToday.length - 1][0].split('@')[0]] : null;
     const first = t => esc(t.split('. ')[0].replace(/\.$/, '')) + '.';
     const routeQ = !q.route.on ? '' : q.route.done
-      ? qRow({ quest: 'route', kind: KIND[lastDone.dir] || 'health', done: 1, tag: 'Шаг пути', title: `Шаг сделан: ${esc(lastDone.t)}`,
+      ? qRow({ quest: 'route', kind: kindOf(lastDone.dir) || 'health', done: 1, tag: 'Шаг пути', title: `Шаг сделан: ${esc(lastDone.t)}`,
           sub: m ? `Хотите ещё? Следующий шаг: ${esc(m.c.t)}.` : 'На сегодня по маршруту всё.', open: m ? btnOpen(`data-fl-card="${esc(m.key)}" aria-label="Следующий шаг: ${esc(m.c.t)}"`) : btnOpen('data-td-go="route"') })
-      : qRow({ quest: 'route', kind: KIND[m.c.dir] || 'health', urgent: q.urgent, tag: F.DIRS[m.c.dir], title: esc(m.c.t), sub: first(m.c.text),
+      : qRow({ quest: 'route', kind: kindOf(m.c.dir) || 'health', urgent: q.urgent, tag: F.DIRS[m.c.dir], title: esc(m.c.t), sub: first(m.c.text),
           open: m.c.id === 'H01' ? '<a %C href="tel:112" aria-label="Позвонить 112">' : btnOpen(`data-fl-card="${esc(m.key)}"`),
           extra: `${m.c.id === 'H01' ? `<button type="button" class="td-mini" data-fl-card="${esc(m.key)}">Что делать</button>` : ''}<button type="button" class="td-mini td-mini-ok" data-quick-done="${esc(m.key)}">${svg(ic.check, 'ck')} Сделано</button>` });
     const exQ = !ex.length
@@ -192,12 +196,12 @@
         <div class="hh-sos"><b>Экстренная помощь · 112 / 103</b><p class="small" style="margin:4px 0 0">Сильное кровотечение, высокая температура с ознобом, потеря сознания — не ждите ответа куратора.</p>
           <div class="td-acts"><a class="btn" href="tel:112">Позвонить 112</a><a class="btn" href="tel:103">Позвонить 103</a></div>
           <p class="hh-sos-note"><b>112</b> — единый номер экстренных служб: скорая, полиция, пожарные. Работает с любого телефона, даже без SIM-карты и денег на счёте.<br><b>103</b> — сразу скорая медицинская помощь.</p></div>
-        <a class="hh-row" href="tel:${PHONE}"><span class="hh-ic" aria-hidden="true">📞</span><span><b>Позвонить в службу «Основа»</b><span class="small" style="white-space:nowrap">${PHONE_T}</span></span></a>
-        <button type="button" class="hh-row" data-hh="ai"><span class="hh-ic" aria-hidden="true">✦</span><span><b>Спросить консультанта</b><span class="small">Ответ на вопрос о протезе, документах, уходе</span></span></button>
-        <button type="button" class="hh-row" data-hh="cur"><span class="hh-ic" aria-hidden="true">💬</span><span><b>${live ? 'Написать куратору' : 'Куратор'}</b><span class="small">${live ? 'Ответит в рабочее время' : 'Переписка пока не подключена — звоните в службу'}</span></span></button>
-        <button type="button" class="hh-row" data-hh="urgent"><span class="hh-ic" aria-hidden="true">🩺</span><span><b>Когда срочно к врачу</b><span class="small">Признаки, при которых не ждать</span></span></button>
+        <a class="hh-row" href="tel:${PHONE}"><span class="hh-ic" aria-hidden="true"><img src="img/icp/phone.svg" alt="" aria-hidden="true" draggable="false"></span><span><b>Позвонить в службу «Основа»</b><span class="small" style="white-space:nowrap">${PHONE_T}</span></span></a>
+        <button type="button" class="hh-row" data-hh="ai"><span class="hh-ic" aria-hidden="true"><img src="img/icp/spark.svg" alt="" aria-hidden="true" draggable="false"></span><span><b>Спросить консультанта</b><span class="small">Ответ на вопрос о протезе, документах, уходе</span></span></button>
+        <button type="button" class="hh-row" data-hh="cur"><span class="hh-ic" aria-hidden="true"><img src="img/icp/chat.svg" alt="" aria-hidden="true" draggable="false"></span><span><b>${live ? 'Написать куратору' : 'Куратор'}</b><span class="small">${live ? 'Ответит в рабочее время' : 'Переписка пока не подключена — звоните в службу'}</span></span></button>
+        <button type="button" class="hh-row" data-hh="urgent"><span class="hh-ic" aria-hidden="true"><img src="img/icp/doctor.svg" alt="" aria-hidden="true" draggable="false"></span><span><b>Когда срочно к врачу</b><span class="small">Признаки, при которых не ждать</span></span></button>
         <p class="small muted" style="margin:4px 0 10px">Служба и куратор отвечают в рабочее время. В другое время: угроза жизни — 112 или 103; ухудшение раны или температура — неотложная помощь или поликлиника.</p>
-        <button type="button" class="hh-row" data-hh="help"><span class="hh-ic" aria-hidden="true">👥</span><span><b>Специалисты и сообщество</b><span class="small">Юрист, психолог, встречи, протезные предприятия</span></span></button>
+        <button type="button" class="hh-row" data-hh="help"><span class="hh-ic" aria-hidden="true"><img src="img/icp/community.svg" alt="" aria-hidden="true" draggable="false"></span><span><b>Специалисты и сообщество</b><span class="small">Юрист, психолог, встречи, протезные предприятия</span></span></button>
       </div>`);
     $$('[data-hh]', $('#sheet')).forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.hh; closeSheet();

@@ -332,6 +332,7 @@ html:not([data-contrast="high"]) .toast{background:#0F1B3D;color:#fff;border-rad
 [data-kind="settings"]{--ic:var(--i-settings)}
 [data-kind="today"]{--ic:var(--i-today)}
 [data-kind="practice"]{--ic:var(--i-practice)}
+[data-kind="prosthesis-arm"]{--ic:var(--i-prosthesis)}
 .tab .i3d,.snav .i3d{display:none}
 .tab[data-go]::before,.snav[data-go]::before{content:"";flex:none;width:26px;height:26px;-webkit-mask:var(--ic,var(--i-home)) center/contain no-repeat;mask:var(--ic,var(--i-home)) center/contain no-repeat;background-color:currentColor}
 .snav[data-go]::before{width:22px;height:22px}
@@ -490,7 +491,8 @@ html:not([data-contrast="high"]) .doc{align-items:center}
 [data-kind="me"]{--pi:url("img/icp/profile.svg")}
 [data-kind="health"]{--pi:url("img/icp/health.svg")}
 [data-kind="docs"]{--pi:url("img/icp/documents.svg")}
-[data-kind="prosthesis"]{--pi:url("img/icp/goals.svg")}
+[data-kind="prosthesis"]{--pi:url("img/icp/prosthesis.svg")}
+[data-kind="prosthesis-arm"]{--pi:url("img/icp/prosthesis_arm.svg")}
 [data-kind="support"]{--pi:url("img/icp/support.svg")}
 [data-kind="exercise"]{--pi:url("img/icp/exercise.svg")}
 [data-kind="diary"]{--pi:url("img/icp/health.svg")}
@@ -525,6 +527,24 @@ html:not([data-contrast="high"]) .doc.is-done .doc-box::after{background:none;ba
 html:not([data-contrast="high"]) .td-sos-ic{background:#fff!important}
 html:not([data-contrast="high"]) .td-sos-ic::after{-webkit-mask:none;mask:none;background:url("img/icp/emergency.svg") no-repeat center/contain;width:34px;height:34px}
 html:not([data-contrast="high"]) .fl-sos a::before{background:#fff url("img/icp/emergency.svg") no-repeat center/26px!important}
+html:not([data-contrast="high"]) .td-row.is-done .td-ic{background:#E6FAF3!important}
+html:not([data-contrast="high"]) .td-row.is-done .td-ic::after{-webkit-mask:none;mask:none;background:url("img/icp/check.svg") no-repeat center/contain;background-color:transparent;width:34px;height:34px}
+html:not([data-contrast="high"]) .doc.is-done .doc-box{background:#E6FAF3}
+html:not([data-contrast="high"]) .doc.is-done .doc-box::after{-webkit-mask:none;mask:none;background:url("img/icp/check.svg") no-repeat center/contain;background-color:transparent;width:30px;height:30px}
+html:not([data-contrast="high"]) .px-chip-ic{-webkit-mask:none;mask:none;background:url("img/icp/clock.svg") no-repeat center/contain;background-color:transparent;width:20px;height:20px}
+html:not([data-contrast="high"]) .px-ok-ic{background:none!important;width:28px;height:28px}
+html:not([data-contrast="high"]) .px-ok-ic::after{-webkit-mask:none;mask:none;background:url("img/icp/check.svg") no-repeat center/contain;background-color:transparent;width:28px;height:28px}
+html:not([data-contrast="high"]) .ex-play{background:transparent!important;border:0!important;box-shadow:none!important;padding:0}
+html:not([data-contrast="high"]) .ex-play .i3d{width:46px;height:46px;filter:drop-shadow(0 6px 10px rgba(47,91,234,.25))}
+html:not([data-contrast="high"]) .ex-ic.ic-dark,html:not([data-contrast="high"]) .video-guide-thumb.ic-dark{background:var(--n-ice)!important;box-shadow:none!important}
+html:not([data-contrast="high"]) .pg-node.is-next .fl-chev::after{-webkit-mask:none;mask:none;background:url("img/icp/lock.svg") no-repeat center/contain;background-color:transparent;width:20px;height:20px}
+html:not([data-contrast="high"]) .pg-node.is-done .pg-dot{background:#fff url("img/icp/check.svg") no-repeat center/30px;border-color:#BDEBDB}
+html:not([data-contrast="high"]) .pg-node.is-cur .pg-dot{font-size:0;color:transparent;background:var(--n-blue) url("img/icp/star.svg") no-repeat center/24px}
+html:not([data-contrast="high"]) .cabinet-actions .cabinet-pen{background:#fff!important;box-shadow:0 4px 14px rgba(47,91,234,.18)!important}
+html:not([data-contrast="high"]) .cabinet-pen::before{-webkit-mask:none;mask:none;background:url("img/icp/edit.svg") no-repeat center/contain;background-color:transparent;width:24px;height:24px}
+html:not([data-contrast="high"]) .pg-path .fl-main .tts-btn .tts-i,html:not([data-contrast="high"]) .pg-node.is-cur .tts-btn .tts-i{background:#fff;border-radius:50%;padding:2px;box-sizing:border-box;width:22px;height:22px}
+html:not([data-contrast="high"]) .hh-row .hh-ic{width:46px;height:46px;background:#EAF1FF}
+html:not([data-contrast="high"]) .hh-row .hh-ic img{width:32px;height:32px}
 .reg-err{color:#B3123A;font-size:.95rem;font-weight:600;margin:-6px 0 12px;line-height:1.35}
 html[data-contrast="high"] .reg-err{color:#FFE100}
 @media(max-width:899px){html:not([data-contrast="high"]) .reg-art{height:150px!important}}

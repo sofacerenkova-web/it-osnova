@@ -1551,13 +1551,14 @@ const LEVEL = {
 };
 const SIDE_RU = { R: 'справа', L: 'слева' };
 
-/* ---------- 3D-иконки (встроены как WebP data URI) ---------- */
-const A3D = {"route": "img/emb/c1e9801065.webp", "practice": "img/emb/6cdf4328a0.webp", "docs": "img/emb/5e5b501db4.webp", "help": "img/emb/41ffc6efc1.webp", "me": "img/emb/1de5b5c262.webp", "sound": "img/emb/a1e73b62f5.webp", "close": "img/emb/52fe811872.webp", "back": "img/emb/be1d3b8863.webp", "a11y": "img/emb/b58e1d6e51.webp", "check": "img/emb/57119dbef6.webp", "clock": "img/emb/bfc94a06e7.webp", "lock": "img/emb/29a5f07084.webp", "medal": "img/emb/4e642e6b45.webp", "book": "img/emb/7278e3dd96.webp", "phone": "img/emb/3d882cfa64.webp", "play": "img/emb/9539145fd3.webp", "pause": "img/emb/1d1f1e1a1e.webp", "spark": "img/emb/a773129b86.webp", "target": "img/emb/d067025b11.webp", "leg": "img/emb/194c5068fc.webp", "body": "img/emb/eeadf81b0f.webp", "prosC": "img/emb/1eaa7cfc6c.webp", "prosG": "img/emb/a3f1c00c25.webp"};
+/* ---------- Иконки: премиальный набор владельца + дорисованные в том же стиле (img/icp/*.svg); body/prosC/prosG — иллюстрации ---------- */
+const A3D = {"route": "img/icp/route.svg", "practice": "img/icp/exercise.svg", "docs": "img/icp/documents.svg", "help": "img/icp/chat.svg", "me": "img/icp/profile.svg", "sound": "img/icp/sound.svg", "close": "img/icp/close.svg", "back": "img/icp/back.svg", "a11y": "img/icp/accessibility.svg", "check": "img/icp/check.svg", "clock": "img/icp/clock.svg", "lock": "img/icp/lock.svg", "medal": "img/icp/medal.svg", "book": "img/icp/knowledge.svg", "phone": "img/icp/phone.svg", "play": "img/icp/play.svg", "pause": "img/icp/pause.svg", "spark": "img/icp/spark.svg", "target": "img/icp/goals.svg", "leg": "img/icp/prosthesis.svg", "body": "img/emb/eeadf81b0f.webp", "prosC": "img/emb/1eaa7cfc6c.webp", "prosG": "img/emb/a3f1c00c25.webp", "arm": "img/icp/prosthesis_arm.svg", "edit": "img/icp/edit.svg", "star": "img/icp/star.svg", "chat": "img/icp/chat.svg", "doctor": "img/icp/doctor.svg", "payments": "img/icp/payments.svg", "health": "img/icp/health.svg", "support": "img/icp/support.svg", "calendar": "img/icp/calendar.svg"};
 const ic = { route:'route', practice:'practice', docs:'docs', help:'help', community:'community', me:'me',
   check:'check', lock:'lock', clock:'clock', spark:'spark', medal:'medal', play:'play',
   pause:'pause', phone:'phone', target:'target', book:'book', close:'close', back:'back',
-  sound:'sound', a11y:'a11y', leg:'leg' };
-const COMMUNITY_ICON = 'img/emb/7d4517a684.png';
+  sound:'sound', a11y:'a11y', leg:'leg', arm:'arm', edit:'edit', star:'star', chat:'chat', doctor:'doctor',
+  payments:'payments', health:'health', support:'support', calendar:'calendar' };
+const COMMUNITY_ICON = 'img/icp/community.svg';
 const svg = (key, cls = '') => key === 'community'
   ? `<img class="i3d community-people-icon ${cls}" src="${COMMUNITY_ICON}" alt="" aria-hidden="true" draggable="false">`
   : `<img class="i3d ${cls}" src="${A3D[key]}" alt="" aria-hidden="true" draggable="false">`;
@@ -3649,7 +3650,7 @@ function renderPractice() {
         <button class="btn btn-ghost btn-block" style="margin-top:12px" data-open-diary="1">Обновить в дневнике</button>
       </div>` : ''; })()}
     <button class="card aftercare-card" type="button" data-urgent="1" style="border-left:5px solid #D94848">
-      <span class="ex-ic">${svg(ic.phone)}</span>
+      <span class="ex-ic">${svg(ic.doctor)}</span>
       <span style="flex:1;min-width:0"><b style="display:block;font-size:.95rem">Когда срочно к врачу</b>
         <span class="small muted">${S.secondary ? 'Признаки, при которых не ждать: температура, гной, ранка на культе, резкая боль' : 'Признаки, при которых не ждать: температура, гной, разошёлся шов, резкая боль'}</span></span>
       <span aria-hidden="true" style="color:var(--blue);font-weight:700">→</span></button>
@@ -3994,7 +3995,7 @@ function renderDocs() {
         <span class="small muted">Вы вправе протезироваться на любом протезном предприятии</span></span>
       <span aria-hidden="true" style="color:var(--blue);font-weight:700">→</span></button>` : ''}
     <button class="card aftercare-card" type="button" data-sfr-calc="1">
-      <span class="ex-ic">${svg(ic.docs)}</span>
+      <span class="ex-ic">${svg(ic.payments)}</span>
       <span style="flex:1;min-width:0"><b style="display:block;font-size:.95rem">Сумма электронного сертификата СФР</b>
         <span class="small muted">Расчёт как на сайте фонда: регион, вид ТСР → сумма сертификата</span></span>
       <span aria-hidden="true" style="color:var(--blue);font-weight:700">→</span></button>
@@ -4502,7 +4503,7 @@ function openPatientCard() {
     <div class="card pc-incoming${hot ? ' hot' : ''}">
       <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
         <div><div class="eyebrow">Сигналы из анкеты и дневника</div>
-          <b style="display:block;margin-top:4px">${hot ? '🔴 Приоритет: срочно' : '🟢 Приоритет: обычный'}</b></div>
+          <b style="display:block;margin-top:4px"><i aria-hidden="true" style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px;background:${hot ? '#E23B55' : '#34CFA4'}"></i>${hot ? 'Приоритет: срочно' : 'Приоритет: обычный'}</b></div>
         <span class="small muted">сегодня, ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</span>
       </div>
       <div class="pc-chips">${chip(kind)}${urgent.map(x => chip(x, 'warn')).join('')}${pain != null ? chip(`Боль ${pain}/10`, pain >= 7 ? 'warn' : '') : ''}${S.svo ? chip('Участник СВО') : ''}</div>

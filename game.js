@@ -72,7 +72,7 @@
   .me-ach{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .me-ach li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--r,14px);border:1px solid var(--line);font-size:.8rem;line-height:1.25;opacity:.55}
   .me-ach li.on{opacity:1;background:var(--grad-soft);border-color:transparent;font-weight:600}
-  .me-ach-i{flex:none;font-size:1.1rem}
+  .me-ach-i{flex:none;font-size:1.1rem}.me-ach-i img{width:24px;height:24px;display:block}.me-ach li:not(.on) .me-ach-i img{opacity:.8}
   .sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   @media(max-width:380px){.hero-card{grid-template-columns:104px 1fr}.hero-av{width:104px}}
   html[data-contrast="high"] .hero-lv{background:#FFE100;color:#000}
@@ -112,12 +112,12 @@
     const diaryN = Object.values(S.diary || {}).filter(d => d && d.sym && Object.keys(d.sym).length).length + ((S.game && S.game.ok) || []).length;
     let base = []; try { base = typeof getAchievements === 'function' ? getAchievements() : []; } catch (e) { base = []; }
     const ach = [
-      { t: 'Первый шаг пути', on: steps >= 1, i: '👣' },
-      { t: '5 шагов пути', on: steps >= 5, i: '🧭' },
-      { t: 'Первый комплекс', on: n >= 1, i: '💪' },
-      { t: '7 комплексов', on: n >= 7, i: '🏅' },
-      { t: 'Самочувствие отмечено', on: diaryN >= 1, i: '📝' }
-    ].concat(base.filter(a => a.id !== 'streak7').map(a => ({ t: a.t, on: a.on, i: '★' }))); // регулярность занятий — уже в «7 комплексов»
+      { t: 'Первый шаг пути', on: steps >= 1, i: '<img src="img/icp/route.svg" alt="">' },
+      { t: '5 шагов пути', on: steps >= 5, i: '<img src="img/icp/goals.svg" alt="">' },
+      { t: 'Первый комплекс', on: n >= 1, i: '<img src="img/icp/exercise.svg" alt="">' },
+      { t: '7 комплексов', on: n >= 7, i: '<img src="img/icp/medal.svg" alt="">' },
+      { t: 'Самочувствие отмечено', on: diaryN >= 1, i: '<img src="img/icp/health.svg" alt="">' }
+    ].concat(base.filter(a => a.id !== 'streak7').map(a => ({ t: a.t, on: a.on, i: '<img src="img/icp/star.svg" alt="">' }))); // регулярность занятий — уже в «7 комплексов»
     const got = ach.filter(a => a.on).length, shown = ach.filter(a => a.on).concat(ach.filter(a => !a.on)).slice(0, 6);
     return `<section class="card me-game" aria-label="Мой персонаж и награды">
       <div class="me-game-top"><div class="hero-av me-av">${avatar(lv.n)}</div>
@@ -126,7 +126,7 @@
           <span class="small muted">${nx ? `До «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} дня` : 'Максимальный уровень'}</span>
           <div class="me-stats"><span><b>${steps}</b> ${word(steps, 'шаг', 'шага', 'шагов')} пути</span><span><b>${n}</b> ${word(n, 'комплекс', 'комплекса', 'комплексов')}</span></div></div></div>
       <div class="me-ach-h"><b>Награды</b><span class="small muted">${got} из ${ach.length}</span></div>
-      <ul class="me-ach">${shown.map(a => `<li class="${a.on ? 'on' : ''}"><span class="me-ach-i" aria-hidden="true">${a.on ? a.i : '🔒'}</span><span>${esc(a.t)}</span><span class="sr-only">${a.on ? ' — получена' : ' — впереди'}</span></li>`).join('')}</ul>
+      <ul class="me-ach">${shown.map(a => `<li class="${a.on ? 'on' : ''}"><span class="me-ach-i" aria-hidden="true">${a.on ? a.i : '<img src="img/icp/lock.svg" alt="">'}</span><span>${esc(a.t)}</span><span class="sr-only">${a.on ? ' — получена' : ' — впереди'}</span></li>`).join('')}</ul>
     </section>`;
   }
   const _renderPractice = window.renderPractice;

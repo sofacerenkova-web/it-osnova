@@ -381,6 +381,7 @@ NAMES=list(FB)
 raw(':root{'+';'.join(f'--i-{n}:{icon_uri(n)}' for n in NAMES)+'}')
 for k in ['health','docs','prosthesis','support','exercise','diary','calendar','route','people','accessibility','lightbulb','me','settings','today','practice']:
     u(f'[data-kind="{k}"]',f'--ic:var(--i-{k})')
+u('[data-kind="prosthesis-arm"]','--ic:var(--i-prosthesis)')
 
 # --- вкладки и боковое меню: линейные иконки
 u('.tab .i3d,.snav .i3d','display:none')
@@ -564,7 +565,7 @@ r('.doc','align-items:center')
 # PREMIUM — цветные иконки владельца (img/icp, osnova_web_icons_premium)
 # =====================================================================
 PK={'today':'day_plan','route':'route','practice':'practice','me':'profile','health':'health','docs':'documents',
- 'prosthesis':'goals','support':'support','exercise':'exercise','diary':'health','calendar':'calendar','settings':'settings',
+ 'prosthesis':'prosthesis','prosthesis-arm':'prosthesis_arm','support':'support','exercise':'exercise','diary':'health','calendar':'calendar','settings':'settings',
  'people':'community','accessibility':'accessibility','lightbulb':'knowledge','help':'community'}
 def PI(n): return f'url("img/icp/{n}.svg")'
 for k,v in PK.items():
@@ -598,6 +599,33 @@ u(H+' .td-sos-ic','background:#fff!important')
 u(H+' .td-sos-ic::after',f'-webkit-mask:none;mask:none;background:{PI("emergency")} no-repeat center/contain;width:34px;height:34px')
 
 u(H+' .fl-sos a::before',f'background:#fff {PI("emergency")} no-repeat center/26px!important')
+# ---------- ICP2: дорисованные в стиле набора иконки (img/icp: prosthesis, check, lock, clock, edit, star, play…) ----------
+def BG(n,size='contain'): return f'-webkit-mask:none;mask:none;background:{PI(n)} no-repeat center/{size};background-color:transparent'
+# «Сделано» в строках «Сегодня» и в документах — премиальная галочка на светло-мятном
+u(H+' .td-row.is-done .td-ic','background:#E6FAF3!important')
+u(H+' .td-row.is-done .td-ic::after',BG('check')+';width:34px;height:34px')
+u(H+' .doc.is-done .doc-box','background:#E6FAF3')
+u(H+' .doc.is-done .doc-box::after',BG('check')+';width:30px;height:30px')
+# «Практика»: время, «выполнено», кнопки «играть» в списке
+u(H+' .px-chip-ic',BG('clock')+';width:20px;height:20px')
+u(H+' .px-ok-ic','background:none!important;width:28px;height:28px')
+u(H+' .px-ok-ic::after',BG('check')+';width:28px;height:28px')
+u(H+' .ex-play','background:transparent!important;border:0!important;box-shadow:none!important;padding:0')
+u(H+' .ex-play .i3d','width:46px;height:46px;filter:drop-shadow(0 6px 10px rgba(47,91,234,.25))')
+u(H+' .ex-ic.ic-dark,'+H+' .video-guide-thumb.ic-dark','background:var(--n-ice)!important;box-shadow:none!important')
+# «Маршрут»: будущий шаг — замок, пройденный — галочка, «Вы здесь» — звезда
+u(H+' .pg-node.is-next .fl-chev::after',BG('lock')+';width:20px;height:20px')
+u(H+' .pg-node.is-done .pg-dot',f'background:#fff {PI("check")} no-repeat center/30px;border-color:#BDEBDB')
+u(H+' .pg-node.is-cur .pg-dot',f'font-size:0;color:transparent;background:var(--n-blue) {PI("star")} no-repeat center/24px')
+# «Я»: кнопка «изменить» — белая с премиальным карандашом
+u(H+' .cabinet-actions .cabinet-pen','background:#fff!important;box-shadow:0 4px 14px rgba(47,91,234,.18)!important')
+u(H+' .cabinet-pen::before',BG('edit')+';width:24px;height:24px')
+# «Прочитать вслух» на синей карточке — белая подложка под динамиком
+u(H+' .pg-path .fl-main .tts-btn .tts-i,'+H+' .pg-node.is-cur .tts-btn .tts-i','background:#fff;border-radius:50%;padding:2px;box-sizing:border-box;width:22px;height:22px')
+# «Помощь»: строки с цветными иконками
+u(H+' .hh-row .hh-ic','width:46px;height:46px;background:#EAF1FF')
+u(H+' .hh-row .hh-ic img','width:32px;height:32px')
+
 u('.reg-err','color:#B3123A;font-size:.95rem;font-weight:600;margin:-6px 0 12px;line-height:1.35')
 u('html[data-contrast="high"] .reg-err','color:#FFE100')
 u('@media(max-width:899px){'+H+' .reg-art','height:150px!important}')
