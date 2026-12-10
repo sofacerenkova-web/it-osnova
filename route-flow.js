@@ -298,16 +298,20 @@
       // старые ключи статусов P-карточек без изделия → первое изделие
       Object.keys(f.st).forEach(k => { if (/^P0\d$/.test(k) && q.items[0]) { f.st[k + '@' + q.items[0].id] = f.st[k]; delete f.st[k]; } });
     }
+    normalizeItems();
     syncDocs();
   }
   /* Повторная анкета («Пройти опрос заново») меняет изделия, сторону или поломку — маршрут пересобирается по новым ответам */
   function surveySig() { return JSON.stringify([!!S.secondary, S.ageGroup || '', S.amp, (S.pros || []).map(p => [p.type, p.side, p.issues])]); }
   function resyncFromSurvey() {
     const f = F(); if (!f.v4 || f.sig === surveySig()) return;
-    Object.keys(f.st).forEach(k => { if (k.includes('@')) delete f.st[k]; }); // отметки по старым изделиям
+    // отметки по изделиям не теряем: переносим на изделие той же конечности и стороны
+    const oldIt = {}; (f.q.items || []).forEach(it => { oldIt[it.id] = it.limb + '|' + (it.side || ''); });
+    const keep = {}; Object.keys(f.st).forEach(k => { if (k.includes('@')) { const [cid, iid] = k.split('@'); if (oldIt[iid]) keep[cid + '#' + oldIt[iid]] = f.st[k]; delete f.st[k]; } });
     Object.assign(f.q, { items: [], reason: '', reasonOk: 0 }); delete f.q.reasonGuess;
     f.q.now = f.q.now.filter(x => x !== 'broken'); f.v4 = 0;
     prefill();
+    f.q.items.forEach(it => { const sig = it.limb + '|' + (it.side || ''); Object.keys(keep).forEach(kk => { const [cid, ks] = kk.split('#'); if (ks === sig && !f.st[cid + '@' + it.id]) f.st[cid + '@' + it.id] = keep[kk]; }); });
     if (['broken', 'pain', 'replace'].includes(f.q.reason)) { f.q.reasonOk = 1; delete f.q.reasonGuess; } // повод прямо назван в анкете
     f.ev.push({ d: today(), t: 'Маршрут пересобран по новой анкете' });
   }
@@ -332,6 +336,18 @@
   const dn = k => Q().done[k] === 'да';
   const stDone = k => Object.entries(F().st).some(([key, v]) => (key === k || key.startsWith(k + '@')) && v.st === 'done');
   const items = () => Q().items;
+  function normalizeItems() {
+    const q = Q(); if (!q.items || !q.items.length) return;
+    const f = F(), drop = id => Object.keys(f.st).forEach(k => { if (k.endsWith('@' + id)) delete f.st[k]; });
+    const withLimb = q.items.filter(it => it.limb);
+    if (withLimb.length) q.items.filter(it => !it.limb).forEach(it => drop(it.id));
+    let list = withLimb.length ? withLimb : q.items.slice(0, 1);
+    const seen = {}; list = list.filter(it => { const k = it.limb + '|' + (it.side || ''); if (seen[k]) { drop(it.id); return false; } seen[k] = 1; return true; });
+    // протез этой конечности уже есть (из анкеты) → изделие «выдано», запись к протезисту для него не нужна
+    (S.pros || []).forEach(pr => { const l = prosLimb(pr) === 'arm' ? 'arm' : 'leg', sd = pr.side === 'R' ? 'R' : pr.side === 'L' ? 'L' : '';
+      const it = list.find(x => x.limb === l && (!sd || !x.side || x.side === sd)); if (it && !it.state) { it.state = 'issued'; it.src = it.src || srcOf(pr); } });
+    q.items = list;
+  }
   const anyState = (...s) => items().some(it => s.includes(it.state));
   const issuedItems = () => items().filter(it => ['issued', 'remark'].includes(it.state));
 
@@ -439,7 +455,11 @@
   function instances(all) {
     const out = [];
     DATA.cards.forEach(c => {
-      if (M(c.id).item) items().forEach(it => { const key = keyOf(c.id, it); if (all || shows(c.id, it) || get(key).st === 'doing') out.push({ key, c, it }); });
+      if (c.id === 'P01') { // одна запись к протезисту на все протезы — уточнить у сотрудников центра
+        const need = items().filter(it => shows('P01', it) || get(keyOf('P01', it)).st === 'doing'), its = need.length ? need : (all ? items().slice(0, 1) : []);
+        if (its.length) out.push({ key: keyOf('P01', its[0]), c, it: its[0], group: its.length > 1 ? its : null });
+      }
+      else if (M(c.id).item) items().forEach(it => { const key = keyOf(c.id, it); if (all || shows(c.id, it) || get(key).st === 'doing') out.push({ key, c, it }); });
       else if (all || shows(c.id) || get(c.id).st === 'doing') out.push({ key: c.id, c, it: null });
     });
     return out;
@@ -643,7 +663,8 @@
   let OWN = null; // какая шторка открыта модулем маршрута: { type: 'card', key } | { type: 'anketa', snap }
   const head = (eyebrow, title) => `<div class="sheet-head"><div style="flex:1"><div class="eyebrow">${eyebrow}</div><h2 id="sheetTitle" style="margin-top:8px">${title}</h2></div>
     <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>`;
-  const lbl = x => ['P06', 'P07'].includes(x.c.id) && brokenAsk() ? ' · уточните, какой протез' : x.it && items().length > 1 ? ' · ' + esc(itemName(x.it)) : '';
+  const grpName = x => x.group ? 'протезы: ' + x.group.map(it => (it.limb === 'arm' ? 'рука' : 'нога') + (it.side === 'R' ? ' справа' : it.side === 'L' ? ' слева' : '')).join(' и ') : '';
+  const lbl = x => ['P06', 'P07'].includes(x.c.id) && brokenAsk() ? ' · уточните, какой протез' : x.group ? ' · ' + esc(grpName(x)) : x.it && items().length > 1 ? ' · ' + esc(itemName(x.it)) : '';
   function waitLine(g) {
     if (g.st !== 'doing' || !g.who || g.who === 'patient' || futureConf(g)) return '';
     return 'Ждём: ' + WHO[g.who] + (g.date && g.dateConf ? ' · ' + fd(g.date) : '');
@@ -752,7 +773,7 @@
   };
 
   /* ---------- Карточка ---------- */
-  function findX(key) { const [id, iid] = key.split('@'); const it = iid ? items().find(i => i.id === iid) || items()[0] : null; return C[id] ? { key, c: C[id], it } : null; }
+  function findX(key) { const [id, iid] = key.split('@'); if (id === 'P01') { const g = instances(true).find(x => x.c.id === 'P01'); if (g) return g; } const it = iid ? items().find(i => i.id === iid) || items()[0] : null; return C[id] ? { key, c: C[id], it } : null; }
   function inlineQ(x) {
     const id = x.c.id, q = Q(), b = (attr, v, t, on) => `<button type="button" class="fl-opt" ${attr}="${esc(v)}" aria-pressed="${!!on}">${t}</button>`;
     if (id === 'D03') return `<div class="fl-box card"><b class="fl-bt">Нужный протез указан в ИПРА?</b><div class="fl-opts">${b('data-fl-ipra', 'да', 'да, указан', q.ipraMatch === 'да')}${b('data-fl-ipra', 'нет', 'нет или параметры не совпали', q.ipraMatch === 'нет')}${b('data-fl-ipra', 'ошибка', 'в ИПРА ошибка', q.ipraMatch === 'ошибка')}${b('data-fl-ipra', '', 'не знаю', !q.ipraMatch)}</div></div>`;
@@ -821,6 +842,7 @@
   function extraKV(x) { // P01: как передвигаетесь; P04: цель для руки; P01 при «изменились потребности»
     const id = x.c.id, q = Q(); let h = '';
     if (id === 'P01') {
+      if (x.group) h += `<div class="fl-kv"><span>Несколько протезов</span>Достаточно одной записи. Уточните у сотрудников центра, примут ли вас по ${esc(grpName(x).replace('протезы: ', ''))} за один визит и что взять с собой.</div>`;
       const tr = (TRANSFER.find(v => v[0] === q.transfer) || ['', ''])[1];
       h += `<div class="fl-kv"><span>При записи</span>${q.move ? `При записи скажите, как вы передвигаетесь: ${esc(moveT())}${tr ? ', пересаживаетесь ' + esc(tr) : ''}, и уточните, доступен ли вход.` : 'При записи скажите, как вы передвигаетесь, и уточните, доступен ли вход. <button type="button" class="fl-inl" data-fl-anketa="1">Ответить в анкете</button>'}</div>`;
       if (has('needs')) h += `<div class="fl-box card"><b class="fl-bt">Нужен другой вид протеза?</b><div class="fl-opts">${[['да', 'да'], ['нет', 'нет'], ['', 'не знаю']].map(([v, t]) => optB('data-fl-needs', v, t, (q.needsType || '') === v)).join('')}</div>
@@ -928,7 +950,8 @@
   $('#sheetBg') && $('#sheetBg').addEventListener('click', () => { if (OWN) closeSheet(); });
   const reopen = () => { if (!OWN || $('#sheet').hidden) return; const a = $('#sheet').scrollTop, b = $('#sheetContent').scrollTop; if (OWN.type === 'card') openCard(OWN.key); else openAnketa(); $('#sheet').scrollTop = a; $('#sheetContent').scrollTop = b; };
   const refresh = () => { if (S.tab === 'route') renderRoute(); renderAside(); reopen(); };
-  const setSt = (key, patch) => { F().st[key] = Object.assign({}, get(key), patch, { upd: today() }); delete F().st[key].auto; };
+  const setSt = (key, patch) => { F().st[key] = Object.assign({}, get(key), patch, { upd: today() }); delete F().st[key].auto;
+    if (/^P01@/.test(key)) items().forEach(it => { const k = keyOf('P01', it); if (k !== key && (shows('P01', it) || F().st[k])) { F().st[k] = Object.assign({}, F().st[key]); } }); };
   function onDone(key) { // правка врача 08.12: «Сделано» не меняет состояние изделия — фактическое событие отмечается отдельно (P01/P03)
     const id = key.split('@')[0];
     if (id === 'H01' || id === 'H03') { const flag = id === 'H01' ? 'danger' : 'wound', i = Q().now.indexOf(flag); if (i > -1) Q().now.splice(i, 1); log('Эпизод закрыт: ' + C[id].t); } // обращение закрыто, признак снят
@@ -1163,9 +1186,9 @@
   /* ---------- Проверки из Excel врача (консоль: osnovaFlowSelfTest()) ---------- */
   /* Отметить «Сделано» одним нажатием; возвращает функцию «Отменить» */
   function quickDone(key) {
-    const prevSt = F().st[key] ? JSON.parse(JSON.stringify(F().st[key])) : null, prevItems = JSON.stringify(items()), evN = F().ev.length;
+    const prevAll = JSON.stringify(F().st), prevItems = JSON.stringify(items()), evN = F().ev.length;
     setSt(key, { st: 'done', src: 'patient', conf: 0 }); onDone(key); log('Сделано: ' + C[key.split('@')[0]].t, key);
-    return () => { if (prevSt) F().st[key] = prevSt; else delete F().st[key]; Q().items = JSON.parse(prevItems); F().ev.length = evN; };
+    return () => { F().st = JSON.parse(prevAll); Q().items = JSON.parse(prevItems); F().ev.length = evN; };
   }
   window.osnovaFlow = { progress: () => { const f = F(), d = Object.entries(f.st || {}).filter(([k, g]) => g.st === 'done' && C[k.split('@')[0]]).length, o = instances().filter(isOpen).length; return { done: d, total: d + o }; }, feed, instances, shows, prefill, openCard, openAnketa, C, quickDone, get, apptText, apptT, upcoming, DIRS, findX, subLine, icsFor, F };
   window.osnovaFlowSelfTest = function () {
