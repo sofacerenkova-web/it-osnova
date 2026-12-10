@@ -167,8 +167,9 @@
           <p class="td-hi">${hi}${name ? ', ' + esc(name) : ''}.${all ? ' <span class="qb-star" aria-hidden="true">★</span>' : ''}</p></div>
         <div class="qb-bar td-ring" role="progressbar" aria-label="Задания на сегодня: ${nDone} из ${list.length}" aria-valuemin="0" aria-valuemax="${list.length}" aria-valuenow="${nDone}">
           <span class="td-ring-in" aria-hidden="true"><b>${nDone} из ${list.length}</b><span>${list.length === 1 ? 'задания' : 'заданий'}</span></span></div>
-        <p class="small td-hero-note">${all ? 'Все задания выполнены — отличный день!' : isCarer() ? 'Задания для вашего близкого. Отмечайте то, что сделано вместе.' : 'Выполните задания — и день засчитан.'}</p>
+        <p class="small td-hero-note">${all ? 'Все задания выполнены — отличный день!' : isCarer() ? 'Комфортный план на день для вашего близкого: несколько небольших дел из маршрута, упражнений и самочувствия. Понемногу каждый день — так подготовка к протезу начнётся как можно раньше.' : 'Комфортный план на день: несколько небольших дел из маршрута, упражнений и самочувствия. Понемногу каждый день — так вы подготовитесь к протезу как можно раньше.'}</p>
       </section>
+      ${all ? '' : `<p class="td-plan"><b>Ваш план на день.</b> ${isCarer() ? 'Несколько небольших дел для вашего близкого' : 'Несколько небольших дел'} из маршрута, упражнений и самочувствия. Понемногу каждый день — так ${isCarer() ? 'подготовка к протезу начнётся' : 'вы подготовитесь к протезу'} как можно раньше. Все шаги — в «Маршруте».</p>`}
       <div class="td-list">${rows}
       ${appt ? qRow({ quest: 'appt', kind: 'calendar', tag: 'Ближайший приём', title: esc(F.apptT(appt[0])), sub: esc(F.apptText(appt[1])), open: btnOpen(`data-fl-card="${esc(appt[0])}"`) }).replace('td-block qb-quest td-row', 'td-block qb-appt td-row') : ''}</div>
       <a class="td-sos" href="tel:112" aria-label="Экстренная помощь: позвонить 112. Также можно звонить 103"><span class="td-sos-ic" aria-hidden="true"></span><span class="td-sos-tx"><b>Экстренная помощь</b><span>112 / 103</span></span></a>

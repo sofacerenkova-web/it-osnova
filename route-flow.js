@@ -746,7 +746,7 @@
     return `<details class="card fl-basis"><summary><b>Почему такие шаги</b><span class="small muted">Маршрут собран по вашим ответам. Если что-то не так — исправьте.</span></summary>
       <ul class="fl-basis-l">${rows}</ul>
       <p class="small" style="margin:6px 0 0">Повод обращения: <b>${esc(why)}</b>${q.reasonOk ? '' : ' (предположение)'}.</p>
-      <p class="small muted" style="margin:6px 0 0">Шаги появляются по порядку: сначала уход и документы, затем запись к протезисту, примерка и получение протеза, обучение. Когда вы отмечаете шаг выполненным, открывается следующий. Сами по себе шаги не переходят — решение принимаете вы и специалист.</p>
+      <p class="small muted" style="margin:6px 0 0">Здоровье, документы, протез и поддержка идут параллельно: не нужно ждать, пока закончится одно, чтобы начать другое. Внутри направления шаги идут по порядку — когда вы отмечаете шаг выполненным, открывается следующий. Сами по себе шаги не переходят — решение принимаете вы и специалист.</p>
       <button type="button" class="btn btn-ghost btn-block" data-fl-anketa="1" style="margin-top:10px">Исправить ответы</button></details>`;
   }
   window.renderRoute = renderRoute = function () {
@@ -778,6 +778,10 @@
     ${isCarer() ? '<p class="small muted" style="margin:0 0 10px">Карточки написаны от лица пациента: «вас» — это ваш близкий. Отмечайте то, что сделано вместе с ним.</p>' : ''}
     ${!Q().reasonOk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Уточните, с чем вы обратились <span class="fl-badge">!</span></b><span class="small">Сейчас маршрут собран по предположению: «${esc((REASONS.find(r => r[0] === Q().reason) || ['', 'не знаю'])[1])}». Два коротких вопроса — и шаги будут точнее.</span></button>`
       : unk ? `<button type="button" class="card fl-ask" data-fl-anketa="1"><b>Ответьте на пару вопросов <span class="fl-badge">!</span></b><span class="small">Не хватает ответа о возрасте или уровне ампутации — шаги будут точнее.</span></button>` : ''}
+    <section class="card fl-how" aria-label="Как устроен путь"><b>Двигайтесь сразу по всем направлениям</b>
+      <div class="fl-how-d">${['h', 'd', 'p', 's'].map(k => `<span class="pg-dir" style="--c:var(--fl-${k})"><i></i>${DIRS[k]}</span>`).join('')}</div>
+      <p>Направления идут параллельно. Например, документы можно оформлять и консультацию протезиста обсуждать, пока заживает рана, — так протез получится раньше.</p>
+      <p>${isCarer() ? 'На экране «Сегодня» — комфортный план на день для вашего близкого из этих шагов.' : 'На экране «Сегодня» — комфортный план на день из этих шагов.'} <button type="button" class="fl-inl" data-td-go="today">Открыть «Сегодня» →</button></p></section>
     <section class="path-map pg-path" aria-label="Путь: пройденные и следующие шаги">
       ${doneKeys.length > 2 ? `<div class="pg-more">Пройдено раньше: ${doneKeys.length - 2}</div>` : ''}
       ${doneKeys.slice(-2).map(([k]) => findX(k)).filter(Boolean).map(x => pgNode(x, 'done')).join('')}

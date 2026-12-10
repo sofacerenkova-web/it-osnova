@@ -934,5 +934,14 @@ u('.fl-next-ok','display:flex;flex-direction:column;gap:2px;padding:12px 14px;ma
 u('.fl-next-ok span','font-size:.92rem;color:#1d6b4c')
 u('html[data-contrast="high"] .fl-next-ok','background:#000;border-color:#FFE100;color:#fff')
 
+# «Как устроен путь» на маршруте
+u('.fl-how','padding:14px 16px;margin:0 0 12px')
+u('.fl-how>b','display:block;font-size:1.02rem;margin-bottom:8px')
+u('.fl-how-d','display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px')
+u('.fl-how p','margin:6px 0 0;font-size:.95rem;line-height:1.45')
+
+u('.td-plan','margin:0 4px 12px;font-size:.95rem;line-height:1.45;color:var(--ink-2,#334155)')
+u('html[data-contrast="high"] .td-plan','color:#fff')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))
