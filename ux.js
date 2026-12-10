@@ -220,10 +220,12 @@
       <div class="cc-who"><span class="cc-ava" aria-hidden="true">ИС</span><span><b>Игорь Сергеевич</b><span class="small muted" style="display:block">На связи в будни 09:00–18:00</span></span></div>
       <div class="help-hub">
         <button type="button" class="hh-row" data-cc="chat"><span class="hh-ic"><img src="img/icp/chat.svg" alt="" aria-hidden="true"></span><span><b>Написать в чат</b><span class="small">${live ? 'Куратор ответит в рабочее время' : 'Переписка заработает после подключения службы — пока удобнее позвонить'}</span></span></button>
+        <button type="button" class="hh-row" data-cc="ai"><span class="hh-ic"><img src="img/icp/spark.svg" alt="" aria-hidden="true"></span><span><b>Спросить ИИ-консультанта</b><span class="small">Ответит сразу, в любое время: о протезе, документах, уходе</span></span></button>
         <a class="hh-row" href="tel:${PHONE}" data-cc="call"><span class="hh-ic"><img src="img/icp/phone.svg" alt="" aria-hidden="true"></span><span><b>Позвонить</b><span class="small" style="white-space:nowrap">${PHONE_T}</span></span></a>
       </div>
       <p class="small muted" style="margin:6px 0 4px">Если состояние угрожает жизни — не ждите куратора: кнопка «Помощь», там 112 и 103.</p>`);
     const c = document.querySelector('#sheet [data-cc="chat"]'); if (c) c.addEventListener('click', () => { closeSheet(); setTimeout(() => window.openCurator && window.openCurator(), 320); });
+    const ai = document.querySelector('#sheet [data-cc="ai"]'); if (ai) ai.addEventListener('click', () => { closeSheet(); setTimeout(() => openAI(), 320); });
   }
   window.openCuratorContact = openCuratorContact;
   const fab = $('#a11yFab'), fab2 = fab.cloneNode(false); fab.replaceWith(fab2); // старый обработчик «Консультант» снят
@@ -276,7 +278,7 @@
   if (hdr && tts && window.openNotifSheet) {
     const bell = document.createElement('button'); bell.type = 'button'; bell.className = 'icon-btn hdr-bell'; bell.id = 'hdrBell'; bell.setAttribute('aria-label', 'Уведомления');
     bell.addEventListener('click', () => window.openNotifSheet()); tts.before(bell);
-    const cur = document.createElement('button'); cur.type = 'button'; cur.className = 'icon-btn hdr-cur'; cur.id = 'hdrCur'; cur.setAttribute('aria-label', 'Связь с куратором: чат или звонок');
+    const cur = document.createElement('button'); cur.type = 'button'; cur.className = 'icon-btn hdr-cur'; cur.id = 'hdrCur'; cur.setAttribute('aria-label', 'Связь с куратором: чат, звонок или ИИ-консультант');
     cur.addEventListener('click', () => window.openCuratorContact()); bell.before(cur);
     const _und = window.updateNotifDot;
     if (_und) window.updateNotifDot = updateNotifDot = function () { const r = _und.apply(this, arguments); bell.classList.toggle('has-notif', !!(S.notifs && S.notifs.length && !S.notifSeen)); return r; };
