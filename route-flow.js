@@ -1188,14 +1188,15 @@
 
   /* ---------- Кабинет службы: выбор упражнений для пациента ---------- */
   function curExercises(host) {
-    const all = (typeof exsAll === 'function' ? exsAll() : []);
+    const all = (typeof exsPool === 'function' ? exsPool() : (typeof exsAll === 'function' ? exsAll() : []));
     if (!all.length) return;
     const f = F(), pick = (f.exPick && f.exPick.ids) || [];
-    const isOn = e => pick.length ? pick.includes(e.id) : exAllowed(e);
+    const isOn = e => pick.length ? pick.includes(e.id) : e.poolGrp === 'now'; // по умолчанию отмечены рекомендованные по этапу
     const groups = [['leg', 'Нога'], ['arm', 'Рука']].map(([l, t]) => [l, t, all.filter(e => exLimb(e) === l)]).filter(g => g[2].length);
+    const SUB = ['now', 'pre', 'pros', 'info'];
     const row = e => `<label class="cx-row">
         <input type="checkbox" class="cx-cb" data-cx="${esc(e.id)}" data-cx-limb="${exLimb(e)}" ${isOn(e) ? 'checked' : ''}>
-        <span class="cx-tx"><b>${esc(e.t)}</b><span class="cx-d">${esc(e.d || '')}</span>
+        <span class="cx-tx"><b>${esc(e.t)}</b><span class="cx-d">${esc(e.d || '')}</span>${e.seniorCare ? '<span class="cx-d cx-warn">В старшем возрасте — только по разрешению и со страховкой</span>' : ''}${e.needsReview ? '<span class="cx-d cx-warn">Описание проверяется врачом</span>' : ''}
           <details class="cx-more"><summary>Подробнее</summary>
             ${e.why ? `<p><b>Зачем:</b> ${esc(e.why)}</p>` : ''}
             ${(e.how || []).length ? `<ol>${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
@@ -1204,10 +1205,10 @@
     host.insertAdjacentHTML('beforeend', `<section class="card cx" id="curEx">
       <div class="eyebrow">Упражнения пациента</div>
       <h3 class="cx-h">Выберите упражнения для комплекса дня</h3>
-      <p class="small muted" style="margin:0 0 10px">Список подобран по уровню ампутации и возрасту пациента. Откройте «Подробнее», чтобы прочитать описание. Отмеченные упражнения появятся у пациента в «Практике» после сохранения.</p>
+      <p class="small muted" style="margin:0 0 10px">Здесь вся база упражнений, подходящих пациенту по конечности и уровню ампутации. Сверху — рекомендованные сейчас по этапу, ниже — остальные. Откройте «Подробнее», чтобы прочитать описание. Отмеченные упражнения появятся у пациента в «Практике» после сохранения.</p>
       ${f.exPick && f.exPick.at ? `<p class="small cx-last">Последнее назначение: ${esc(fd(f.exPick.at))} · ${pick.length} упр.</p>` : ''}
-      <div class="cx-tools"><button type="button" class="btn btn-ghost" data-cx-all="1">Выбрать все</button><button type="button" class="btn btn-ghost" data-cx-none="1">Снять все</button></div>
-      ${groups.map(([l, t, list]) => `<div class="cx-g"><div class="cx-gh">${t} · <span data-cx-n="${l}"></span></div>${list.map(row).join('')}</div>`).join('')}
+      <div class="cx-tools"><button type="button" class="btn btn-ghost" data-cx-all="1">Отметить рекомендованные</button><button type="button" class="btn btn-ghost" data-cx-none="1">Снять все</button></div>
+      ${groups.map(([l, t, list]) => `<div class="cx-g"><div class="cx-gh">${t} · <span data-cx-n="${l}"></span></div>${SUB.map(k => { const sub = list.filter(e => (e.poolGrp || 'now') === k); if (!sub.length) return ''; const open = k === 'now' || sub.some(isOn); return `<details class="cx-sub"${open ? ' open' : ''}><summary>${esc(k === 'pre' && hasProsthesis() ? 'Без протеза: культя, сила, равновесие' : ((typeof POOL_GRP !== 'undefined' && POOL_GRP[k]) || ''))} <span class="muted">· ${sub.length}</span></summary>${sub.map(row).join('')}</details>`; }).join('')}</div>`).join('')}
       <button type="button" class="btn btn-primary btn-block cx-save" data-cx-save="1">Сохранить и отправить пациенту</button>
       <p class="small cx-done" role="status" hidden></p>
     </section>`);
@@ -1215,7 +1216,7 @@
     const count = () => groups.forEach(([l]) => { const n = $$(`[data-cx-limb="${l}"]`, box), c = n.filter(x => x.checked).length; const el = $(`[data-cx-n="${l}"]`, box); if (el) el.textContent = `выбрано ${c} из ${n.length}`; });
     count();
     box.addEventListener('change', e => { if (e.target.matches('.cx-cb')) count(); });
-    $('[data-cx-all]', box).addEventListener('click', () => { $$('.cx-cb', box).forEach(x => { x.checked = true; }); count(); });
+    $('[data-cx-all]', box).addEventListener('click', () => { const rec = new Set(all.filter(e => e.poolGrp === 'now').map(e => e.id)); $$('.cx-cb', box).forEach(x => { if (rec.has(x.dataset.cx)) x.checked = true; }); count(); });
     $('[data-cx-none]', box).addEventListener('click', () => { $$('.cx-cb', box).forEach(x => { x.checked = false; }); count(); });
     $('[data-cx-save]', box).addEventListener('click', () => {
       const ids = $$('.cx-cb', box).filter(x => x.checked).map(x => x.dataset.cx), out = $('.cx-done', box);

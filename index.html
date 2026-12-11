@@ -3808,7 +3808,7 @@ function ageExtras() { // упражнения, вынесенные из ком
 }
 /* Допуск к упражнениям — отдельно для ноги и руки; ставит специалист в кабинете службы (S.flow.plan). До допуска — только ознакомление */
 const EX_ARM_IDS = () => new Set([...EXS_ARM, ...EXS_SECONDARY_ARM, ...EXS_SECONDARY_COMMON_ARM, EXS_SECONDARY_UPGRADE.arm].filter(Boolean).map(e => e.id));
-const exLimb = e => { const b = typeof routeBranch === 'function' ? routeBranch() : 'both'; if (b === 'leg') return 'leg'; if (b === 'arm') return 'arm'; return EX_ARM_IDS().has(e.id) ? 'arm' : 'leg'; }; // общие упражнения (дыхание) — к той конечности, что ампутирована
+const exLimb = e => { const b = typeof routeBranch === 'function' ? routeBranch() : 'both'; if (b === 'leg') return 'leg'; if (b === 'arm') return 'arm'; if (e && (e.limb === 'arm' || e.limb === 'leg')) return e.limb; return EX_ARM_IDS().has(e.id) ? 'arm' : 'leg'; }; // общие упражнения (дыхание) — к той конечности, что ампутирована
 function planFor(limb) { const f = S.flow || {}, p = f.plan || {}; return +(p[limb] != null ? p[limb] : (f.planLevel || 0)) || 0; }
 const exAllowed = e => planFor(exLimb(e)) > 0;
 const armBoth = () => (S.amp['R-arm'] && S.amp['L-arm']) || (S.pros || []).filter(p => prosLimb(p) === 'arm').length > 1;
@@ -3825,7 +3825,27 @@ function exFix(e) { // правки врача 08.12: пассивная кис�
 const exsAll = () => ageAdjust(exsFor()).map(exFix).filter(Boolean);
 /* Куратор/специалист может отметить конкретные упражнения (S.flow.exPick.ids) — тогда в комплексе дня только они */
 const exPicked = e => { const p = (S.flow || {}).exPick; return !p || !p.ids || !p.ids.length || p.ids.includes(e.id); };
-Object.defineProperty(globalThis, 'EXS', { get: () => exsAll().filter(exAllowed).filter(exPicked) }); // комплекс дня — только с допуском и назначенные
+/* Вся база упражнений, подходящих пациенту по конечности и уровню ампутации (все этапы; с протезом — и этапы обучения с протезом).
+   Из неё куратор выбирает комплекс; «сейчас по этапу» — то, что приложение предлагает само */
+const POOL_GRP = { now: 'Рекомендуется сейчас по этапу', pre: 'Другие упражнения до протеза', pros: 'С протезом', info: 'Из статей · описание проверяется врачом' };
+function exsPool() {
+  const b = routeBranch(), out = [], seen = new Set(), now = new Set(exsAll().map(e => e.id)), pros = hasProsthesis(), g = S.ageGroup;
+  const add = (list, limb, grp) => (list || []).forEach(e0 => {
+    if (!e0) return; const a = adaptEx(e0, levelGroup(limb)); if (!a) return;
+    let e = exFix({ ...a, limb: a.limb || limb }); if (!e || seen.has(e.id)) return; seen.add(e.id);
+    const d = e.d || 'Дозировку назначает специалист';
+    e = { ...e, d: g === 'senior' ? d + ' · в спокойном темпе, с отдыхом между подходами' : g === 'child' ? d + ' · вместе со взрослым, в игровой форме' : d,
+      poolGrp: now.has(e.id) ? 'now' : grp, seniorCare: g === 'senior' && SENIOR_EXTRA.includes(e.id) };
+    out.push(e);
+  });
+  if (b !== 'arm') { add(EXS_BASE, 'leg', 'pre'); if (pros) { add(EXS_SECONDARY_LEG, 'leg', 'pros'); add(EXS_SECONDARY_COMMON, 'leg', 'pros'); add([EXS_SECONDARY_UPGRADE.leg], 'leg', 'pros'); } }
+  if (b !== 'leg') { add(EXS_ARM, 'arm', 'pre'); if (pros) { add(EXS_SECONDARY_ARM, 'arm', 'pros'); add(EXS_SECONDARY_COMMON_ARM, 'arm', 'pros'); add([EXS_SECONDARY_UPGRADE.arm], 'arm', 'pros'); } }
+  EX_INFO.filter(i => (i.how || []).length && (b === 'both' || i.limb === b) && !(i.bothArmsHide && armBoth())).forEach(i => add([i], i.limb, 'info'));
+  return out;
+}
+const exPickIds = () => { const p = (S.flow || {}).exPick; return p && p.ids && p.ids.length ? p.ids : null; };
+// комплекс дня — только с допуском; если куратор выбрал упражнения — именно они (из всей базы), в его порядке
+Object.defineProperty(globalThis, 'EXS', { get: () => { const ids = exPickIds(); if (!ids) return exsAll().filter(exAllowed); const pool = exsPool(); return ids.map(id => pool.find(e => e.id === id)).filter(Boolean).filter(exAllowed); } });
 const exsIntro = () => exsAll().filter(e => !exAllowed(e)); // без допуска — ознакомление
 function practiceSubtitle() {
   const b = routeBranch(), lvl = ampList()[0]?.toLowerCase();

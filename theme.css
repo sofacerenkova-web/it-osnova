@@ -825,3 +825,10 @@ html:not([data-contrast="high"]) .handbook-card{color:var(--ink)}
 html:not([data-contrast="high"]) .handbook-card .eyebrow{color:var(--n-blue);-webkit-text-fill-color:var(--n-blue)}
 html:not([data-contrast="high"]) .handbook-card .muted{color:var(--slate)}
 html:not([data-contrast="high"]) .handbook-card .handbook-arrow{color:var(--n-blue)}
+.cx-sub{margin:8px 0;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:4px 10px;background:#fff}
+.cx-sub>summary{cursor:pointer;font-weight:700;padding:10px 2px;list-style:none}
+.cx-sub>summary::-webkit-details-marker{display:none}
+.cx-sub>summary::before{content:"›";display:inline-block;margin-right:8px;transition:transform .15s;color:var(--n-blue,#2563eb)}
+.cx-sub[open]>summary::before{transform:rotate(90deg)}
+.cx-sub .muted{font-weight:400}
+html[data-contrast="high"] .cx-sub{background:#000;border-color:#FFE100}

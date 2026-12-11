@@ -974,5 +974,14 @@ u(H+' .handbook-card .eyebrow','color:var(--n-blue);-webkit-text-fill-color:var(
 u(H+' .handbook-card .muted','color:var(--slate)')
 u(H+' .handbook-card .handbook-arrow','color:var(--n-blue)')
 
+# кабинет куратора: группы упражнений
+u('.cx-sub','margin:8px 0;border:1px solid rgba(15,23,42,.08);border-radius:14px;padding:4px 10px;background:#fff')
+u('.cx-sub>summary','cursor:pointer;font-weight:700;padding:10px 2px;list-style:none')
+u('.cx-sub>summary::-webkit-details-marker','display:none')
+u('.cx-sub>summary::before','content:"›";display:inline-block;margin-right:8px;transition:transform .15s;color:var(--n-blue,#2563eb)')
+u('.cx-sub[open]>summary::before','transform:rotate(90deg)')
+u('.cx-sub .muted','font-weight:400')
+u('html[data-contrast="high"] .cx-sub','background:#000;border-color:#FFE100')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))
