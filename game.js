@@ -152,7 +152,7 @@
     const slot = host.querySelector('#pxHeroSlot');
     if (slot) { // план назначен (или допуск): упражнения на сегодня сверху, персонаж — компактно под ним, без медиа-карточки
       slot.outerHTML = heroCompact();
-      $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: ')));
+      $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => (window.requestExPlan ? window.requestExPlan() : window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: '))));
       return;
     }
     const h2 = host.querySelector('h2'); // персонаж — сразу под заголовком экрана, выше пояснений
@@ -167,14 +167,14 @@
       <h3 class="px-t">План упражнений ещё не назначен</h3>
       <p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>
       ${typeof isTestBuild === 'function' && isTestBuild() ? `<div class="demo-ex"><button type="button" class="btn btn-primary btn-block" data-demo-ex="on">Посмотреть, как работает план</button><p class="small muted">Тестовая версия: включит пример плана на 2 недели из 4 упражнений без назначения куратора. Выключить можно в любой момент.</p></div>` : ''}
-      <div class="px-cur"><button type="button" class="btn btn-ghost btn-block" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>
+      <div class="px-cur"><button type="button" class="btn btn-ghost btn-block" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>${(S.flow && S.flow.exReq && !S.flow.exReq.closed) ? `<p class="px-req">Запрос куратору отправлен ${S.flow.exReq.at.split('-').reverse().slice(0, 2).join('.')} — ждём план на 2 недели</p>` : ''}
         <p class="small muted">Врач и куратор составят план на 2 недели: упражнения, подходы, повторы и нагрузку. Если что-то не получается или болит — тоже напишите или позвоните, не дожидаясь приёма.</p></div>
     </section>`;
     const hc = host.querySelector('.hero-card'); if (hc) (hc.parentElement === host ? hc : hc.parentElement).insertAdjacentHTML('beforebegin', media);
     const showIntro = () => { const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } };
     $$('[data-px-play]', host).forEach(b => b.addEventListener('click', showIntro));
     $$('[data-demo-ex="on"]', host).forEach(b => b.addEventListener('click', () => typeof demoExOn === 'function' && demoExOn()));
-    $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: ')));
+    $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => (window.requestExPlan ? window.requestExPlan() : window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: '))));
     $$('[data-hero-start]', host).forEach(b => b.addEventListener('click', () => (window.openTrainer || openEx)(b.dataset.heroStart)));
     $$('[data-hero-intro]', host).forEach(b => b.addEventListener('click', showIntro));
   };

@@ -1068,5 +1068,10 @@ u('html[data-contrast="high"] .xp-dose','background:#000;border-color:#FFE100')
 u('html[data-contrast="high"] .xp-lg-s,html[data-contrast="high"] .xp-lg-d','background:#FFE100')
 u('html[data-contrast="high"] .xp-src,html[data-contrast="high"] .xp-per','color:#FFE100')
 
+# точка на вкладке кабинета: есть задачи (согласовать упражнения)
+raw('#curTabbar .tab .tabdot.on{display:block!important;position:absolute;top:6px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:#D94848;opacity:1;transform:none}')
+raw('#curTabbar .tab{position:relative}')
+u('.px-req','margin:8px 0 0;font-size:.92rem;color:var(--slate,#475569);text-align:center')
+
 open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
 print(len(out))

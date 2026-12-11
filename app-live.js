@@ -278,9 +278,81 @@
   }
   const demoNote = () => liveCur ? '' : '<div class="card" style="border-left:5px solid #E08A2E"><b class="small">Демо-данные</b><p class="small muted" style="margin:4px 0 0">Сервер службы не подключён: пациенты и обращения вымышленные. После подключения здесь появятся реальные данные.</p></div>';
   const ptName = id => (curP(id) || { name: 'Пациент' }).name;
+  /* ---------- Согласование упражнений: отдельная задача куратору по каждому пациенту ----------
+     Причины: пациент попросил назначить; нет плана; план заканчивается (≤2 дня) или закончился.
+     Тестовая версия: пациент этого устройства + демо-пациенты (поле ex); с сервером — поля exReq/exPlan пациента. */
+  const LS_EXDONE = 'osnova.curExDone.v1';
+  const exDone = () => { try { return JSON.parse(localStorage.getItem(LS_EXDONE) || '{}') || {}; } catch (e) { return {}; } };
+  const exDoneSet = pid => { const d = exDone(); d[pid] = new Date().toISOString().slice(0, 10); try { localStorage.setItem(LS_EXDONE, JSON.stringify(d)); } catch (e) { /* приватный режим */ } };
+  const DEMO_EX = { p2: { r: 'req', at: 'сегодня' }, p8: { r: 'none' }, p1: { r: 'ending', n: 2 }, p5: { r: 'ended', at: '09.12' } };
+  const EX_R = { req: 'Пациент просит назначить упражнения', none: 'Нет плана упражнений', ending: 'План заканчивается', ended: 'План закончился' };
+  const EX_ORD = { req: 0, ended: 1, ending: 2, none: 3 };
+  function exTasks() {
+    const out = [], done = exDone();
+    // пациент на этом устройстве (тестовая версия)
+    const selfHas = S.account && S.account.name && S.flow && (Object.values(S.amp || {}).some(Boolean) || (S.secondary && (S.pros || []).length));
+    if (!liveCur && selfHas) {
+      const x = typeof xpState === 'function' ? xpState() : { state: 'none' }, req = S.flow && S.flow.exReq;
+      let r = null, note = '';
+      if (req && !req.closed) { r = 'req'; note = 'запрос от ' + req.at.split('-').reverse().slice(0, 2).join('.'); }
+      else if (x.state === 'ended') r = 'ended';
+      else if (x.state !== 'none' && x.state !== 'future' && x.left <= 2) { r = 'ending'; note = x.left ? `через ${x.left} дн.` : 'сегодня'; }
+      else if (x.state === 'none') r = 'none';
+      if (r) out.push({ pid: 'self', name: S.account.name + ' (это устройство)', kind: (typeof ampList === 'function' ? ampList().join(', ') : ''), r, note });
+    }
+    CUR_PATIENTS.forEach(p => {
+      let t = null;
+      if (liveCur) {
+        if (p.exReq && !p.exReq.closed) t = { r: 'req', note: p.exReq.at || '' };
+        else if (p.exPlan && typeof xpState === 'function') { const x = xpState(null, p.exPlan); if (x.state === 'ended') t = { r: 'ended' }; else if (x.state !== 'future' && x.left <= 2) t = { r: 'ending', note: x.left ? `через ${x.left} дн.` : 'сегодня' }; }
+        else if (!p.exPlan) t = { r: 'none' };
+      } else if (DEMO_EX[p.id] && !done[p.id]) { const d = DEMO_EX[p.id]; t = { r: d.r, note: d.n ? `через ${d.n} дн.` : (d.at || '') }; }
+      if (t) out.push({ pid: p.id, name: p.name, kind: p.kind, r: t.r, note: t.note });
+    });
+    return out.sort((a, b) => EX_ORD[a.r] - EX_ORD[b.r]);
+  }
+  window.osnovaExTasks = exTasks;
+  const exRow = (t, i) => `<button class="cur-item" type="button" data-cur-ex="${esc(t.pid)}">
+      <span class="cur-ava ${curAvaCls(i || 0)}">${curInitials(t.name)}</span>
+      <span style="flex:1;min-width:0"><span class="ttl"><b>${esc(t.name)}</b><span class="when">${esc(t.note || '')}</span></span>
+        <span class="msg-prev">${esc(t.kind || '')}</span>
+        <span class="cur-tags"><span class="cur-tag ${t.r === 'req' || t.r === 'ended' ? 'hot' : 'warn'}">${esc(EX_R[t.r])}</span></span></span></button>`;
+  function openExTask(pid) {
+    if (pid === 'self') { window.__exTaskPid = 'self'; window.openExPlanEditor && window.openExPlanEditor(); onSheetClose = () => { window.__exTaskPid = null; if (curTabLive === 'today') setTimeout(() => curGo('today'), 60); }; return; }
+    window.__exTaskPid = pid; (window.osnovaOpenPatient || curOpenPatient)(pid);
+    setTimeout(() => { const b = document.getElementById('curEx'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 450);
+  }
+  // план сохранён в кабинете → задача по этому пациенту закрыта
+  addEventListener('osnova:explan-saved', () => {
+    const pid = window.__exTaskPid || window.__flowPid;
+    if (pid === 'self' && S.flow && S.flow.exReq) S.flow.exReq.closed = new Date().toISOString().slice(0, 10);
+    if (pid && pid !== 'self') exDoneSet(pid);
+    if (liveCur && pid && pid !== 'self') { const p = curP(pid); if (p) { if (p.exReq) p.exReq.closed = 1; p.exPlan = (S.flow || {}).exPlan; } }
+    exDot();
+  });
+  function exDot() { const n = exTasks().length, b = document.querySelector('#curTabbar [data-cur="today"] .tabdot'); if (b) b.classList.toggle('on', n > 0); }
+  window.osnovaExDot = exDot;
+  /* Пациент: «Назначить упражнения с куратором» — отдельная задача куратору, не только сообщение в чат */
+  window.requestExPlan = function () {
+    const f = S.flow || (S.flow = {}), at = new Date().toISOString().slice(0, 10);
+    const again = f.exReq && !f.exReq.closed;
+    f.exReq = { at: again ? f.exReq.at : at };
+    if (API.on() && API.token) safe(API.post('/me/exercise-request', { at }));
+    try { save(true); } catch (e) { /* сохранится автоматически */ }
+    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Упражнения</div><h2 id="sheetTitle" style="margin-top:6px">${again ? 'Запрос уже у куратора' : 'Запрос отправлен куратору'}</h2></div>
+      <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
+      <p>Куратор получил отдельную задачу: согласовать с врачом план упражнений для вас на 2 недели — какие упражнения, подходы и нагрузку. План появится в «Практике», мы пришлём уведомление.</p>
+      <p class="small muted">Запрос от ${at.split('-').reverse().join('.')}. Если есть вопросы или жалобы — напишите куратору.</p>
+      <button type="button" class="btn btn-primary btn-block" id="exReqChat">Написать куратору</button>
+      <button type="button" class="btn btn-ghost btn-block" data-close="1" style="margin-top:8px">Понятно</button>`);
+    const b = document.getElementById('exReqChat'); if (b) b.addEventListener('click', () => { closeSheet(); setTimeout(() => window.openCuratorAbout && window.openCuratorAbout('По плану упражнений: '), 250); });
+    if (S.tab === 'practice' && typeof renderPractice === 'function') renderPractice();
+  };
+
 
   function curToday() {
     const hot = INBOX.filter(m => m.open && m.hot), open = INBOX.filter(m => m.open);
+    const exT = exTasks();
     const attention = CUR_PATIENTS.filter(p => /дн(я|ей) назад/.test(p.last || '') || (p.flags || []).some(f => /Срок замены|Отказ/.test(f)));
     $('#cur-today').innerHTML = `
       <div style="margin:6px 0 14px"><div class="eyebrow">${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
@@ -291,12 +363,17 @@
         <button class="cur-kpi hot" data-cur-go="inbox"><b>${hot.length}</b><span>срочных</span></button>
         <button class="cur-kpi" data-cur-go="inbox"><b>${open.length}</b><span>открытых обращений</span></button>
         <button class="cur-kpi warn" data-cur-go="patients"><b>${attention.length}</b><span>требуют внимания</span></button>
+        <button class="cur-kpi warn" type="button" data-cur-exjump="1"><b>${exT.length}</b><span>согласовать упражнения</span></button>
       </div>
       ${hot.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Срочно</div>${hot.map(inboxRow).join('')}</div>` : ''}
+      <div class="card" id="curExTasks"><div class="eyebrow" style="margin-bottom:4px">Согласовать упражнения · ${exT.length}</div><p class="small muted" style="margin:0 0 6px">Отдельная задача по каждому пациенту: составьте с врачом план на 2 недели. Задача закроется, когда план сохранён.</p>${exT.length ? exT.map(exRow).join('') : '<div class="directory-empty">Все пациенты с планом упражнений</div>'}</div>
       ${attention.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Требуют внимания</div>${attention.map((p, i) => curPatientRow(p, i + 1)).join('')}</div>` : ''}
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div class="eyebrow">Ближайшие дела</div><button class="community-link" data-cur-go="calendar">Календарь →</button></div>
         ${CAL.slice(0, 3).map(calRow).join('') || '<div class="directory-empty">Дел нет</div>'}</div>`;
     bindCur($('#cur-today'));
+    $$('[data-cur-ex]', $('#cur-today')).forEach(b => b.addEventListener('click', () => openExTask(b.dataset.curEx)));
+    const j = $('[data-cur-exjump]', $('#cur-today')); if (j) j.addEventListener('click', () => $('#curExTasks').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    exDot();
   }
   const inboxRow = (m, i) => `<button class="cur-item" type="button" data-cur-appeal="${esc(m.id)}">
       <span class="cur-ava ${curAvaCls(i || 0)}">${curInitials(ptName(m.pid))}</span>
@@ -338,16 +415,16 @@
     if (liveCur) {
       const st = await safe(API.get(`/curator/patients/${encodeURIComponent(pid)}/state`, true));
       if (!st || !st.state) { toast('Не удалось загрузить данные пациента'); return; }
-      const keep = ser(); viewingOther = true; window.__flowPid = pid; // route-flow.js: подтверждение переходов
+      const keep = ser(); viewingOther = true; window.__flowPid = pid; window.__exTaskPid = pid; // route-flow.js: подтверждение переходов
       Object.keys(st.state).forEach(k => { S[k] = st.state[k]; });
       ['digits', 'toes', 'stageDone'].forEach(k => { if (Array.isArray(S[k])) S[k] = new Set(S[k]); else if (S[k] && S[k].__set) S[k] = new Set(S[k].__set); });
       openPatientCard();
-      onSheetClose = () => { deser(keep); viewingOther = false; };
+      onSheetClose = () => { deser(keep); viewingOther = false; window.__exTaskPid = null; if (curTabLive === 'today') setTimeout(() => curGo('today'), 60); };
     } else { // демо-карточка: данные владельца устройства не трогаем и не сохраняем, пока она открыта
-      const keep = ser(); viewingOther = true; window.__flowPid = null;
+      const keep = ser(); viewingOther = true; window.__flowPid = null; window.__exTaskPid = pid;
       S.flow = { v4: 1, q: { reasonOk: 0, done: {}, now: [], items: [] }, st: {}, ev: [], tasks: [] };
       curOpenPatient(pid);
-      onSheetClose = () => { deser(keep); viewingOther = false; };
+      onSheetClose = () => { deser(keep); viewingOther = false; window.__exTaskPid = null; if (curTabLive === 'today') setTimeout(() => curGo('today'), 60); };
     }
     if (appeal) appealCard(appeal);
   }

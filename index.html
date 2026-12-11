@@ -3945,6 +3945,7 @@ const exPickIds = () => { const x = xpState(); return x.p ? x.p.items.map(it => 
 /* Сохранить план (кабинет службы): план + exPick в синхроне + допуск по конечностям из плана */
 function exPlanSave(plan) {
   const f = S.flow || (S.flow = {}); f.exPlan = plan;
+  try { dispatchEvent(new CustomEvent('osnova:explan-saved')); } catch (e) { /* старый браузер */ }
   f.exPick = { ids: plan.items.map(it => it.id), at: plan.at || todayKey(), from: plan.from, days: plan.days };
   const limbs = new Set(plan.items.map(it => it.limb || 'leg'));
   f.plan = Object.assign({ leg: planFor('leg'), arm: planFor('arm') }, f.plan || {}); delete f.planLevel;
@@ -4062,7 +4063,7 @@ function renderPractice() {
           <span class="px-tx"><b>${esc(e.t)}</b><span>${esc(e.d)}</span>${extra(e)}</span><span class="px-chev" aria-hidden="true"></span></button></li>`; }).join('')}</ol>
     </section>
     <button type="button" class="btn btn-primary btn-block px-start" data-tr-start="1">${svg(ic.play, 'ck')} ${done ? `Продолжить · ${done + 1} из ${N}` : 'Начать упражнения'}</button>
-    <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>`;
+    <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>${(S.flow && S.flow.exReq && !S.flow.exReq.closed) ? `<p class="px-req">Запрос куратору отправлен ${S.flow.exReq.at.split('-').reverse().slice(0, 2).join('.')} — ждём план на 2 недели</p>` : ''}`;
   const dayDone = () => `<section class="card day-done" aria-live="polite">
         <div class="day-done-ic" aria-hidden="true">✓</div>
         <div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--ok,#2E9E6B)">Сегодня выполнено</div>
@@ -4076,7 +4077,7 @@ function renderPractice() {
         <button class="doc kb" type="button" data-day-cur="1"><span style="flex:1;min-width:0"><b style="font-size:.94rem">Упражнения даются легко?</b><span class="small muted" style="display:block">Скажите куратору — расширить нагрузку может только специалист</span></span><span aria-hidden="true" style="color:var(--blue)">→</span></button>
       </div>
       <details class="card day-repeat px-repeat"><summary><b>Повторить упражнение</b></summary>${exList()}</details>
-      <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>`;
+      <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>${(S.flow && S.flow.exReq && !S.flow.exReq.closed) ? `<p class="px-req">Запрос куратору отправлен ${S.flow.exReq.at.split('-').reverse().slice(0, 2).join('.')} — ждём план на 2 недели</p>` : ''}`;
   const restCard = () => x.state === 'ended' ? `<section class="card xp-end" aria-live="polite">
       <b class="xp-end-t">План закончился ${xpDM(x.to)}. Куратор назначит следующий</b>
       <p class="small muted" style="margin:6px 0 12px">Упражнения из прошедшего плана больше не показываются как задания на сегодня. Новый план с нагрузкой на следующие недели определяют врач и куратор — если куратор ещё не связался, напишите или позвоните ему.</p>
