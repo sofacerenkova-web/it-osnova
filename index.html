@@ -2282,7 +2282,7 @@ const PROS_ISSUES = ['Гильза стала свободной', 'Натира
 Object.defineProperty(globalThis, 'STEPS', { get: () => STEPS_ALL.filter(st => !st.when || st.when()) });
 const AGE_GROUPS = [
   ['child', 'Ребёнок — до 18 лет', 'Заявления подаёт родитель или опекун; занятия — вместе со взрослым'],
-  ['adult', 'Взрослый — от 18 до 59 лет', 'Основной маршрут и комплекс упражнений'],
+  ['adult', 'Взрослый — от 18 до 59 лет', 'Основной маршрут и план упражнений'],
   ['senior', 'Старший возраст — 60 лет и старше', 'Спокойный темп, упражнения стоя — у опоры, больше внимания безопасности']
 ];
 const AGE_T = { child: 'ребёнок', adult: 'взрослый', senior: 'старший возраст' };
@@ -2316,7 +2316,7 @@ const STEPS_ALL = [
   { key: 'gender', req: true, render: () => `
     <div class="eyebrow">Шаг 3</div>
     <h1 class="onb-q">${isCarer() ? 'Пол человека, которому вы помогаете' : 'Ваш пол'}</h1>
-    <p class="onb-hint">В «Практике» есть персонаж, который становится сильнее с каждым выполненным комплексом дня. Ответ нужен, чтобы персонаж был похож на ${isCarer() ? 'вашего близкого' : 'вас'}.</p>
+    <p class="onb-hint">В «Практике» есть персонаж, который становится сильнее с каждым днём, когда выполнены упражнения по плану. Ответ нужен, чтобы персонаж был похож на ${isCarer() ? 'вашего близкого' : 'вас'}.</p>
     <div class="chips" style="flex-direction:column;align-items:stretch">
       ${[['m', 'Мужской'], ['f', 'Женский']].map(([v, t]) => `<button class="chip" aria-pressed="${S.gender === v}" data-gender="${v}" style="justify-content:flex-start">${t}</button>`).join('')}
     </div>` },
@@ -2893,6 +2893,7 @@ function buildNav() {
 function go(id) {
   if (S.practiceKey !== todayKey()) { S.practiceDone = []; S.practiceKey = todayKey(); } // отметки «Практики» — на один день
   if (!S.registeredAt && S.regDone) S.registeredAt = new Date().toISOString();
+  try { if (S.flow && typeof xpTick === 'function') xpTick(); } catch (e) { /* план упражнений — не мешаем переходу */ }
   S.tab = id;
   $$('.screen').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id));
   $$('[data-go]').forEach(b => b.dataset.go === id
@@ -3715,7 +3716,7 @@ function complexesCard() {
     <p class="small muted" style="margin:4px 0 6px">${sub}</p>${list.map(complexRow).join('')}</div>` : '';
   const early = !S.secondary && routeStage() < 4;
   const preG = early && pre.length ? `<div style="margin-top:14px"><b style="font-size:.98rem">До протезирования</b>
-    <p class="small muted" style="margin:4px 0 6px">Полные комплексы откроются, когда специалист согласует план нагрузки — обычно после заживления рубцов. Сейчас — комплекс упражнений на день выше.</p>
+    <p class="small muted" style="margin:4px 0 6px">Полные комплексы откроются, когда специалист согласует план нагрузки — обычно после заживления рубцов. Сейчас — упражнения по плану выше.</p>
     ${pre.map(c => `<div class="ex is-later"><div class="ex-ic" style="opacity:.45">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${esc(c.t)}</b><span>${esc(c.d)}</span></div></div>`).join('')}</div>`
     : grp('До протезирования', 'Укрепление мышц и профилактика контрактур. Выполняйте по разрешению лечащего врача.', pre);
   if (hasProsthesis()) { const allow = new Set(PROS_PHASES.leg.slice(rehabPhase('leg') - 1).flatMap(ph => ph.cx)); post = post.filter(c => allow.has(c.id)); }
@@ -3727,8 +3728,10 @@ function complexesCard() {
     ${hasProsthesis() ? '' : `<button class="btn btn-ghost btn-block" data-phases="leg" style="margin-top:12px">Этапы восстановления с протезом${routeBranch() === 'both' ? ' ноги' : ''}</button>` + (routeBranch() === 'both' ? armBtn : '')}
   </div>`;
 }
-function openComplex(id) {
+function openComplex(id, pe) {
   const c = BOOK_COMPLEXES.find(x => x.id === id); if (!c) return;
+  if (!pe) pe = (EXS.find(x => x.id === id && x.kind === 'book')) || null; // комплекс в плане на сегодня — с назначением и отметкой
+  const inToday = pe && EXS.some(x => x.id === id);
   const body = c.body.map(b => b.h ? `<h3 style="font-size:1rem;margin:18px 0 6px">${cxBold(b.h)}</h3>`
     : b.n ? `<div style="display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><span class="num" style="color:var(--blue);min-width:30px;flex:none;font-weight:700">${esc(b.n)}</span><span class="small">${cxBold(b.x)}</span></div>`
     : `<p class="small" style="margin:8px 0">${cxBold(b.x)}</p>`).join('');
@@ -3739,9 +3742,13 @@ function openComplex(id) {
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
     ${c.img ? `<figure class="art-cover"><img src="img/ex/${c.img}.jpg" alt="" onerror="this.parentNode.remove()"></figure>` : ''}
+    ${pe ? xpRxCard(pe) : ''}
+    <div style="margin:0 0 12px">${videoSlot({ id: c.id, t: c.t, _key: c.id })}</div>
     <div class="card" style="border-left:5px solid #E08A2E;margin:0 0 12px"><span class="small">${esc(c.warn)}</span></div>
     <div class="card" style="text-align:left">${body}</div>
-    <button class="btn btn-primary btn-block" data-close="1" style="margin-top:12px">Понятно</button>`);
+    ${inToday && exAllowed(pe) ? `<button class="btn btn-primary btn-block" id="cxDone" style="margin-top:12px">${S.practiceDone.includes(id) ? 'Выполнено ✓ — закрыть' : 'Готово — комплекс выполнен'}</button>` : ''}
+    <button class="btn ${inToday ? 'btn-ghost' : 'btn-primary'} btn-block" data-close="1" style="margin-top:12px">${inToday ? 'Закрыть' : 'Понятно'}</button>`);
+  if ($('#cxDone')) $('#cxDone').addEventListener('click', () => { if (S.practiceDone.includes(id)) return closeSheet(); complete(pe); });
 }
 /* Группа уровня для подбора заданий: берём самый высокий (ближний к корпусу) уровень по конечности.
    Вычленения в суставе — отдельные группы: упражнения подбираются по фактически сохранённым суставам (правка врача, 11.2026).
@@ -3794,7 +3801,7 @@ function exsFor() {
   const list = leg(); arm().forEach(e => { if (!list.some(x => x.id === e.id)) list.push(e); });
   return list;
 }
-/* Возраст меняет подачу и объём обязательного комплекса дня; конкретную нагрузку всё равно назначает специалист */
+/* Возраст меняет подачу и объём обязательных упражнений; конкретную нагрузку назначает специалист в плане на 2 недели */
 const SENIOR_EXTRA = ['full', 'stairs', 'coord', 'turns', 'nordic']; // в старшем возрасте — не в обязательном комплексе, а по разрешению и со страховкой
 function ageAdjust(list) {
   const g = S.ageGroup;
@@ -3802,7 +3809,7 @@ function ageAdjust(list) {
   if (g === 'child') return list.map(e => ({ ...e, d: e.d + ' · вместе со взрослым, в игровой форме' }));
   return list;
 }
-function ageExtras() { // упражнения, вынесенные из комплекса дня для старшего возраста
+function ageExtras() { // упражнения, вынесенные из обязательных для старшего возраста (без плана)
   if (S.ageGroup !== 'senior') return [];
   return exsFor().map(exFix).filter(e => e && SENIOR_EXTRA.includes(e.id) && exAllowed(e));
 }
@@ -3810,7 +3817,7 @@ function ageExtras() { // упражнения, вынесенные из ком
 const EX_ARM_IDS = () => new Set([...EXS_ARM, ...EXS_SECONDARY_ARM, ...EXS_SECONDARY_COMMON_ARM, EXS_SECONDARY_UPGRADE.arm].filter(Boolean).map(e => e.id));
 const exLimb = e => { const b = typeof routeBranch === 'function' ? routeBranch() : 'both'; if (b === 'leg') return 'leg'; if (b === 'arm') return 'arm'; if (e && (e.limb === 'arm' || e.limb === 'leg')) return e.limb; return EX_ARM_IDS().has(e.id) ? 'arm' : 'leg'; }; // общие упражнения (дыхание) — к той конечности, что ампутирована
 function planFor(limb) { const f = S.flow || {}, p = f.plan || {}; return +(p[limb] != null ? p[limb] : (f.planLevel || 0)) || 0; }
-const exAllowed = e => planFor(exLimb(e)) > 0;
+const exAllowed = e => planFor(e && e._plan ? (e._plan.limb || exLimb(e)) : exLimb(e)) > 0; // пункт плана — допуск по его конечности
 const armBoth = () => (S.amp['R-arm'] && S.amp['L-arm']) || (S.pros || []).filter(p => prosLimb(p) === 'arm').length > 1;
 const armPassiveOnly = () => { const a = (S.pros || []).filter(p => prosLimb(p) === 'arm'); return a.length > 0 && a.every(p => p.hand === 'passive'); };
 function exFix(e) { // правки врача 08.12: пассивная кисть — без активного захвата; две руки — без «здоровой руки»
@@ -3823,30 +3830,138 @@ function exFix(e) { // правки врача 08.12: пассивная кис�
   return e;
 }
 const exsAll = () => ageAdjust(exsFor()).map(exFix).filter(Boolean);
-/* Куратор/специалист может отметить конкретные упражнения (S.flow.exPick.ids) — тогда в комплексе дня только они */
-const exPicked = e => { const p = (S.flow || {}).exPick; return !p || !p.ids || !p.ids.length || p.ids.includes(e.id); };
-/* Вся база упражнений, подходящих пациенту по конечности и уровню ампутации (все этапы; с протезом — и этапы обучения с протезом).
-   Из неё куратор выбирает комплекс; «сейчас по этапу» — то, что приложение предлагает само */
-const POOL_GRP = { now: 'Рекомендуется сейчас по этапу', pre: 'Другие упражнения до протеза', pros: 'С протезом', info: 'Из статей · описание проверяется врачом' };
-function exsPool() {
-  const b = routeBranch(), out = [], seen = new Set(), now = new Set(exsAll().map(e => e.id)), pros = hasProsthesis(), g = S.ageGroup;
-  const add = (list, limb, grp) => (list || []).forEach(e0 => {
-    if (!e0) return; const a = adaptEx(e0, levelGroup(limb)); if (!a) return;
-    let e = exFix({ ...a, limb: a.limb || limb }); if (!e || seen.has(e.id)) return; seen.add(e.id);
-    const d = e.d || 'Дозировку назначает специалист';
-    e = { ...e, d: g === 'senior' ? d + ' · в спокойном темпе, с отдыхом между подходами' : g === 'child' ? d + ' · вместе со взрослым, в игровой форме' : d,
-      poolGrp: now.has(e.id) ? 'now' : grp, seniorCare: g === 'senior' && SENIOR_EXTRA.includes(e.id) };
-    out.push(e);
-  });
-  if (b !== 'arm') { add(EXS_BASE, 'leg', 'pre'); if (pros) { add(EXS_SECONDARY_LEG, 'leg', 'pros'); add(EXS_SECONDARY_COMMON, 'leg', 'pros'); add([EXS_SECONDARY_UPGRADE.leg], 'leg', 'pros'); } }
-  if (b !== 'leg') { add(EXS_ARM, 'arm', 'pre'); if (pros) { add(EXS_SECONDARY_ARM, 'arm', 'pros'); add(EXS_SECONDARY_COMMON_ARM, 'arm', 'pros'); add([EXS_SECONDARY_UPGRADE.arm], 'arm', 'pros'); } }
-  EX_INFO.filter(i => (i.how || []).length && (b === 'both' || i.limb === b) && !(i.bothArmsHide && armBoth())).forEach(i => add([i], i.limb, 'info'));
+/* ============================================================
+   ПОЛНАЯ БАЗА УПРАЖНЕНИЙ ДЛЯ ВРАЧА И КУРАТОРА (exBase) — все упражнения для ноги и руки, независимо от пациента:
+   EXS_BASE, EXS_ARM, EXS_SECONDARY_*, EXS_SECONDARY_UPGRADE, EX_INFO и 22 комплекса из книги «Школа ходьбы на протезе».
+   Что не подходит пациенту — остаётся в списке с пометкой (warns) и никогда не отмечается заранее.
+   ============================================================ */
+const POOL_GRP = { now: 'Рекомендуется сейчас по этапу', pre: 'До протеза', pros: 'С протезом', book: 'Комплексы из книги «Школа ходьбы на протезе»', info: 'Из статей · описание проверяется врачом' };
+const XP_WARN = { other: 'Для другой конечности', level: 'Не по уровню ампутации пациента', passive: 'Не для пассивной кисти протеза', pros: 'Нужен протез', senior: 'Старший возраст — только по разрешению и со страховкой' };
+function exBase() {
+  const b = routeBranch(), pros = hasProsthesis(), senior = S.ageGroup === 'senior', out = [], seen = new Set();
+  const now = new Set(exsAll().map(e => exVKey(e)));
+  const cx = complexesFor(), cxFit = new Set([...cx.pre, ...cx.post].map(c => c.id));
+  const other = l => (b === 'leg' && l === 'arm') || (b === 'arm' && l === 'leg');
+  const add = (e0, limb, grp, needPros) => {
+    if (!e0) return; const info = EX_INFO.includes(e0), key = info ? e0.id : exVKey(e0, limb); if (seen.has(key)) return; seen.add(key);
+    const warns = [], lg = levelGroup(limb), v = e0.byLevel && (e0.byLevel[lg] || e0.byLevel['*']);
+    let e = v && !v.skip ? adaptEx(e0, lg) : { ...e0, byLevel: undefined };
+    if (other(limb)) warns.push('other');
+    else {
+      if (v && v.skip) warns.push('level');
+      const fx = exFix(e); if (!fx) warns.push(armPassiveOnly() && ['grip', 'grasp'].includes(e0.id) ? 'passive' : 'level'); else e = fx;
+      if (e0.bothArmsHide && armBoth() && !warns.includes('level')) warns.push('level');
+    }
+    if (needPros && !pros) warns.push('pros');
+    if (senior && SENIOR_EXTRA.includes(e0.id)) warns.push('senior');
+    out.push({ key, id: key, kind: 'ex', limb, grp: now.has(key) && !warns.length ? 'now' : grp, t: e.t, d: e.d || '', why: e.why || e.lead || '', how: (e.how || []).filter(Boolean), warn: e.warn || '', needsReview: !!e0.needsReview, warns });
+  };
+  EXS_BASE.forEach(e => add(e, 'leg', 'pre'));
+  [EXS_SECONDARY_COMMON, EXS_SECONDARY_LEG, [EXS_SECONDARY_UPGRADE.leg]].forEach(l => (l || []).forEach(e => add(e, 'leg', 'pros', true)));
+  BOOK_COMPLEXES.forEach(c => { const warns = [];
+    if (b === 'arm') warns.push('other'); else if (!cxFit.has(c.id)) warns.push('level');
+    if (/^post/.test(c.aud) && !pros) warns.push('pros');
+    out.push({ key: c.id, id: c.id, kind: 'book', limb: 'leg', grp: 'book', t: c.t, d: c.d, why: '', how: [], warn: c.warn, body: c.body, needsReview: false, warns }); });
+  EX_INFO.filter(i => i.limb === 'leg').forEach(i => add(i, 'leg', 'info'));
+  EXS_ARM.forEach(e => add(e, 'arm', 'pre'));
+  [EXS_SECONDARY_COMMON_ARM, EXS_SECONDARY_ARM, [EXS_SECONDARY_UPGRADE.arm]].forEach(l => (l || []).forEach(e => add(e, 'arm', 'pros', true)));
+  EX_INFO.filter(i => i.limb === 'arm').forEach(i => add(i, 'arm', 'info'));
   return out;
 }
-const exPickIds = () => { const p = (S.flow || {}).exPick; return p && p.ids && p.ids.length ? p.ids : null; };
-// комплекс дня — только с допуском; если куратор выбрал упражнения — именно они (из всей базы), в его порядке
-Object.defineProperty(globalThis, 'EXS', { get: () => { const ids = exPickIds(); if (!ids) return exsAll().filter(exAllowed); const pool = exsPool(); return ids.map(id => pool.find(e => e.id === id)).filter(Boolean).filter(exAllowed); } });
+window.exBase = exBase;
+
+/* ============================================================
+   ПЛАН УПРАЖНЕНИЙ НА 2 НЕДЕЛИ (S.flow.exPlan) — назначают врач и куратор. Не «комплекс на день»:
+   { from:'YYYY-MM-DD', days:14, by:'doc'|'cur'|'both', at, items:[{ id, kind:'ex'|'book', limb, sets, reps, unit, perDay, sched:'daily'|'alt'|[0–6, 0 = Пн], load, note }] }
+   Пустые числа — «по указанию специалиста»: приложение дозировку не придумывает. S.flow.exPick.ids держим в синхроне (старый формат).
+   ============================================================ */
+const PLAN_BY = { doc: 'врач', cur: 'куратор', both: 'врач и куратор', demo: 'демо' };
+const XP_WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const xpParse = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || '')); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const xpAdd = (iso, n) => { const d = xpParse(iso); d.setDate(d.getDate() + n); return dkey(d); };
+const xpDiff = (a, b) => Math.round((xpParse(b) - xpParse(a)) / 864e5);
+const xpDM = iso => iso ? iso.slice(8, 10) + '.' + iso.slice(5, 7) : '';
+const xpWdOf = iso => (xpParse(iso).getDay() + 6) % 7;
+const xpW = (n, a, b, c) => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
+const xpNum = v => { const n = Math.round(+v); return n > 0 ? n : 0; };
+function xpItemNew(id) {
+  const bk = BOOK_COMPLEXES.some(c => c.id === id), r = bk ? null : exRaw(id);
+  return { id, kind: bk ? 'book' : 'ex', limb: bk ? 'leg' : (r ? r.limb : 'leg'), sets: '', reps: '', unit: 'раз', perDay: '', sched: 'daily', load: '', note: '' };
+}
+function exPlanMigrate() { // старое назначение (exPick) → план на 2 недели без дозировок
+  const f = S.flow; if (!f || f.exPlan || !f.exPick || !(f.exPick.ids || []).length) return;
+  const from = xpParse(f.exPick.at) ? f.exPick.at : todayKey();
+  f.exPlan = { from, days: 14, by: f.exPick.demo ? 'demo' : 'cur', at: from, migrated: 1, items: f.exPick.ids.map(xpItemNew) };
+  if (f.exPick.demo) f.exPlan.demo = 1;
+}
+const xpSchedT = s => s === 'alt' ? 'через день' : Array.isArray(s) && s.length ? s.slice().sort().map(i => XP_WD[i]).join(', ') : 'ежедневно';
+function xpScheduled(it, iso, p) {
+  const i = xpDiff(p.from, iso); if (i < 0 || i >= (+p.days || 14)) return false;
+  const s = it.sched || 'daily'; if (s === 'alt') return i % 2 === 0; if (Array.isArray(s)) return !s.length || s.includes(xpWdOf(iso)); return true;
+}
+/* Состояние плана на дату: none · future · active (есть упражнения) · rest (по плану отдых) · ended */
+function xpState(iso, plan) {
+  if (!plan) exPlanMigrate();
+  const p = plan || (S.flow || {}).exPlan; iso = iso || todayKey();
+  if (!p || !(p.items || []).length || !xpParse(p.from)) return { state: 'none', p: null, todayItems: [], next: [] };
+  const days = +p.days || 14, end = xpAdd(p.from, days - 1), i = xpDiff(p.from, iso);
+  const stopped = p.endedAt && iso >= p.endedAt, to = stopped ? xpAdd(p.endedAt, -1) : end;
+  const st = stopped || i >= days ? 'ended' : i < 0 ? 'future' : null;
+  const todayItems = st ? [] : p.items.filter(it => xpScheduled(it, iso, p));
+  const next = []; if (st !== 'ended') for (let k = Math.max(i + 1, 0); k < days && next.length < 4; k++) { const d = xpAdd(p.from, k), n = p.items.filter(it => xpScheduled(it, d, p)).length; if (n) next.push({ d, n }); }
+  return { state: st || (todayItems.length ? 'active' : 'rest'), p, days, from: p.from, to, dayN: i + 1, left: xpDiff(iso, to), todayItems, next, by: PLAN_BY[p.by] || p.by || 'куратор' };
+}
+/* Для куратора: план заканчивается через 2 дня / закончился — пометка в списке и карточке */
+function xpEndFlag(plan, iso) {
+  const x = xpState(iso, plan); if (x.state === 'none' || x.state === 'future') return '';
+  if (x.state === 'ended') return 'План упражнений закончился ' + xpDM(x.to);
+  if (x.left > 2) return '';
+  return x.left ? `План заканчивается через ${x.left} ${xpW(x.left, 'день', 'дня', 'дней')}` : 'План заканчивается сегодня';
+}
+window.xpEndFlag = xpEndFlag;
+/* Дозировка словами — только из того, что ввёл специалист */
+function xpDose(it) {
+  const sets = xpNum(it.sets), reps = xpNum(it.reps), per = xpNum(it.perDay), u = it.unit || 'раз'; let main = '';
+  if (sets) main = `${sets} ${xpW(sets, 'подход', 'подхода', 'подходов')}`;
+  if (reps) main += (main ? ' × ' : '') + `${reps} ${u === 'раз' ? xpW(reps, 'раз', 'раза', 'раз') : u}`;
+  return [main, per ? `${per} ${xpW(per, 'раз', 'раза', 'раз')} в день` : ''].filter(Boolean).join(' · ');
+}
+/* Пункт плана → упражнение для «Практики» и тренера: текст под уровень пациента, дозировка из плана */
+function xpEx(it) {
+  let e;
+  if (it.kind === 'book') { const c = BOOK_COMPLEXES.find(x => x.id === it.id); if (!c) return null;
+    e = { id: c.id, kind: 'book', t: c.t, why: c.d, how: [], warn: c.warn, img: c.img, limb: 'leg', vlen: '', cxd: c.d };
+  } else { const r = exRaw(it.id); if (!r) return null;
+    const a = r.info ? r.e : (adaptEx(r.e, levelGroup(r.limb)) || r.e); e = { ...(exFix(a) || a), byLevel: undefined, limb: it.limb || r.limb, id: it.id, _info: r.info ? 1 : undefined }; }
+  const dose = xpDose(it), reps = xpNum(it.reps), u = it.unit || 'раз';
+  return { ...e, _key: it.id, _plan: it, dose, dHint: e.d || '', d: dose || 'по указанию специалиста',
+    type: e.kind === 'book' ? 'book' : !reps ? 'free' : u === 'раз' ? 'reps' : 'time', val: !reps ? 0 : u === 'мин' ? reps * 60 : reps };
+}
+const xpPlanExs = () => { const x = xpState(); return x.p ? x.p.items.map(xpEx).filter(Boolean) : []; };
+/* Упражнения на сегодня: по плану — только запланированные на сегодня; без плана, но с допуском — как раньше, по этапу */
+Object.defineProperty(globalThis, 'EXS', { get: () => { const x = xpState(); if (x.state !== 'none') return x.todayItems.map(xpEx).filter(Boolean).filter(exAllowed); return exsAll().filter(exAllowed); } });
 const exsIntro = () => exsAll().filter(e => !exAllowed(e)); // без допуска — ознакомление
+const exPickIds = () => { const x = xpState(); return x.p ? x.p.items.map(it => it.id) : null; };
+/* Сохранить план (кабинет службы): план + exPick в синхроне + допуск по конечностям из плана */
+function exPlanSave(plan) {
+  const f = S.flow || (S.flow = {}); f.exPlan = plan;
+  f.exPick = { ids: plan.items.map(it => it.id), at: plan.at || todayKey(), from: plan.from, days: plan.days };
+  const limbs = new Set(plan.items.map(it => it.limb || 'leg'));
+  f.plan = Object.assign({ leg: planFor('leg'), arm: planFor('arm') }, f.plan || {}); delete f.planLevel;
+  ['leg', 'arm'].forEach(l => { if (limbs.has(l) && !f.plan[l]) f.plan[l] = 1; });
+  return f.plan;
+}
+window.exPlanSave = exPlanSave;
+/* Напоминание пациенту за 2 дня до конца плана — один раз на план */
+function xpTick() {
+  const x = xpState(); if (!x.p || x.p.demo || x.state === 'none' || x.state === 'ended' || x.state === 'future') return x;
+  if (x.left <= 2 && x.p.warned !== x.to && typeof pushNotif === 'function') {
+    x.p.warned = x.to;
+    pushNotif({ k: 'ex', t: x.left ? `План упражнений заканчивается через ${x.left} ${xpW(x.left, 'день', 'дня', 'дней')}` : 'Сегодня последний день плана упражнений', d: `План до ${xpDM(x.to)}. Куратор назначит следующий — если не связался, напишите или позвоните ему.`, w: 'сейчас' });
+    if (typeof updateNotifDot === 'function') updateNotifDot();
+  }
+  return x;
+}
 function practiceSubtitle() {
   const b = routeBranch(), lvl = ampList()[0]?.toLowerCase();
   if (hasProsthesis()) return 'Упражнения по плану специалиста и ежедневный уход за культёй и гильзой. Уровень нагрузки меняет только специалист.';
@@ -3876,29 +3991,58 @@ function pxRing(pct) { // кольцо прогресса комплекса (м
 /* Тестовая версия (без сервера службы): можно сразу посмотреть комплекс упражнений, не дожидаясь куратора */
 const isTestBuild = () => !(window.OSNOVA_API && window.OSNOVA_API.on && window.OSNOVA_API.on());
 function demoExOn() {
-  const f = S.flow || (S.flow = {}), all = exsAll(), limbs = [...new Set(all.map(exLimb))];
-  f.demoPrev = JSON.stringify({ plan: f.plan || null, exPick: f.exPick || null });
-  f.plan = Object.assign({ leg: 0, arm: 0 }, f.plan || {}); limbs.forEach(l => { if (!f.plan[l]) f.plan[l] = 1; });
-  const d = new Date(), iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  f.exPick = { ids: all.slice(0, 4).map(e => e.id), at: iso, demo: 1 }; f.demoEx = 1;
-  toast('Демо-комплекс включён — так он выглядит, когда куратор назначит упражнения'); renderPractice(); renderAside();
+  const f = S.flow || (S.flow = {}), all = exsAll().filter(e => routeBranch() === 'both' || exLimb(e) === routeBranch()), t = todayKey();
+  f.demoPrev = JSON.stringify({ plan: f.plan || null, exPick: f.exPick || null, exPlan: f.exPlan || null });
+  const items = (all.length ? all : exsAll()).slice(0, 4).map(e => xpItemNew(exVKey(e)));
+  exPlanSave({ from: t, days: 14, by: 'demo', at: t, demo: 1, items }); f.exPick.demo = 1; f.demoEx = 1;
+  toast('Демо-план включён — так он выглядит, когда врач и куратор назначат упражнения'); renderPractice(); renderAside();
 }
 function demoExOff() {
   const f = S.flow || {}; if (!f.demoEx) return;
-  const prev = JSON.parse(f.demoPrev || '{}'); if (prev.exPick) f.exPick = prev.exPick; else delete f.exPick; f.plan = prev.plan || { leg: 0, arm: 0 }; delete f.demoEx; delete f.demoPrev;
-  toast('Демо-комплекс выключен'); renderPractice(); renderAside();
+  const prev = JSON.parse(f.demoPrev || '{}');
+  if (prev.exPick) f.exPick = prev.exPick; else delete f.exPick;
+  if (prev.exPlan) f.exPlan = prev.exPlan; else delete f.exPlan;
+  f.plan = prev.plan || { leg: 0, arm: 0 }; delete f.demoEx; delete f.demoPrev;
+  toast('Демо-план выключен'); renderPractice(); renderAside();
 }
-const exPickInfo = () => { const p = (S.flow || {}).exPick; if (p && p.demo) return 'Демо-комплекс тестовой версии'; return p && p.at ? 'Назначил куратор · ' + String(p.at).split('-').reverse().slice(0, 2).join('.') : 'Согласовано со специалистом'; };
+const exPickInfo = () => { const x = xpState(); if (x.p && x.p.demo) return 'Демо-план тестовой версии';
+  return x.p ? `Назначил: ${x.by} · план до ${xpDM(x.to)}` : 'Согласовано со специалистом'; };
+/* Полоска дней плана: дата, точка — есть упражнения, галочка — выполнено (по отметкам «Практики» и дневника) */
+function xpDayDone(iso, x) {
+  const ids = x.p.items.filter(it => xpScheduled(it, iso, x.p)).map(it => it.id); if (!ids.length) return null;
+  if (((S.game || {}).days || []).includes(iso)) return 'all';
+  const done = iso === todayKey() ? S.practiceDone : ((S.diary || {})[iso] || {}).done || [];
+  const n = ids.filter(id => done.includes(id)).length; return n === ids.length ? 'all' : n ? 'part' : 'none';
+}
+const xpPeriodT = d => d === 14 ? '2 недели' : d === 7 ? '1 неделю' : d % 7 === 0 ? `${d / 7} ${xpW(d / 7, 'неделю', 'недели', 'недель')}` : `${d} ${xpW(d, 'день', 'дня', 'дней')}`;
+function xpHeadCard(x) {
+  const t = todayKey(), cells = [];
+  for (let k = 0; k < x.days; k++) { const d = xpAdd(x.from, k), st = xpDayDone(d, x), past = d < t, isT = d === t, off = x.p.endedAt && d >= x.p.endedAt;
+    cells.push(`<li class="xp-c${st ? ' is-sched' : ''}${st === 'all' ? ' is-done' : st === 'part' ? ' is-part' : ''}${isT ? ' is-today' : ''}${past ? ' is-past' : ''}${off ? ' is-off' : ''}"${isT ? ' aria-current="date"' : ''}>
+      <span class="xp-wd">${XP_WD[xpWdOf(d)]}</span><span class="xp-dd num">${+d.slice(8, 10)}</span><span class="xp-mk" aria-hidden="true"></span>
+      <span class="sr-only">${xpDM(d)}${isT ? ', сегодня' : ''}: ${off ? 'план завершён' : !st ? 'отдых' : st === 'all' ? 'выполнено' : st === 'part' ? 'выполнено частично' : 'упражнения по плану'}</span></li>`); }
+  const dayT = x.state === 'future' ? `начнётся ${xpDM(x.from)}` : x.state === 'ended' ? `закончился ${xpDM(x.to)}` : `день ${x.dayN} из ${x.days}`;
+  return `<section class="card xp-head" aria-label="План упражнений">
+    <div class="eyebrow">План на ${xpPeriodT(x.days)}</div>
+    <b class="xp-period">${xpDM(x.from)}–${xpDM(x.to)} · ${dayT}</b>
+    <span class="small muted xp-by">Назначил: ${esc(x.by)}${x.p.demo ? ' · тестовая версия' : ''}</span>
+    <ol class="xp-strip">${cells.join('')}</ol>
+    <p class="small muted xp-legend"><span class="xp-lg xp-lg-s" aria-hidden="true"></span>упражнения по плану <span class="xp-lg xp-lg-d" aria-hidden="true"></span>выполнено</p>
+  </section>`;
+}
+const xpNextT = x => x.next.length ? x.next.map(n => `<li><b>${XP_WD[xpWdOf(n.d)]} ${xpDM(n.d)}</b> — ${n.n} ${exWord(n.n)}</li>`).join('') : '';
 function renderPractice() {
+  const x = xpTick(), planOn = x.state !== 'none';
   const done = EXS.filter(e => S.practiceDone.includes(e.id)).length, allDone = EXS.length > 0 && done === EXS.length;
-  const N = EXS.length, has = N > 0, cur = EXS.find(e => !S.practiceDone.includes(e.id)), mins = EXS.reduce((a, e) => a + exMinutes(e), 0);
+  const N = EXS.length, has = N > 0, cur = EXS.find(e => !S.practiceDone.includes(e.id)), mins = planOn ? 0 : EXS.reduce((a, e) => a + exMinutes(e), 0);
   const week = (() => { let n = 0; for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const k = dkey(d), x = S.diary && S.diary[k];
     if (i === 0 ? allDone : x && Math.max((x.done || []).length, x.doneCount || 0) >= EXS.length) n++; } return n; })();
+  const extra = e => e._plan ? `${e._plan.load ? `<span class="px-load">Нагрузка: ${esc(e._plan.load)}</span>` : ''}${e._plan.note ? `<span class="px-cmt">Комментарий: ${esc(e._plan.note)}</span>` : ''}` : '';
   const exList = () => EXS.map(e => `<div class="ex ${S.practiceDone.includes(e.id) ? 'is-done' : ''}">
         <div class="ex-ic">${svg(ic.practice)}</div>
-        <div style="flex:1;min-width:0"><b>${e.t}${S.practiceDone.includes(e.id)
-          ? ' <span style="color:var(--ok,#2E9E6B);font-weight:700" aria-label="выполнено">✓</span>' : ''}</b><span>${e.d}</span></div>
-        <button class="ex-play" data-ex="${e.id}" aria-label="${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}: ${e.t}">${svg(ic.play)}</button>
+        <div style="flex:1;min-width:0"><b>${esc(e.t)}${S.practiceDone.includes(e.id)
+          ? ' <span style="color:var(--ok,#2E9E6B);font-weight:700" aria-label="выполнено">✓</span>' : ''}</b><span>${esc(e.d)}</span>${extra(e)}</div>
+        <button class="ex-play" data-ex="${esc(e.id)}" aria-label="${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}: ${esc(e.t)}">${svg(ic.play)}</button>
       </div>`).join('');
   const note = `${isCarer() ? 'Упражнения выполняет ваш близкий, вы помогаете и страхуете. ' : ''}${practiceSubtitle()} Пропуск не обнуляет прогресс.`;
   const infoCards = `${ageModeCard()}
@@ -3910,20 +4054,21 @@ function renderPractice() {
         <span class="px-prog-who"><span class="px-ok-ic" aria-hidden="true"></span>${esc(exPickInfo())}</span></div>
       ${pxRing(Math.round(done / N * 100))}
     </section>
-    <section class="card px-list" aria-label="Упражнения комплекса">
+    <section class="card px-list" aria-label="${planOn ? 'Упражнения на сегодня по плану' : 'Упражнения на сегодня'}">
       <ol class="px-rows">${EXS.map((e, i) => { const ok = S.practiceDone.includes(e.id), isCur = cur && cur.id === e.id;
         return `<li><button type="button" class="px-row${ok ? ' is-done' : ''}${isCur ? ' is-cur' : ''}" data-tr="${esc(e.id)}"${isCur ? ' aria-current="step"' : ''}
           aria-label="${i + 1}. ${esc(e.t)}, ${esc(e.d)}${ok ? ' — выполнено' : isCur ? ' — следующее' : ''}">
           <span class="px-st" aria-hidden="true">${ok ? '<img src="img/icp/check.svg" alt="">' : isCur ? '<img src="img/icp/play.svg" alt="">' : i + 1}</span>
-          <span class="px-tx"><b>${esc(e.t)}</b><span>${esc(e.d)}</span></span><span class="px-chev" aria-hidden="true"></span></button></li>`; }).join('')}</ol>
+          <span class="px-tx"><b>${esc(e.t)}</b><span>${esc(e.d)}</span>${extra(e)}</span><span class="px-chev" aria-hidden="true"></span></button></li>`; }).join('')}</ol>
     </section>
-    <button type="button" class="btn btn-primary btn-block px-start" data-tr-start="1">${svg(ic.play, 'ck')} ${done ? `Продолжить · ${done + 1} из ${N}` : 'Начать комплекс'}</button>
+    <button type="button" class="btn btn-primary btn-block px-start" data-tr-start="1">${svg(ic.play, 'ck')} ${done ? `Продолжить · ${done + 1} из ${N}` : 'Начать упражнения'}</button>
     <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>`;
   const dayDone = () => `<section class="card day-done" aria-live="polite">
         <div class="day-done-ic" aria-hidden="true">✓</div>
         <div style="flex:1;min-width:0"><div class="eyebrow" style="color:var(--ok,#2E9E6B)">Сегодня выполнено</div>
-          <h3 style="margin:4px 0 6px;font-size:1.15rem">Комплекс дня выполнен — ${EXS.length} из ${EXS.length}</h3>
-          <p class="small muted" style="margin:0">Завтра отметки обнулятся — комплекс на новый день. За последние 7 дней комплекс выполнен ${week} ${week % 10 === 1 && week !== 11 ? 'день' : [2, 3, 4].includes(week % 10) && ![12, 13, 14].includes(week) ? 'дня' : 'дней'}.</p></div>
+          <h3 style="margin:4px 0 6px;font-size:1.15rem">Упражнения на сегодня выполнены — ${EXS.length} из ${EXS.length}</h3>
+          <p class="small muted" style="margin:0">${planOn ? (x.next.length ? `Следующие упражнения по плану: ${XP_WD[xpWdOf(x.next[0].d)]} ${xpDM(x.next[0].d)}.` : `План действует до ${xpDM(x.to)}.`) + ' Отметки дней — в полоске плана.'
+            : `Завтра отметки обнулятся. За последние 7 дней упражнения выполнены ${week} ${week % 10 === 1 && week !== 11 ? 'день' : [2, 3, 4].includes(week % 10) && ![12, 13, 14].includes(week) ? 'дня' : 'дней'}.`}</p></div>
       </section>
       <div class="card">
         <b style="display:block;margin-bottom:6px">Что дальше</b>
@@ -3932,10 +4077,28 @@ function renderPractice() {
       </div>
       <details class="card day-repeat px-repeat"><summary><b>Повторить упражнение</b></summary>${exList()}</details>
       <button type="button" class="btn btn-ghost btn-block px-curbtn" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>`;
-  $('#scr-practice').innerHTML = `${has ? `
+  const restCard = () => x.state === 'ended' ? `<section class="card xp-end" aria-live="polite">
+      <b class="xp-end-t">План закончился ${xpDM(x.to)}. Куратор назначит следующий</b>
+      <p class="small muted" style="margin:6px 0 12px">Упражнения из прошедшего плана больше не показываются как задания на сегодня. Новый план с нагрузкой на следующие недели определяют врач и куратор — если куратор ещё не связался, напишите или позвоните ему.</p>
+      <button type="button" class="btn btn-primary btn-block" data-xp-contact="1">Связаться с куратором</button></section>`
+    : `<section class="card xp-rest" aria-live="polite">
+      <b class="xp-end-t">${x.state === 'future' ? `План начнётся ${xpDM(x.from)}` : 'Сегодня по плану отдых'}</b>
+      <p class="small muted" style="margin:6px 0 8px">${x.state === 'future' ? 'До начала плана упражнения не назначены.' : 'Отдых — тоже часть плана: врач и куратор распределили нагрузку по дням.'}</p>
+      ${x.next.length ? `<div class="eyebrow" style="margin-top:4px">Ближайшие дни с упражнениями</div><ul class="xp-next">${xpNextT(x)}</ul>` : `<p class="small muted" style="margin:0">До конца плана (${xpDM(x.to)}) занятий больше нет.</p>`}
+      <button type="button" class="btn btn-ghost btn-block" data-xp-contact="1" style="margin-top:10px">Связаться с куратором</button></section>`;
+  $('#scr-practice').innerHTML = `${planOn ? `
     <div class="px-head">
+      <div class="eyebrow">Сегодня · ${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+      <h2 style="font-size:1.6rem;margin-top:6px">${has ? 'Упражнения на сегодня по плану' : x.state === 'ended' ? 'План упражнений закончился' : 'Упражнения по плану'}</h2>
+      ${has ? `<p class="px-sub">${N} ${exWord(N)} · дозировку назначил специалист</p>` : ''}
+    </div>
+    ${xpHeadCard(x)}
+    ${has ? (allDone ? dayDone() : dayList()) : restCard()}
+    <div id="pxHeroSlot"></div>
+    <p class="small muted px-note">${note}</p>
+    ${infoCards}` : has ? `    <div class="px-head">
       <div class="eyebrow">Сегодня · ${routeDay()}-й день с регистрации</div>
-      <h2 style="font-size:1.6rem;margin-top:6px">Комплекс на сегодня</h2>
+      <h2 style="font-size:1.6rem;margin-top:6px">Упражнения на сегодня</h2>
       <p class="px-sub">${N} ${exWord(N)}${mins ? ` · ~${mins} мин` : ''}</p>
     </div>
     ${allDone ? dayDone() : dayList()}
@@ -3944,17 +4107,17 @@ function renderPractice() {
     ${infoCards}` : `
     <div style="margin:6px 0 16px">
       <div class="eyebrow">Сегодня · ${routeDay()}-й день с регистрации</div>
-      <h2 style="font-size:1.5rem;margin-top:6px">Комплекс упражнений на день</h2>
+      <h2 style="font-size:1.5rem;margin-top:6px">Упражнения по плану</h2>
       <p class="small muted" style="margin:6px 0 0">${note}</p>
     </div>
     ${infoCards}
-    <div class="card" style="border-left:5px solid #e8a33a"><b style="font-size:1.02rem">Комплекс дня ещё не назначен</b>
-      <p class="small muted" style="margin:6px 0 0">Упражнения откроются, когда специалист согласует план — отдельно для ноги и для руки. Пока можно ознакомиться с ними ниже и обсудить с врачом.</p>${isTestBuild() ? `<div class="demo-ex"><button type="button" class="btn btn-primary btn-block" data-demo-ex="on">Посмотреть, как работает комплекс</button><p class="small muted">Тестовая версия: включит пример комплекса из 4 упражнений без назначения куратора. Выключить можно в любой момент.</p></div>` : ''}</div>`}
+    <div class="card" style="border-left:5px solid #e8a33a"><b style="font-size:1.02rem">План упражнений ещё не назначен</b>
+      <p class="small muted" style="margin:6px 0 0">Врач и куратор назначат план на 2 недели вперёд: какие упражнения, подходы, повторы и нагрузку. Пока можно ознакомиться с упражнениями ниже и обсудить их с врачом.</p>${isTestBuild() ? `<div class="demo-ex"><button type="button" class="btn btn-primary btn-block" data-demo-ex="on">Посмотреть, как работает план</button><p class="small muted">Тестовая версия: включит пример плана на 2 недели из 4 упражнений без назначения куратора. Выключить можно в любой момент.</p></div>` : ''}</div>`}
     ${exsIntro().length ? `<details class="card day-repeat" ${EXS.length ? '' : 'open'}><summary><b>Для ознакомления — до согласования со специалистом · ${exsIntro().length}</b></summary>
       <p class="small muted" style="margin:0 0 8px">Эти упражнения пока нельзя выполнять: допуск ${[...new Set(exsIntro().map(exLimb))].map(l => l === 'arm' ? 'для руки' : 'для ноги').join(' и ')} не согласован. Прочитайте и обсудите с врачом или куратором.</p>
       ${exsIntro().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Прочитать: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
-    ${ageExtras().length ? `<details class="card day-repeat"><summary><b>Дополнительно — только с разрешения специалиста</b></summary>
-      <p class="small muted" style="margin:0 0 8px">В старшем возрасте эти упражнения не входят в обязательный комплекс дня. Выполняйте их, если специалист разрешил, — со страховкой и у опоры.</p>
+    ${ageExtras().length && !planOn ? `<details class="card day-repeat"><summary><b>Дополнительно — только с разрешения специалиста</b></summary>
+      <p class="small muted" style="margin:0 0 8px">В старшем возрасте эти упражнения не входят в обязательные упражнения на день. Выполняйте их, если специалист разрешил, — со страховкой и у опоры.</p>
       ${ageExtras().map(e => `<div class="ex"><div class="ex-ic">${svg(ic.practice)}</div><div style="flex:1;min-width:0"><b>${e.t}</b><span>${e.d}</span></div><button class="ex-play" data-ex="${e.id}" aria-label="Открыть: ${e.t}">${svg(ic.play)}</button></div>`).join('')}</details>` : ''}
     ${complexesCard()}
     ${(() => { seedDiary(); syncPracticeToDiary();
@@ -3979,8 +4142,9 @@ function renderPractice() {
       <p class="small muted" style="margin:0 0 12px">Если появились приступы — отметьте их в дневнике и расскажите врачу: физиотерапию и план меняет специалист.</p>
       <button class="btn btn-ghost btn-block" data-report="1">Отметить фантомную боль</button>
     </div>`;
-  if (S.flow && S.flow.demoEx && EXS.length) $('#scr-practice').insertAdjacentHTML('afterbegin', `<div class="demo-bar" role="status"><span><b>Демо-режим тестовой версии.</b> Комплекс показан для проверки, его не назначал куратор.</span><button type="button" class="btn btn-ghost" data-demo-ex="off">Выключить</button></div>`);
+  if (S.flow && S.flow.demoEx && planOn) $('#scr-practice').insertAdjacentHTML('afterbegin', `<div class="demo-bar" role="status"><span><b>Демо-режим тестовой версии.</b> План показан для проверки, его не назначали врач и куратор.</span><button type="button" class="btn btn-ghost" data-demo-ex="off">Выключить</button></div>`);
   $$('[data-demo-ex]').forEach(b => b.addEventListener('click', () => b.dataset.demoEx === 'on' ? demoExOn() : demoExOff()));
+  $$('#scr-practice [data-xp-contact]').forEach(b => b.addEventListener('click', () => (window.openCuratorContact || openCurator)()));
   $$('[data-ex]').forEach(b => b.addEventListener('click', () => openEx(b.dataset.ex)));
   $$('#scr-practice [data-tr]').forEach(b => b.addEventListener('click', () => openTrainer(b.dataset.tr)));
   $$('#scr-practice [data-tr-start]').forEach(b => b.addEventListener('click', () => openTrainer()));
@@ -4156,10 +4320,24 @@ function openPain() {
 }
 
 let timer = null;
+/* Назначение специалиста к упражнению плана: дозировка, дни, нагрузка, комментарий */
+function xpRxCard(e) {
+  const it = e && e._plan; if (!it) return '';
+  return `<div class="card xp-rx"><div class="eyebrow">Назначение по плану</div>
+    <p class="xp-rx-d"><b>${esc(e.dose || 'Дозировка — по указанию специалиста')}</b></p>
+    <p class="small" style="margin:4px 0 0">Дни: ${esc(xpSchedT(it.sched))}</p>
+    ${it.load ? `<p class="small" style="margin:4px 0 0">Нагрузка: ${esc(it.load)}</p>` : ''}
+    ${it.note ? `<p class="small" style="margin:4px 0 0">Комментарий: ${esc(it.note)}</p>` : ''}
+    ${!e.dose && e.dHint ? `<p class="small muted" style="margin:6px 0 0">В описании упражнения: ${esc(e.dHint)}. Точную дозировку уточните у специалиста.</p>` : ''}</div>`;
+}
+window.xpRxCard = xpRxCard;
 function openEx(id) {
-  const e = EXS.find(x => x.id === id) || ageExtras().find(x => x.id === id) || exsIntro().find(x => x.id === id);
+  let e = EXS.find(x => x.id === id) || ageExtras().find(x => x.id === id) || exsIntro().find(x => x.id === id), notToday = false;
+  if (!e) { e = xpPlanExs().find(x => x.id === id); notToday = !!e; } // из плана, но не на сегодня — только прочитать
   if (!e) return;
-  const intro = !exAllowed(e); // без допуска специалиста — только прочитать
+  if (e.kind === 'book') return openComplex(e.id, e);
+  const intro = !exAllowed(e) || notToday; // без допуска специалиста или не по плану сегодня — только прочитать
+  const free = e.type === 'free'; // в плане нет чисел — дозировку говорит специалист, таймер не придумываем
   let left = e.val, run = false;
   sheet(`
     <div class="sheet-head">
@@ -4167,7 +4345,8 @@ function openEx(id) {
       <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button>
     </div>
     ${e.img ? `<figure class="art-cover"><img src="img/ex/${e.img}.jpg" alt="" onerror="this.parentNode.remove()"></figure>` : ''}
-    ${e.id === 'bandage' ? bandageBySide(EXS_ARM.some(x => x.id === 'bandage' && x.article === e.article) ? 'arm' : 'leg') : ''}
+    ${e.id === 'bandage' || e.id === 'arm:bandage' ? bandageBySide(e.id === 'arm:bandage' || EXS_ARM.some(x => x.id === 'bandage' && x.article === e.article) ? 'arm' : 'leg') : ''}
+    ${xpRxCard(e)}
     <div class="player">
       <div class="player-stage" id="exStage">
         <img class="i3d ${H.dataset.motion === 'off' ? '' : 'pulse'}" src="${A3D.practice}" alt="" aria-hidden="true">
@@ -4176,26 +4355,29 @@ function openEx(id) {
           <span class="vid-time">${e.vlen}</span><div class="vidbar"><i></i></div>
         </div>
       </div>
-      <div class="counter" id="exCount">${e.type === 'time' ? fmt(left) : left}</div>
-      <div class="count-sub">${e.type === 'time' ? 'осталось' : 'подходов осталось'}</div>
-      ${intro ? `<div class="card" style="margin:20px 0 0;border-left:5px solid #e8a33a"><b>Только для ознакомления</b><p class="small muted" style="margin:4px 0 0">Выполнять это упражнение можно после того, как специалист согласует план для ${exLimb(e) === 'arm' ? 'руки' : 'ноги'}. Покажите его врачу или куратору.</p></div>` : `<div style="display:flex;gap:10px;margin:20px 0 0">
-        <button class="btn btn-primary" style="flex:1" id="exPlay">${svg(ic.play, 'ck')} ${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}</button>
-        <button class="btn btn-ghost" id="exDone">Готово</button>
+      ${free ? `<div class="count-sub" style="margin-top:14px">${esc(e.d)}</div>` : `<div class="counter" id="exCount">${e.type === 'time' ? fmt(left) : left}</div>
+      <div class="count-sub">${e.type === 'time' ? 'осталось' : e._plan ? 'повторов осталось' : 'подходов осталось'}</div>`}
+      ${notToday ? `<div class="card" style="margin:20px 0 0;border-left:5px solid #e8a33a"><b>Сегодня не по плану</b><p class="small muted" style="margin:4px 0 0">${(() => { const x = xpState(), d = x.p && Array.from({ length: x.days }, (_, k) => xpAdd(x.from, k)).find(d => d > todayKey() && xpScheduled(e._plan, d, x.p)); return d ? `Следующий раз по плану: ${XP_WD[xpWdOf(d)]} ${xpDM(d)}.` : 'В этом плане занятий с этим упражнением больше нет.'; })()} Можно прочитать описание заранее.</p></div>`
+      : intro ? `<div class="card" style="margin:20px 0 0;border-left:5px solid #e8a33a"><b>Только для ознакомления</b><p class="small muted" style="margin:4px 0 0">Выполнять это упражнение можно после того, как специалист согласует план для ${exLimb(e) === 'arm' ? 'руки' : 'ноги'}. Покажите его врачу или куратору.</p></div>` : `<div style="display:flex;gap:10px;margin:20px 0 0">
+        ${free ? '' : `<button class="btn btn-primary" style="flex:1" id="exPlay">${svg(ic.play, 'ck')} ${S.practiceDone.includes(e.id) ? 'Повторить' : 'Начать'}</button>`}
+        <button class="btn ${free ? 'btn-primary' : 'btn-ghost'}" id="exDone"${free ? ' style="flex:1"' : ''}>Готово</button>
       </div>`}
       <div style="margin-top:10px">${videoSlot(e)}</div>
       <button type="button" class="btn btn-ghost btn-block ex-cur" style="margin-top:10px" id="exCur"><span class="px-cur-ic" aria-hidden="true"></span>Обсудить это упражнение с куратором</button>
     </div>
     
     <div class="card" style="margin-top:18px;text-align:left">
-      <b style="font-size:.95rem">Для чего это нужно</b>
-      <p class="small muted" style="margin:6px 0 14px">${e.why}</p>
+      ${e.why ? `<b style="font-size:.95rem">Для чего это нужно</b>
+      <p class="small muted" style="margin:6px 0 14px">${e.why}</p>` : ''}
+      ${e.needsReview ? '<p class="exi-review small">Описание из материалов «Основы». Проверяется врачом.</p>' : ''}
       <b style="font-size:.95rem">Как выполнять</b>
-      ${e.how.map((h, i) => `<div style="display:flex;gap:12px;padding:9px 0"><span class="num" style="color:var(--blue);width:18px;flex:none">${i + 1}</span><span class="small">${h}</span></div>`).join('')}
-      <div style="border-top:1px solid var(--line);margin-top:8px;padding-top:10px">
+      ${(e.how || []).length ? e.how.map((h, i) => `<div style="display:flex;gap:12px;padding:9px 0"><span class="num" style="color:var(--blue);width:18px;flex:none">${i + 1}</span><span class="small">${h}</span></div>`).join('') : '<p class="small muted" style="margin:6px 0 0">Как выполнять — покажет специалист.</p>'}
+      ${e.warn ? `<p class="small" style="margin:10px 0 0;color:#9A5B00">${esc(e.warn)}</p>` : ''}
+      ${e.article ? `<div style="border-top:1px solid var(--line);margin-top:8px;padding-top:10px">
         <button class="doc kb" id="exHandbookArticle" type="button" aria-label="Открыть статью «${e.t}» в справочнике">
           <span style="flex:1;min-width:0"><b style="font-size:.93rem">Полный материал</b></span><span style="color:var(--blue)" aria-hidden="true">→</span>
         </button>
-      </div>
+      </div>` : ''}
     </div>`);
   if ($('#exVideo')) $('#exVideo').addEventListener('click', function () {
     const stage = $('#exStage');
@@ -4211,7 +4393,7 @@ function openEx(id) {
       requestAnimationFrame(() => bar.style.width = '100%');
     }
   });
-  $('#exHandbookArticle').addEventListener('click', () => {
+  if ($('#exHandbookArticle')) $('#exHandbookArticle').addEventListener('click', () => {
     closeSheet();
     go('me');
     openArticle(e.article, () => { go('practice'); openEx(e.id); });
@@ -4364,7 +4546,7 @@ function artExLink(aid, bl, raw, used) {
   }
   return '';
 }
-/* Полное описание упражнения — только чтение, независимо от допуска. Кнопка «Начать» — только если упражнение в комплексе дня */
+/* Полное описание упражнения — только чтение, независимо от допуска. Кнопка «Начать» — только если упражнение в плане на сегодня */
 function openExInfo(key, fromArt) {
   const e = exInfoFor(key); if (!e) return;
   const today = typeof EXS !== 'undefined' && EXS.some(x => x.id === e.id && exVKey(x) === e._key) && exAllowed(e);
@@ -4382,7 +4564,7 @@ function openExInfo(key, fromArt) {
     ${e.needsReview ? `<p class="exi-review small">Описание из материалов «Основы». Проверяется врачом.</p>` : ''}
     ${e.id === 'bandage' && !e._info ? bandageBySide(e._limb) : ''}
     ${videoSlot(e, e._limb)}
-    ${today ? `<button type="button" class="btn btn-primary btn-block" id="exiStart" style="margin-top:10px">${svg(ic.play, 'ck')} Начать — в комплексе на сегодня</button>` : ''}
+    ${today ? `<button type="button" class="btn btn-primary btn-block" id="exiStart" style="margin-top:10px">${svg(ic.play, 'ck')} Начать — в упражнениях на сегодня</button>` : ''}
     <div class="card" style="margin-top:14px;text-align:left">
       ${e.why ? `<b style="font-size:.95rem">Для чего это нужно</b><p class="small muted" style="margin:6px 0 14px">${e.why}</p>` : ''}
       <b style="font-size:.95rem">Как выполнять</b>
@@ -4419,22 +4601,22 @@ function complete(e) {
   checkAchievements();
   closeSheet(); flash();
   const left = EXS.filter(x => !S.practiceDone.includes(x.id)).length;
-  toast(left ? `Отмечено. В комплексе дня осталось ${left}` : 'Комплекс дня выполнен');
+  toast(left ? `Отмечено. На сегодня по плану осталось ${left}` : 'Упражнения на сегодня выполнены');
   renderPractice(); renderAside();
   if (!left) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
 }
 
 /* ============================================================
-   ПОШАГОВЫЙ ТРЕНЕР: комплекс дня по одному упражнению.
-   Только упражнения комплекса (EXS — с допуском специалиста и назначенные). Ознакомительные открываются в openEx.
+   ПОШАГОВЫЙ ТРЕНЕР: упражнения на сегодня по плану — по одному.
+   Только упражнения на сегодня (EXS — с допуском специалиста и назначенные в плане на этот день). Ознакомительные открываются в openEx.
    Отметка «выполнено» — только по нажатию «Готово»; таймер, дойдя до нуля, лишь подсвечивает кнопку.
    ============================================================ */
 const TR = { ids: [], i: 0, n: 0, pain: false, day: null };
 const trList = () => TR.ids.map(id => EXS.find(e => e.id === id)).filter(Boolean);
 function openTrainer(id) {
   const list = EXS;
-  if (id && !list.some(e => e.id === id)) return openEx(id); // не из комплекса дня — карточка для чтения (без отметки)
-  if (!list.length) { go('practice'); return; } // комплекс не назначен — только ознакомление в «Практике»
+  if (id && !list.some(e => e.id === id)) return openEx(id); // не из упражнений на сегодня — карточка для чтения (без отметки)
+  if (!list.length) { go('practice'); return; } // план не назначен или сегодня отдых — «Практика»
   TR.ids = list.map(e => e.id); TR.day = null;
   const first = list.findIndex(e => !S.practiceDone.includes(e.id));
   TR.i = id ? TR.ids.indexOf(id) : first < 0 ? 0 : first;
@@ -4454,7 +4636,7 @@ function trStep() {
   clearInterval(timer); if (window.speechSynthesis) speechSynthesis.cancel();
   const list = trList(), e = list[TR.i]; if (!e) return trFinal();
   const N = list.length, k = TR.i + 1, isDone = S.practiceDone.includes(e.id), simple = H.dataset.simple === 'on';
-  const time = e.type === 'time', val = Math.max(1, +e.val || (time ? 60 : 10));
+  const time = e.type === 'time', free = e.type === 'free' || e.type === 'book', val = Math.max(1, +e.val || (time ? 60 : 10));
   let left = val, reps = 0, run = false;
   const others = list.filter(x => x.id !== e.id && !S.practiceDone.includes(x.id)).length;
   const fig = e.img ? `img/ex/${e.img}.jpg` : 'img/ill/practice.webp';
@@ -4468,10 +4650,13 @@ function trStep() {
       ${exVideoUrl(e) ? `<a class="tr-vid" href="${esc(exVideoUrl(e))}" target="_blank" rel="noopener noreferrer">${svg(ic.play, 'ck')} Смотреть видео</a>` : ''}</figure>
     <h2 id="sheetTitle" class="tr-t">${esc(e.t)}</h2>
     <p class="tr-d">${esc(e.d)}</p>
+    ${e._plan && (e._plan.load || e._plan.note) ? `<p class="tr-rx small">${e._plan.load ? `<span>Нагрузка: ${esc(e._plan.load)}</span>` : ''}${e._plan.note ? `<span>Комментарий: ${esc(e._plan.note)}</span>` : ''}</p>` : ''}
     ${exVideoUrl(e) ? `<details class="tr-more tr-video"><summary>Видео</summary>${videoSlot(e)}</details>` : `<div class="tr-video">${videoSlot(e)}</div>`}
     <div class="tr-tools">${window.osnovaSpeak ? `<button type="button" class="tts-btn" id="trTts" aria-pressed="false"><img class="tts-i" src="img/icp/sound.svg" alt="" aria-hidden="true" draggable="false"><span class="tts-l">Прочитать вслух</span></button>` : ''}</div>
     <div class="tr-box">
-      ${time ? `<div class="tr-count num" id="trCount" role="timer" aria-live="off">${fmt(left)}</div>
+      ${free ? `<div class="tr-sub tr-free" id="trSub">${e.type === 'book' ? 'Выполните комплекс по тексту книги — с назначенной дозировкой.' : 'Сколько повторов и подходов — по указанию специалиста. Выполните и отметьте «Готово».'}</div>
+        ${e.type === 'book' ? `<div class="tr-ctl"><button type="button" class="btn btn-ghost" id="trBook">Открыть текст комплекса</button></div>` : ''}`
+      : time ? `<div class="tr-count num" id="trCount" role="timer" aria-live="off">${fmt(left)}</div>
         <div class="tr-sub" id="trSub">осталось</div>
         <div class="tr-ctl"><button type="button" class="btn btn-ghost tr-run" id="trRun">${svg(ic.play, 'ck')} Старт</button></div>`
       : `<div class="tr-count num" id="trCount" aria-live="polite"><span id="trRep">0</span><small> / ${val}</small></div>
@@ -4491,13 +4676,15 @@ function trStep() {
       </div>
     </div>
     <details class="tr-more"${simple ? ' open' : ''}><summary>Как выполнять</summary>
-      <ol class="tr-how">${(e.how || []).map(h => `<li>${h}</li>`).join('')}</ol></details>
+      ${(e.how || []).length ? `<ol class="tr-how">${e.how.map(h => `<li>${h}</li>`).join('')}</ol>` : `<p class="small">${e.type === 'book' ? 'Текст комплекса — по кнопке «Открыть текст комплекса» выше.' : 'Как выполнять — покажет специалист.'}</p>`}</details>
     ${e.why ? `<details class="tr-more"${simple ? ' open' : ''}><summary>Зачем</summary><p class="small">${e.why}</p></details>` : ''}
     <button type="button" class="tr-link" data-tr-cur="ex"><span class="px-cur-ic" aria-hidden="true"></span>Обсудить это упражнение с куратором</button>
   </div>`);
   const box = $('#sheet'), doneBtn = $('#trDone', box), sub = $('#trSub', box), cnt = $('#trCount', box);
   const ready = msg => { doneBtn.classList.add('tr-ready'); if (msg) sub.textContent = msg; };
-  if (time) $('#trRun', box).addEventListener('click', function () {
+  if ($('#trBook', box)) $('#trBook', box).addEventListener('click', () => { clearInterval(timer); openComplex(e.id, e); });
+  if (free) { /* без таймера и счётчика */ }
+  else if (time) $('#trRun', box).addEventListener('click', function () {
     if (left <= 0) { left = val; cnt.textContent = fmt(left); doneBtn.classList.remove('tr-ready'); sub.textContent = 'осталось'; }
     run = !run; clearInterval(timer);
     this.innerHTML = run ? svg(ic.pause, 'ck') + ' Пауза' : svg(ic.play, 'ck') + ' Продолжить';
@@ -4544,10 +4731,10 @@ function trFinal() {
   const list = trList().length ? trList() : EXS, N = list.length, k = list.filter(e => S.practiceDone.includes(e.id)).length, all = N > 0 && k === N;
   const g = TR.day, lv = window.osnovaGame && osnovaGame.levelOf ? osnovaGame.levelOf(osnovaGame.total()) : null;
   sheet(`<div class="tr tr-end" data-tr-sheet="1">
-    <div class="tr-top"><div style="flex:1;min-width:0"><div class="eyebrow">${all ? 'Комплекс дня' : 'Пошаговый тренер'}</div>${trSeg(1)}</div>
+    <div class="tr-top"><div style="flex:1;min-width:0"><div class="eyebrow">${all ? 'Упражнения на сегодня по плану' : 'Пошаговый тренер'}</div>${trSeg(1)}</div>
       <button class="icon-btn tr-x" data-tr-close="1" aria-label="Закрыть тренер">${svg(ic.close)}</button></div>
     <div class="tr-end-ic${all ? '' : ' part'}" aria-hidden="true">${all ? '<img src="img/icp/check.svg" alt="">' : k}</div>
-    <h2 id="sheetTitle" class="tr-t" style="text-align:center">${all ? `Комплекс выполнен — ${N}&nbsp;из&nbsp;${N}` : `Выполнено ${k}&nbsp;из&nbsp;${N}`}</h2>
+    <h2 id="sheetTitle" class="tr-t" style="text-align:center">${all ? `Всё на сегодня выполнено — ${N}&nbsp;из&nbsp;${N}` : `Выполнено ${k}&nbsp;из&nbsp;${N}`}</h2>
     <p class="tr-d" style="text-align:center">${all
       ? (g && g.up ? `Персонаж стал сильнее: уровень ${g.lv.n} «${esc(g.lv.t)}». ` : lv ? `Персонаж: уровень ${lv.n} «${esc(lv.t)}». ` : '') + 'Отметьте, как вы себя чувствуете после занятий, — это видит куратор.'
       : 'Пропущенные упражнения можно сделать позже — пропуск не обнуляет прогресс.'}</p>
@@ -4695,9 +4882,9 @@ function renderDocs() {
    ПОДСКАЗКИ ПО ИНТЕРФЕЙСУ
    ============================================================ */
 const GUIDE_TABS = [
-  ['today', 'Сегодня', 'Главное на сегодня: одно дело из маршрута, комплекс упражнений и ближайший приём. «Сделано» — одним нажатием, отметку можно отменить.'],
+  ['today', 'Сегодня', 'Главное на сегодня: одно дело из маршрута, упражнения на сегодня по плану и ближайший приём. «Сделано» — одним нажатием, отметку можно отменить.'],
   ['route', 'Маршрут', 'Карточки по четырём направлениям: здоровье, документы, протез, поддержка. Без жёсткой очереди — сверху главное сейчас.'],
-  ['practice', 'Практика', 'Упражнения и уход на день: дыхание, бинтование, профилактика контрактур. Персонаж становится сильнее с каждым комплексом дня.'],
+  ['practice', 'Практика', 'План упражнений на 2 недели от врача и куратора: что делать сегодня, подходы, повторы и нагрузка. Персонаж становится сильнее с каждым днём занятий.'],
   ['me', 'Я', 'Профиль, изделия, мои документы (МСЭ, ИПРА, сертификат), сообщество и настройки.'],
   ['help', 'Помощь', 'Красная кнопка «Помощь» внизу экрана: 112 и 103, телефон службы, консультант, специалисты.']
 ];
@@ -5060,7 +5247,7 @@ function curPatientRow(pt, i, extra) {
       <span class="ttl"><b>${esc(pt.name)}</b><span class="when">${esc(pt.last)}</span></span>
       <span class="msg-prev">${esc(pt.kind)} · ${pt.sec ? 'замена протеза' : 'первичное'}${extra ? ' · ' + extra : ''}</span>
       ${(g => g ? `<span class="small cur-goal">К чему ведём: ${esc(curPick(g.result, /Рука/.test(pt.kind) ? 'arm' : 'leg'))}</span>` : '')(curGuideFor(pt.stage, pt.sec))}
-      <span class="cur-tags">${pt.flags.length ? pt.flags.map(f => `<span class="cur-tag ${/Температура|рана|неисправен/.test(f) ? 'hot' : /Срок|Не заходил|Отказ|Отёк|Боль/.test(f) ? 'warn' : ''}">${esc(f)}</span>`).join('') : '<span class="cur-tag ok">без жалоб</span>'}</span>
+      <span class="cur-tags">${(f => f ? `<span class="cur-tag warn">${esc(f)}</span>` : '')(pt.exPlan && typeof xpEndFlag === 'function' ? xpEndFlag(pt.exPlan) : '')}${pt.flags.length ? pt.flags.map(f => `<span class="cur-tag ${/Температура|рана|неисправен/.test(f) ? 'hot' : /Срок|Не заходил|Отказ|Отёк|Боль/.test(f) ? 'warn' : ''}">${esc(f)}</span>`).join('') : '<span class="cur-tag ok">без жалоб</span>'}</span>
     </span></button>`;
 }
 function curBind(root) {

@@ -1,11 +1,11 @@
-/* «Основа» — игра в «Практике»: персонаж становится сильнее за каждый выполненный комплекс дня.
+/* «Основа» — игра в «Практике»: персонаж становится сильнее за каждый день, когда выполнены упражнения по плану.
    Персонаж мужской или женский (вопрос «Пол» в анкете), с протезом ноги или руки на нужной стороне.
    Рисунки — avatar-m.js и avatar-f.js (window.OSNOVA_AVATAR.m / .f: (уровень 1–5, { limb, side }) → SVG).
    Важно: игра считает только регулярность. Она не открывает новые упражнения и не повышает нагрузку —
    нагрузку назначает специалист. Пропуск дня силу не отнимает. */
 (function () {
   'use strict';
-  const LV = [ // порог — сколько комплексов дня выполнено всего
+  const LV = [ // порог — сколько дней занятий (все упражнения на день по плану выполнены) всего
     { n: 1, need: 0, t: 'Начало пути', d: 'Первые занятия — самые важные.' },
     { n: 2, need: 3, t: 'Втягиваюсь', d: 'Тело привыкает к занятиям.' },
     { n: 3, need: 7, t: 'Уверенный шаг', d: 'Занятия стали привычкой.' },
@@ -16,6 +16,7 @@
   const total = () => G().days.length;
   const levelOf = n => LV.filter(l => n >= l.need).pop();
   const nextOf = n => LV.find(l => l.need > n);
+  const dz = n => `${n} ${word(n, 'день', 'дня', 'дней')} занятий`;
   const word = (n, a, b, c) => { const m = n % 100, k = n % 10; return m > 10 && m < 20 ? c : k === 1 ? a : k > 1 && k < 5 ? b : c; };
 
   function limbOpts() { // какой протез рисовать: первая отмеченная ампутация (нога важнее для силуэта)
@@ -91,16 +92,16 @@
       <div style="min-width:0">
         <span class="hero-lv">Уровень ${lv.n} из ${LV.length}</span>
         <h3>${lv.t}</h3>
-        <p class="small muted" style="margin:0">${!ex.length ? 'Персонаж начнёт расти, когда специалист согласует комплекс упражнений.' : todayDone ? 'Комплекс дня выполнен — персонаж стал сильнее.' : `Выполните комплекс дня — персонаж станет сильнее.`}</p>
+        <p class="small muted" style="margin:0">${!ex.length ? 'Персонаж начнёт расти, когда врач и куратор назначат план упражнений.' : todayDone ? 'Упражнения на сегодня выполнены — персонаж стал сильнее.' : `Выполните упражнения на сегодня — персонаж станет сильнее.`}</p>
         <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Сила до следующего уровня"><i style="width:${pct}%"></i></div>
-        <span class="small muted">${nx ? `До уровня «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} дня` : 'Максимальная сила. Продолжайте — форму нужно поддерживать.'}</span>
+        <span class="small muted">${nx ? `До уровня «${nx.t}»: ${dz(nx.need - n)}` : 'Максимальная сила. Продолжайте — форму нужно поддерживать.'}</span>
         ${ex.length ? `<div class="hero-today" aria-label="Сегодня выполнено ${done} из ${ex.length}">${ex.map(e => `<span class="${S.practiceDone.includes(e.id) ? 'on' : ''}"></span>`).join('')}</div>
-        <span class="small muted">Сегодня: ${done} из ${ex.length} · всего комплексов: ${n}</span>` : ''}
+        <span class="small muted">Сегодня: ${done} из ${ex.length} · всего дней занятий: ${n}</span>` : ''}
       </div>
       ${levelPath(lv.n)}
       <div class="hero-go">${!ex.length ? `<button type="button" class="btn btn-ghost btn-block" data-hero-intro="1">Посмотреть упражнения</button>`
-        : nextEx ? `<button type="button" class="btn btn-primary btn-block" data-hero-start="${esc(nextEx.id)}">${done ? `Продолжить комплекс · ${done} из ${ex.length}` : 'Начать комплекс дня'}</button>`
-        : `<div class="hero-done">✓ Комплекс дня выполнен — до завтра!</div>`}</div>
+        : nextEx ? `<button type="button" class="btn btn-primary btn-block" data-hero-start="${esc(nextEx.id)}">${done ? `Продолжить · ${done} из ${ex.length}` : 'Начать упражнения на сегодня'}</button>`
+        : `<div class="hero-done">✓ Упражнения на сегодня выполнены</div>`}</div>
     </section>`;
   }
   /* уровни — как ступени пути: пройденные, текущая, впереди */
@@ -114,17 +115,17 @@
     const ach = [
       { t: 'Первый шаг пути', on: steps >= 1, i: '<img src="img/icp/route.svg" alt="">' },
       { t: '5 шагов пути', on: steps >= 5, i: '<img src="img/icp/goals.svg" alt="">' },
-      { t: 'Первый комплекс', on: n >= 1, i: '<img src="img/icp/exercise.svg" alt="">' },
-      { t: '7 комплексов', on: n >= 7, i: '<img src="img/icp/medal.svg" alt="">' },
+      { t: 'Первый день занятий', on: n >= 1, i: '<img src="img/icp/exercise.svg" alt="">' },
+      { t: '7 дней занятий', on: n >= 7, i: '<img src="img/icp/medal.svg" alt="">' },
       { t: 'Самочувствие отмечено', on: diaryN >= 1, i: '<img src="img/icp/health.svg" alt="">' }
-    ].concat(base.filter(a => a.id !== 'streak7').map(a => ({ t: a.t, on: a.on, i: '<img src="img/icp/star.svg" alt="">' }))); // регулярность занятий — уже в «7 комплексов»
+    ].concat(base.filter(a => a.id !== 'streak7').map(a => ({ t: a.t, on: a.on, i: '<img src="img/icp/star.svg" alt="">' }))); // регулярность занятий — уже в «7 дней занятий»
     const got = ach.filter(a => a.on).length, shown = ach.filter(a => a.on).concat(ach.filter(a => !a.on)).slice(0, 6);
     return `<section class="card me-game" aria-label="Мой персонаж и награды">
       <div class="me-game-top"><div class="hero-av me-av">${avatar(lv.n)}</div>
         <div style="min-width:0;flex:1"><span class="hero-lv">Уровень ${lv.n} из ${LV.length}</span><h3>${lv.t}</h3>
           <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="До следующего уровня"><i style="width:${pct}%"></i></div>
-          <span class="small muted">${nx ? `До «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} дня` : 'Максимальный уровень'}</span>
-          <div class="me-stats"><span><b>${steps}</b> ${word(steps, 'шаг', 'шага', 'шагов')} пути</span><span><b>${n}</b> ${word(n, 'комплекс', 'комплекса', 'комплексов')}</span></div></div></div>
+          <span class="small muted">${nx ? `До «${nx.t}»: ${dz(nx.need - n)}` : 'Максимальный уровень'}</span>
+          <div class="me-stats"><span><b>${steps}</b> ${word(steps, 'шаг', 'шага', 'шагов')} пути</span><span><b>${n}</b> ${word(n, 'день', 'дня', 'дней')} занятий</span></div></div></div>
       <div class="me-ach-h"><b>Награды</b><span class="small muted">${got} из ${ach.length}</span></div>
       <ul class="me-ach">${shown.map(a => `<li class="${a.on ? 'on' : ''}"><span class="me-ach-i" aria-hidden="true">${a.on ? a.i : '<img src="img/icp/lock.svg" alt="">'}</span><span>${esc(a.t)}</span><span class="sr-only">${a.on ? ' — получена' : ' — впереди'}</span></li>`).join('')}</ul>
     </section>`;
@@ -138,9 +139,9 @@
       <div style="min-width:0">
         <span class="hero-lv">Уровень ${lv.n} из ${LV.length}</span>
         <h3>${lv.t}</h3>
-        <p class="small muted" style="margin:0">${todayDone ? 'Комплекс дня выполнен — персонаж стал сильнее.' : 'Выполните комплекс дня — персонаж станет сильнее.'}</p>
+        <p class="small muted" style="margin:0">${todayDone ? 'Упражнения на сегодня выполнены — персонаж стал сильнее.' : !EXS.length ? 'Сегодня занятий по плану нет — персонаж ждёт следующего дня.' : 'Выполните упражнения на сегодня — персонаж станет сильнее.'}</p>
         <div class="hero-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Сила до следующего уровня"><i style="width:${pct}%"></i></div>
-        <span class="small muted">${nx ? `До «${nx.t}»: ${nx.need - n} ${word(nx.need - n, 'комплекс', 'комплекса', 'комплексов')} · всего ${n}` : 'Максимальная сила — поддерживайте форму.'}</span>
+        <span class="small muted">${nx ? `До «${nx.t}»: ${dz(nx.need - n)} · всего ${n}` : 'Максимальная сила — поддерживайте форму.'}</span>
       </div>
     </section>`;
   }
@@ -149,7 +150,7 @@
     _renderPractice.apply(this, arguments);
     const host = $('#scr-practice'); if (!host) return;
     const slot = host.querySelector('#pxHeroSlot');
-    if (slot) { // комплекс назначен: список дня сверху, персонаж — компактно под ним, без медиа-карточки
+    if (slot) { // план назначен (или допуск): упражнения на сегодня сверху, персонаж — компактно под ним, без медиа-карточки
       slot.outerHTML = heroCompact();
       $$('[data-px-cur]', host).forEach(b => b.addEventListener('click', () => window.openCuratorAbout && window.openCuratorAbout('Назначить упражнения: ')));
       return;
@@ -158,16 +159,16 @@
     const head = h2 && h2.parentElement !== host ? h2.parentElement : h2; // персонаж и кнопка «Начать» — сразу под заголовком, пояснения ниже
     if (head) { const p = head.querySelector && head.querySelector('p'); if (p) { p.classList.add('hero-note'); head.after(p); } head.insertAdjacentHTML('afterend', `<div style="margin:12px 0 14px">${heroCard()}</div>`); }
     else host.insertAdjacentHTML('afterbegin', heroCard());
-    // медиа-карточка «Комплекс дня ещё не назначен» (как в референсе): иллюстрация, кнопка «играть», назначение с куратором
+    // медиа-карточка «План упражнений ещё не назначен» (как в референсе): иллюстрация, кнопка «играть», назначение с куратором
     let waitP = '';
-    { const c = [...host.querySelectorAll('.card')].find(x => /Комплекс дня ещё не назначен/.test((x.querySelector('b') || {}).textContent || '')); const p = c && c.querySelector('p'); if (p) { waitP = p.innerHTML; c.remove(); } }
+    { const c = [...host.querySelectorAll('.card')].find(x => /План упражнений ещё не назначен/.test((x.querySelector('b') || {}).textContent || '')); const p = c && c.querySelector('p'); if (p) { waitP = p.innerHTML; c.remove(); } }
     const media = `<section class="card px-media" aria-label="Упражнения">
       <div class="px-art"><button type="button" class="px-play" data-px-play="" aria-label="Посмотреть упражнения для ознакомления"></button></div>
-      <h3 class="px-t">Комплекс дня ещё не назначен</h3>
+      <h3 class="px-t">План упражнений ещё не назначен</h3>
       <p class="small muted px-wait">${waitP || 'Откроется, когда специалист согласует план.'}</p>
-      ${typeof isTestBuild === 'function' && isTestBuild() ? `<div class="demo-ex"><button type="button" class="btn btn-primary btn-block" data-demo-ex="on">Посмотреть, как работает комплекс</button><p class="small muted">Тестовая версия: включит пример комплекса из 4 упражнений без назначения куратора. Выключить можно в любой момент.</p></div>` : ''}
+      ${typeof isTestBuild === 'function' && isTestBuild() ? `<div class="demo-ex"><button type="button" class="btn btn-primary btn-block" data-demo-ex="on">Посмотреть, как работает план</button><p class="small muted">Тестовая версия: включит пример плана на 2 недели из 4 упражнений без назначения куратора. Выключить можно в любой момент.</p></div>` : ''}
       <div class="px-cur"><button type="button" class="btn btn-ghost btn-block" data-px-cur="1"><span class="px-cur-ic" aria-hidden="true"></span>Назначить упражнения с куратором</button>
-        <p class="small muted">Куратор подберёт комплекс вместе со специалистом. Если что-то не получается или болит — тоже напишите или позвоните, не дожидаясь приёма.</p></div>
+        <p class="small muted">Врач и куратор составят план на 2 недели: упражнения, подходы, повторы и нагрузку. Если что-то не получается или болит — тоже напишите или позвоните, не дожидаясь приёма.</p></div>
     </section>`;
     const hc = host.querySelector('.hero-card'); if (hc) (hc.parentElement === host ? hc : hc.parentElement).insertAdjacentHTML('beforebegin', media);
     const showIntro = () => { const d = host.querySelector('details.day-repeat'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: H.dataset.motion === 'off' ? 'auto' : 'smooth' }); } };
@@ -183,7 +184,7 @@
     setTimeout(() => { const i = document.getElementById('curatorIn'); if (i && !i.value) { i.value = topic; i.focus(); } }, 350);
   };
 
-  /* ---------- Выполнение упражнения: персонаж «качается», после комплекса — новый уровень ---------- */
+  /* ---------- Выполнение упражнения: персонаж «качается», после всех упражнений на сегодня — новый уровень ---------- */
   const _complete = window.complete;
   window.complete = complete = function (e) {
     const before = total(), hadToday = G().days.includes(todayKey());
@@ -197,14 +198,14 @@
   function celebrate(before, after) {
     const t = $('#toast'); if (t) t.classList.remove('on'); // уведомление не перекрывает поздравление
     const a = levelOf(before), b = levelOf(after), up = b.n > a.n;
-    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Комплекс дня выполнен</div>
+    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Упражнения на сегодня выполнены</div>
         <h2 id="sheetTitle" style="margin-top:6px">${up ? 'Персонаж стал сильнее!' : 'Ещё один шаг к силе'}</h2></div>
         <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
       <div class="hero-pop">
         ${up ? `<div class="hero-pair"><div aria-hidden="true">${avatar(a.n)}</div><span class="arrow" aria-hidden="true">→</span><div class="big">${avatar(b.n)}</div></div>
           <p style="margin:0"><b>Уровень ${b.n}: «${b.t}».</b> ${b.d}</p>`
         : `<div class="hero-pair"><div class="big">${avatar(b.n)}</div></div>
-          <p style="margin:0">${nextOf(after) ? `До уровня «${nextOf(after).t}» — ${nextOf(after).need - after} ${word(nextOf(after).need - after, 'комплекс', 'комплекса', 'комплексов')} дня.` : 'Вы на максимальном уровне — поддерживайте форму.'}</p>`}
+          <p style="margin:0">${nextOf(after) ? `До уровня «${nextOf(after).t}» — ${dz(nextOf(after).need - after)}.` : 'Вы на максимальном уровне — поддерживайте форму.'}</p>`}
         <p class="small muted" style="margin:10px 0 0">Сила персонажа растёт от регулярности, а не от нагрузки. Нагрузку меняет только специалист.</p>
       </div>
       <button class="btn btn-primary btn-block" style="margin-top:16px" data-close="1">Отлично</button>`);

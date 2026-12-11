@@ -1186,55 +1186,180 @@
       toast('Задача закрыта, пациент увидит результат'); curTasks(box); }));
   }
 
-  /* ---------- Кабинет службы: выбор упражнений для пациента ---------- */
-  function curExercises(host) {
-    const all = (typeof exsPool === 'function' ? exsPool() : (typeof exsAll === 'function' ? exsAll() : []));
-    if (!all.length) return;
-    const f = F(), pick = (f.exPick && f.exPick.ids) || [];
-    const isOn = e => pick.length ? pick.includes(e.id) : e.poolGrp === 'now'; // по умолчанию отмечены рекомендованные по этапу
-    const groups = [['leg', 'Нога'], ['arm', 'Рука']].map(([l, t]) => [l, t, all.filter(e => exLimb(e) === l)]).filter(g => g[2].length);
-    const SUB = ['now', 'pre', 'pros', 'info'];
-    const row = e => `<label class="cx-row">
-        <input type="checkbox" class="cx-cb" data-cx="${esc(e.id)}" data-cx-limb="${exLimb(e)}" ${isOn(e) ? 'checked' : ''}>
-        <span class="cx-tx"><b>${esc(e.t)}</b><span class="cx-d">${esc(e.d || '')}</span>${e.seniorCare ? '<span class="cx-d cx-warn">В старшем возрасте — только по разрешению и со страховкой</span>' : ''}${e.needsReview ? '<span class="cx-d cx-warn">Описание проверяется врачом</span>' : ''}
-          <details class="cx-more"><summary>Подробнее</summary>
-            ${e.why ? `<p><b>Зачем:</b> ${esc(e.why)}</p>` : ''}
-            ${(e.how || []).length ? `<ol>${e.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : ''}
-            ${e.warn ? `<p class="cx-warn">${esc(e.warn)}</p>` : ''}
-          </details></span></label>`;
-    host.insertAdjacentHTML('beforeend', `<section class="card cx" id="curEx">
-      <div class="eyebrow">Упражнения пациента</div>
-      <h3 class="cx-h">Выберите упражнения для комплекса дня</h3>
-      <p class="small muted" style="margin:0 0 10px">Здесь вся база упражнений, подходящих пациенту по конечности и уровню ампутации. Сверху — рекомендованные сейчас по этапу, ниже — остальные. Откройте «Подробнее», чтобы прочитать описание. Отмеченные упражнения появятся у пациента в «Практике» после сохранения.</p>
-      ${f.exPick && f.exPick.at ? `<p class="small cx-last">Последнее назначение: ${esc(fd(f.exPick.at))} · ${pick.length} упр.</p>` : ''}
-      <div class="cx-tools"><button type="button" class="btn btn-ghost" data-cx-all="1">Отметить рекомендованные</button><button type="button" class="btn btn-ghost" data-cx-none="1">Снять все</button></div>
-      ${groups.map(([l, t, list]) => `<div class="cx-g"><div class="cx-gh">${t} · <span data-cx-n="${l}"></span></div>${SUB.map(k => { const sub = list.filter(e => (e.poolGrp || 'now') === k); if (!sub.length) return ''; const open = k === 'now' || sub.some(isOn); return `<details class="cx-sub"${open ? ' open' : ''}><summary>${esc(k === 'pre' && hasProsthesis() ? 'Без протеза: культя, сила, равновесие' : ((typeof POOL_GRP !== 'undefined' && POOL_GRP[k]) || ''))} <span class="muted">· ${sub.length}</span></summary>${sub.map(row).join('')}</details>`; }).join('')}</div>`).join('')}
-      <button type="button" class="btn btn-primary btn-block cx-save" data-cx-save="1">Сохранить и отправить пациенту</button>
-      <p class="small cx-done" role="status" hidden></p>
-    </section>`);
-    const box = $('#curEx', host) || $('#curEx');
-    const count = () => groups.forEach(([l]) => { const n = $$(`[data-cx-limb="${l}"]`, box), c = n.filter(x => x.checked).length; const el = $(`[data-cx-n="${l}"]`, box); if (el) el.textContent = `выбрано ${c} из ${n.length}`; });
-    count();
-    box.addEventListener('change', e => { if (e.target.matches('.cx-cb')) count(); });
-    $('[data-cx-all]', box).addEventListener('click', () => { const rec = new Set(all.filter(e => e.poolGrp === 'now').map(e => e.id)); $$('.cx-cb', box).forEach(x => { if (rec.has(x.dataset.cx)) x.checked = true; }); count(); });
-    $('[data-cx-none]', box).addEventListener('click', () => { $$('.cx-cb', box).forEach(x => { x.checked = false; }); count(); });
-    $('[data-cx-save]', box).addEventListener('click', () => {
-      const ids = $$('.cx-cb', box).filter(x => x.checked).map(x => x.dataset.cx), out = $('.cx-done', box);
-      if (!ids.length) { out.hidden = false; out.textContent = 'Отметьте хотя бы одно упражнение.'; out.className = 'small cx-done cx-err'; return; }
-      const limbs = new Set($$('.cx-cb', box).filter(x => x.checked).map(x => x.dataset.cxLimb));
-      f.plan = Object.assign({ leg: planFor('leg'), arm: planFor('arm') }, f.plan || {}); delete f.planLevel;
-      ['leg', 'arm'].forEach(l => { if (limbs.has(l) && !f.plan[l]) f.plan[l] = 1; if (!limbs.has(l)) f.plan[l] = 0; }); // выбранные упражнения = допуск по этой конечности
-      f.exPick = { ids, at: today() };
-      f.ev.push({ d: today(), t: `Куратор назначил комплекс: ${ids.length} упр.` });
-      if (typeof pushNotif === 'function') pushNotif({ k: 'ex', t: 'Куратор назначил комплекс упражнений', d: `${ids.length} упр. — откройте «Практику»`, w: fd(today()) });
-      if (typeof updateNotifDot === 'function') updateNotifDot();
-      const API = window.OSNOVA_API; if (API && API.on() && API.staff && window.__flowPid) API.post(`/curator/patients/${encodeURIComponent(window.__flowPid)}/exercises`, { ids, plan: f.plan }, true).catch(() => {});
-      $$('[data-fl-plan]', host).forEach(sel => { sel.value = String(f.plan[sel.dataset.flPlan] || 0); });
-      out.hidden = false; out.className = 'small cx-done';
-      out.textContent = `Сохранено ${fd(today())}: ${ids.length} упр. Пациент увидит их в «Практике» в комплексе дня и получит уведомление.`;
-      toast('Комплекс отправлен пациенту');
+  /* ---------- Кабинет службы: план упражнений на 2 недели (врач + куратор) ----------
+     Полная база (exBase) — все упражнения для ноги и руки и комплексы из книги; неподходящие пациенту — с пометкой, не отмечаются заранее.
+     Для каждого выбранного: подходы, повторы или время, раз в день, дни, нагрузка, комментарий. Пустые числа — «по указанию специалиста». */
+  const XP_UNITS = ['раз', 'сек', 'мин'], XP_DAYS = [7, 14, 21, 28];
+  const xpBy = { both: 'врач и куратор', doc: 'врач', cur: 'куратор' };
+  const xpWho = by => by === 'doc' ? 'Врач назначил' : by === 'both' ? 'Врач и куратор назначили' : 'Куратор назначил';
+  const xpPer = d => d === 14 ? '2 недели' : d === 7 ? '1 неделю' : `${d / 7} недели`;
+  function curExercises(host, opt) {
+    if (typeof exBase !== 'function') return;
+    opt = opt || {};
+    const f = F(); if (typeof exPlanMigrate === 'function') exPlanMigrate();
+    const old = $('#curEx', host); if (old) old.remove();
+    host.insertAdjacentHTML('beforeend', `<section class="card cx" id="curEx"></section>`);
+    const box = $('#curEx', host);
+    const plan = f.exPlan && (f.exPlan.items || []).length ? f.exPlan : null;
+    if (plan && !opt.edit) return xpSummary(box, host, plan);
+    xpEditor(box, host, plan, opt);
+  }
+  function xpSummary(box, host, plan) {
+    const x = xpState(null, plan), flag = xpEndFlag(plan), base = exBase(), byKey = k => base.find(b => b.key === k);
+    box.innerHTML = `<div class="eyebrow">Упражнения пациента</div>
+      <h3 class="cx-h">План упражнений на ${xpPer(+plan.days || 14)}</h3>
+      <p class="xp-sum-p"><b>${fd(x.from)}–${fd(x.to)}</b> · ${x.state === 'ended' ? 'закончился' : x.state === 'future' ? 'ещё не начался' : `день ${x.dayN} из ${x.days}`} · назначил: ${esc(x.by)}${plan.at ? ' · сохранён ' + fd(plan.at) : ''}</p>
+      ${flag ? `<p class="xp-flag" role="status">${esc(flag)}</p>` : ''}
+      <ol class="xp-sum-l">${plan.items.map(it => { const b = byKey(it.id), dose = xpDose(it);
+        return `<li><b>${esc(b ? b.t : it.id)}</b>${it.kind === 'book' ? ' <span class="xp-bk">книга</span>' : ''}<span class="small">${esc(dose || 'по указанию специалиста')} · ${esc(xpSchedT(it.sched))}${it.load ? ' · нагрузка: ' + esc(it.load) : ''}${it.note ? ' · ' + esc(it.note) : ''}</span>
+          ${b && b.warns.length ? `<span class="cx-d cx-warn">${b.warns.map(w => XP_WARN[w]).join(' · ')}</span>` : ''}</li>`; }).join('')}</ol>
+      <div class="xp-acts">
+        <button type="button" class="btn btn-primary" data-xp-edit="1">${x.state === 'ended' ? 'Назначить новый план' : 'Изменить план'}</button>
+        <button type="button" class="btn btn-ghost" data-xp-ext="1">Продлить на 2 недели</button>
+        ${x.state === 'ended' ? '' : '<button type="button" class="btn btn-ghost" data-xp-stop="1">Завершить план</button>'}
+      </div>
+      <p class="small cx-done" role="status" hidden></p>`;
+    $('[data-xp-edit]', box).addEventListener('click', () => { curExercises(host, { edit: 1, fresh: x.state === 'ended' }); $('#curEx', host).scrollIntoView({ block: 'start' }); });
+    $('[data-xp-ext]', box).addEventListener('click', () => {
+      const p = JSON.parse(JSON.stringify(plan)), t = today();
+      if (x.state === 'ended') { p.from = t; p.days = 14; } else p.days = (+p.days || 14) + 14;
+      delete p.endedAt; delete p.warned; p.at = t;
+      xpCommit(host, p, `План продлён до ${fd(xpAdd(p.from, p.days - 1))}`);
+    });
+    if ($('[data-xp-stop]', box)) $('[data-xp-stop]', box).addEventListener('click', () => {
+      plan.endedAt = today(); F().ev.push({ d: today(), t: 'План упражнений завершён досрочно' });
+      if (typeof pushNotif === 'function') pushNotif({ k: 'ex', t: 'План упражнений завершён', d: 'Куратор завершил план. Следующий план назначат врач и куратор.', w: fd(today()) });
+      xpPost(plan); toast('План завершён'); curExercises(host);
     });
   }
+  function xpPost(plan) {
+    const API = window.OSNOVA_API; if (API && API.on() && API.staff && window.__flowPid) API.post(`/curator/patients/${encodeURIComponent(window.__flowPid)}/exercise-plan`, { plan, admission: F().plan }, true).catch(() => {});
+  }
+  function xpCommit(host, plan, msg) {
+    const adm = exPlanSave(plan), x = xpState(null, plan), per = `${fd(x.from)}–${fd(x.to)}`;
+    F().ev.push({ d: today(), t: `${xpWho(plan.by)} план упражнений на ${xpPer(plan.days)} (${per}): ${plan.items.length} упр.` });
+    if (typeof pushNotif === 'function') pushNotif({ k: 'ex', t: `${xpWho(plan.by)} план упражнений на ${xpPer(plan.days)} (${per})`, d: `${plan.items.length} ${exWord(plan.items.length)} — откройте «Практику»`, w: fd(today()) });
+    if (typeof updateNotifDot === 'function') updateNotifDot();
+    xpPost(plan);
+    $$('[data-fl-plan]', host).forEach(sel => { sel.value = String(adm[sel.dataset.flPlan] || 0); });
+    curExercises(host);
+    const out = $('#curEx .cx-done', host); if (out) { out.hidden = false; out.textContent = msg || `Сохранено: план на ${per}, ${plan.items.length} ${exWord(plan.items.length)}. Пациент увидит его в «Практике» и получит уведомление.`; }
+    toast('План отправлен пациенту');
+  }
+  function xpEditor(box, host, plan, opt) {
+    const base = exBase(), draft = {}, checked = new Set(), t0 = today();
+    if (plan && !opt.fresh) plan.items.forEach(it => { draft[it.id] = JSON.parse(JSON.stringify(it)); checked.add(it.id); });
+    else if (plan) plan.items.forEach(it => { draft[it.id] = JSON.parse(JSON.stringify(it)); delete draft[it.id].endedAt; checked.add(it.id); });
+    else base.filter(b => b.grp === 'now' && !b.warns.length).forEach(b => checked.add(b.key));
+    const from0 = plan && !opt.fresh ? plan.from : t0, days0 = plan && !opt.fresh ? (+plan.days || 14) : 14, by0 = plan && plan.by && xpBy[plan.by] ? plan.by : 'both';
+    const SUB = ['now', 'pre', 'pros', 'book', 'info'];
+    const subT = { now: 'Рекомендуется сейчас по этапу', pre: 'До протеза', pros: 'С протезом', book: 'Комплексы из книги', info: 'Из статей' };
+    const row = (b, i) => `<div class="cx-row xp-row${b.warns.length ? ' xp-unfit' : ''}" data-xp-key="${esc(b.key)}" data-q="${esc(b.t.toLowerCase())}">
+        <input type="checkbox" class="cx-cb" id="xpcb${i}" data-cx="${esc(b.key)}" data-cx-limb="${b.limb}" ${checked.has(b.key) ? 'checked' : ''}>
+        <div class="cx-tx"><label for="xpcb${i}"><b>${esc(b.t)}</b></label>
+          ${b.kind === 'book' ? '<span class="cx-d xp-src">Комплекс из книги «Школа ходьбы на протезе»</span>' : ''}
+          ${b.d ? `<span class="cx-d">${esc(b.d)}</span>` : ''}
+          ${b.warns.map(w => `<span class="cx-d xp-w">${esc(XP_WARN[w])}</span>`).join('')}
+          ${b.needsReview ? '<span class="cx-d cx-warn">Описание проверяется врачом</span>' : ''}
+          <details class="cx-more" data-xp-more="${esc(b.key)}"><summary>Подробнее</summary><div class="xp-more-b"></div></details>
+          <div class="xp-dose-h"></div></div></div>`;
+    const limbSec = (l, title) => { const list = base.filter(b => b.limb === l);
+      return `<div class="cx-g" data-xp-limb="${l}"><h4 class="cx-gh xp-lh">${title} · <span data-cx-n="${l}"></span></h4>
+        ${SUB.map(k => { const sub = list.filter(b => b.grp === k); if (!sub.length) return '';
+          return `<details class="cx-sub" data-xp-sub="${k}"${k === 'now' || sub.some(b => checked.has(b.key)) ? ' open' : ''}><summary>${esc(subT[k])} <span class="muted">· ${sub.length}</span></summary>${sub.map(b => row(b, base.indexOf(b))).join('')}</details>`; }).join('')}</div>`; };
+    box.innerHTML = `<div class="eyebrow">Упражнения пациента</div>
+      <h3 class="cx-h">${plan && !opt.fresh ? 'Изменить план упражнений' : 'План упражнений на 2 недели'}</h3>
+      <p class="small muted" style="margin:0 0 10px">Врач и куратор определяют, какие упражнения входят в план, с какой нагрузкой и сколько подходов — на период вперёд. Здесь вся база упражнений для ног и рук и комплексы из книги. Упражнения, которые не подходят пациенту, помечены — их можно выбрать только осознанно. Пустые поля дозировки пациент увидит как «по указанию специалиста».</p>
+      <div class="xp-f">
+        <label class="small fl-lab">Начало плана <input type="date" class="registration-input fl-sel" data-xp-from value="${esc(from0)}"></label>
+        <label class="small fl-lab">Срок <select class="registration-input fl-sel" data-xp-days>${XP_DAYS.map(d => `<option value="${d}"${d === days0 ? ' selected' : ''}>${d} дней${d === 14 ? ' (2 недели)' : ''}</option>`).join('')}</select></label>
+        <label class="small fl-lab">Кто назначил <select class="registration-input fl-sel" data-xp-by>${Object.entries(xpBy).map(([k, v]) => `<option value="${k}"${k === by0 ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+      </div>
+      <p class="small xp-per" data-xp-per></p>
+      <input type="search" class="cur-search xp-q" data-xp-q placeholder="Найти упражнение по названию" aria-label="Поиск по названиям упражнений">
+      <p class="small xp-selnum" data-xp-n role="status"></p>
+      <div class="cx-tools"><button type="button" class="btn btn-ghost" data-cx-all="1">Отметить рекомендованные</button><button type="button" class="btn btn-ghost" data-cx-none="1">Снять все</button></div>
+      ${limbSec('leg', 'Нижние конечности')}${limbSec('arm', 'Верхние конечности')}
+      <div class="directory-empty xp-none" hidden>Ничего не найдено</div>
+      <div class="xp-val" role="alert" hidden></div>
+      <button type="button" class="btn btn-primary btn-block cx-save" data-xp-save="1">Сохранить план и отправить пациенту</button>
+      ${plan ? '<button type="button" class="btn btn-ghost btn-block" data-xp-cancel="1" style="margin-top:8px">Отменить изменения</button>' : ''}
+      <p class="small cx-done" role="status" hidden></p>`;
+    const per = () => { const from = $('[data-xp-from]', box).value, d = +$('[data-xp-days]', box).value || 14, el = $('[data-xp-per]', box);
+      el.textContent = /^\d{4}-\d{2}-\d{2}$/.test(from) ? `Период: ${fd(from)}–${fd(xpAdd(from, d - 1))} · ${d} дней` : 'Укажите дату начала плана'; };
+    const count = () => { const c = l => $$(`.cx-cb[data-cx-limb="${l}"]`, box).filter(x => x.checked).length;
+      ['leg', 'arm'].forEach(l => { const el = $(`[data-cx-n="${l}"]`, box); if (el) el.textContent = `выбрано ${c(l)} из ${$$(`.cx-cb[data-cx-limb="${l}"]`, box).length}`; });
+      $('[data-xp-n]', box).textContent = `В плане: ${c('leg') + c('arm')} · ноги ${c('leg')} · руки ${c('arm')}`; };
+    const doseHTML = (b, it) => { const s = it.sched || 'daily', wd = Array.isArray(s) ? s : [];
+      return `<fieldset class="xp-dose"><legend class="xp-lg-t">Назначение</legend>
+        <div class="xp-dg">
+          <label class="small">Подходы<input type="number" inputmode="numeric" min="1" max="50" class="registration-input" data-f="sets" value="${esc(it.sets || '')}" placeholder="—" aria-label="Подходы: ${esc(b.t)}"></label>
+          <label class="small">Повторы или время<span class="xp-ru"><input type="number" inputmode="numeric" min="1" max="999" class="registration-input" data-f="reps" value="${esc(it.reps || '')}" placeholder="—" aria-label="Повторы или время: ${esc(b.t)}"><select class="registration-input" data-f="unit" aria-label="Единица: ${esc(b.t)}">${XP_UNITS.map(u => `<option${u === (it.unit || 'раз') ? ' selected' : ''}>${u}</option>`).join('')}</select></span></label>
+          <label class="small">Раз в день<select class="registration-input" data-f="perDay" aria-label="Раз в день: ${esc(b.t)}"><option value="">—</option>${[1, 2, 3, 4, 5].map(n => `<option${+it.perDay === n ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        </div>
+        <div class="xp-chips" role="group" aria-label="Дни: ${esc(b.t)}">${[['daily', 'Ежедневно'], ['alt', 'Через день'], ['wd', 'По дням недели']].map(([k, v]) => `<button type="button" class="chip" data-sched="${k}" aria-pressed="${k === 'wd' ? Array.isArray(s) : s === k}">${v}</button>`).join('')}</div>
+        <div class="xp-chips xp-wdc" role="group" aria-label="Дни недели: ${esc(b.t)}"${Array.isArray(s) ? '' : ' hidden'}>${XP_WD.map((w, i) => `<button type="button" class="chip" data-wd="${i}" aria-pressed="${wd.includes(i)}">${w}</button>`).join('')}</div>
+        <label class="small xp-wide">Нагрузка<input type="text" class="registration-input" data-f="load" maxlength="140" value="${esc(it.load || '')}" placeholder="вес утяжелителя, сопротивление ленты — по назначению специалиста"></label>
+        <label class="small xp-wide">Комментарий<input type="text" class="registration-input" data-f="note" maxlength="200" value="${esc(it.note || '')}" placeholder="Например: без боли, у опоры, со страховкой"></label>
+        <p class="small muted xp-hint">${b.d ? `В описании: ${esc(b.d)}. ` : ''}Числа сами не подставляются — пустое поле пациент увидит как «по указанию специалиста».</p>
+      </fieldset>`; };
+    const showDose = cb => { const r = cb.closest('.xp-row'), k = cb.dataset.cx, h = $('.xp-dose-h', r), b = base.find(x => x.key === k);
+      if (cb.checked) { if (!draft[k]) draft[k] = xpItemNew(k); draft[k].limb = b.limb; draft[k].kind = b.kind; if (!h.firstChild) h.innerHTML = doseHTML(b, draft[k]); h.hidden = false; }
+      else h.hidden = true; };
+    $$('.cx-cb', box).forEach(cb => { if (cb.checked) showDose(cb); });
+    per(); count();
+    box.addEventListener('change', e => {
+      const el = e.target;
+      if (el.matches('.cx-cb')) { showDose(el); count(); return; }
+      if (el.matches('[data-xp-from],[data-xp-days]')) return per();
+      const fld = el.dataset.f; if (fld) { const k = el.closest('.xp-row').dataset.xpKey; draft[k][fld] = el.value.trim(); }
+    });
+    box.addEventListener('input', e => { const el = e.target, fld = el.dataset.f; if (fld && el.closest('.xp-row')) draft[el.closest('.xp-row').dataset.xpKey][fld] = el.value.trim(); });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-sched],[data-wd]'); if (!b) return;
+      const r = b.closest('.xp-row'), k = r.dataset.xpKey, it = draft[k];
+      if (b.dataset.sched) { const v = b.dataset.sched; it.sched = v === 'wd' ? (Array.isArray(it.sched) ? it.sched : []) : v;
+        $$('[data-sched]', r).forEach(x => x.setAttribute('aria-pressed', String(x === b))); $('.xp-wdc', r).hidden = v !== 'wd'; }
+      else { const i = +b.dataset.wd, a = Array.isArray(it.sched) ? it.sched : []; it.sched = a.includes(i) ? a.filter(x => x !== i) : a.concat(i).sort(); b.setAttribute('aria-pressed', String(it.sched.includes(i))); }
+    });
+    box.addEventListener('toggle', e => { const d = e.target; if (!d.matches || !d.matches('[data-xp-more]') || !d.open) return; const m = $('.xp-more-b', d); if (m.childNodes.length) return;
+      const b = base.find(x => x.key === d.dataset.xpMore); if (!b) return;
+      m.innerHTML = b.kind === 'book' ? (b.body || []).map(x => x.h ? `<p><b>${esc(x.h).replace(/\*\*/g, '')}</b></p>` : `<p>${x.n ? `<b>${esc(x.n)}.</b> ` : ''}${esc(x.x).replace(/\*\*(.+?)\*\*/g, '$1')}</p>`).join('') + `<p class="cx-warn">${esc(b.warn)}</p>`
+        : `${b.why ? `<p><b>Зачем:</b> ${esc(b.why)}</p>` : ''}${b.how.length ? `<ol>${b.how.map(h => `<li>${esc(h)}</li>`).join('')}</ol>` : '<p><b>Как выполнять — покажет специалист.</b></p>'}${b.warn ? `<p class="cx-warn">${esc(b.warn)}</p>` : ''}`;
+    }, true);
+    const q = $('[data-xp-q]', box);
+    q.addEventListener('input', () => { const s = q.value.trim().toLowerCase(); let n = 0;
+      $$('.xp-row', box).forEach(r => { const on = !s || r.dataset.q.includes(s); r.hidden = !on; if (on) n++; });
+      $$('[data-xp-sub]', box).forEach(d => { const any = $$('.xp-row', d).some(r => !r.hidden); d.hidden = !any; if (s && any) d.open = true; });
+      $$('[data-xp-limb]', box).forEach(g => { g.hidden = !$$('.xp-row', g).some(r => !r.hidden); });
+      $('.xp-none', box).hidden = n > 0; });
+    $('[data-cx-all]', box).addEventListener('click', () => { const rec = new Set(base.filter(b => b.grp === 'now' && !b.warns.length).map(b => b.key)); $$('.cx-cb', box).forEach(x => { if (rec.has(x.dataset.cx) && !x.checked) { x.checked = true; showDose(x); } }); count(); });
+    $('[data-cx-none]', box).addEventListener('click', () => { $$('.cx-cb', box).forEach(x => { if (x.checked) { x.checked = false; showDose(x); } }); count(); });
+    if ($('[data-xp-cancel]', box)) $('[data-xp-cancel]', box).addEventListener('click', () => curExercises(host));
+    $('[data-xp-save]', box).addEventListener('click', () => {
+      const keys = $$('.cx-cb', box).filter(x => x.checked).map(x => x.dataset.cx), val = $('.xp-val', box), from = $('[data-xp-from]', box).value, days = +$('[data-xp-days]', box).value || 14;
+      const err = [], note = [];
+      if (!keys.length) err.push('Отметьте хотя бы одно упражнение — план без упражнений не сохраняется.');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) err.push('Укажите дату начала плана.');
+      const noWd = keys.filter(k => Array.isArray(draft[k].sched) && !draft[k].sched.length);
+      if (noWd.length) err.push('Выберите дни недели: ' + noWd.map(k => base.find(b => b.key === k).t).join(', ') + '.');
+      const unfit = keys.filter(k => base.find(b => b.key === k).warns.length), noDose = keys.filter(k => !xpDose(draft[k]));
+      if (unfit.length) note.push(`С пометкой «не подходит»: ${unfit.length} — проверьте, что это решение специалиста.`);
+      if (noDose.length) note.push(`Без дозировки: ${noDose.length} — пациент увидит «по указанию специалиста».`);
+      val.hidden = !err.length && !note.length; val.className = 'xp-val' + (err.length ? ' cx-err' : '');
+      val.innerHTML = [...err, ...note].map(s => `<p>${esc(s)}</p>`).join('');
+      if (err.length) { val.scrollIntoView({ block: 'nearest' }); return; }
+      const items = keys.map(k => { const it = draft[k], n = v => (+v > 0 ? String(Math.round(+v)) : '');
+        return { id: k, kind: it.kind, limb: it.limb, sets: n(it.sets), reps: n(it.reps), unit: XP_UNITS.includes(it.unit) ? it.unit : 'раз', perDay: n(it.perDay), sched: it.sched || 'daily', load: (it.load || '').trim(), note: (it.note || '').trim() }; });
+      xpCommit(host, { from, days, by: $('[data-xp-by]', box).value, at: today(), items });
+      if (note.length) { const out = $('#curEx .cx-done', host); if (out) out.textContent += ' ' + note.join(' '); }
+    });
+  }
+  window.openExPlanEditor = function () { // тестовая версия и проверки: редактор плана для пациента на этом устройстве
+    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Кабинет службы</div><h2 id="sheetTitle" style="margin-top:6px">План упражнений</h2></div>
+      <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div><div id="xpEdHost"></div>`);
+    curExercises($('#xpEdHost'));
+  };
 
   /* ---------- Кабинет службы: видео к упражнениям (osnova.videos.v1; при связи с сервером — POST /curator/videos) ---------- */
   function vidItems() {
@@ -1245,6 +1370,7 @@
     sets.leg.forEach(l => (l || []).forEach(e => add(e, 'leg', 'Нога')));
     sets.arm.forEach(l => (l || []).forEach(e => add(e, 'arm', 'Рука')));
     (window.EX_INFO || (typeof EX_INFO !== 'undefined' ? EX_INFO : [])).forEach(e => add(e, 'info', 'Из статей · ' + (e.limb === 'arm' ? 'рука' : 'нога')));
+    (typeof BOOK_COMPLEXES !== 'undefined' ? BOOK_COMPLEXES : []).forEach(c => add(c, 'info', 'Комплекс из книги · нога'));
     return out;
   }
   function vidAdminHTML() {

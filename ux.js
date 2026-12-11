@@ -1,5 +1,5 @@
 /* «Основа» — понятный интерфейс:
-   1) экран «Сегодня»: одно главное дело, комплекс дня, ближайший приём;
+   1) экран «Сегодня»: одно главное дело, упражнения на сегодня по плану, ближайший приём;
    2) одна кнопка «Помощь» вместо кнопки консультанта и чата в шапке (112/103, служба, консультант, куратор);
    3) одинаковые карточки: «Сделано» одним нажатием, затем «Отменить» и «Что дальше?».
    Вкладки: Сегодня · Маршрут · Практика · Я. «Документы» — в маршруте (направление «Документы») и в «Я»,
@@ -152,11 +152,14 @@
       : qRow({ quest: 'route', kind: kindOf(m.c.dir) || 'health', urgent: q.urgent, tag: F.DIRS[m.c.dir], title: esc(m.c.t), sub: first(m.c.text),
           open: m.c.id === 'H01' ? '<a %C href="tel:112" aria-label="Позвонить 112">' : btnOpen(`data-fl-card="${esc(m.key)}"`),
           extra: `${m.c.id === 'H01' ? `<button type="button" class="td-mini" data-fl-card="${esc(m.key)}">Что делать</button>` : ''}<button type="button" class="td-mini td-mini-ok" data-quick-done="${esc(m.key)}">${svg(ic.check, 'ck')} Сделано</button>` });
+    const xp = typeof xpState === 'function' ? xpState() : { state: 'none', next: [] }, dm = d => d.slice(8, 10) + '.' + d.slice(5, 7);
     const exQ = !ex.length
-      ? qRow({ quest: 'ex', kind: 'exercise', tag: 'Упражнения', title: 'Комплекс дня ещё не назначен', sub: 'Откроется, когда специалист согласует план. Пока можно ознакомиться с упражнениями.', open: btnOpen('data-td-go="practice"') })
-      : qRow({ quest: 'ex', kind: 'exercise', done: q.ex.done, tag: 'Упражнения', title: q.ex.done ? 'Комплекс дня выполнен' : 'Комплекс дня',
-          sub: q.ex.done ? 'Персонаж стал сильнее. Завтра — новый комплекс.' : `${done} из ${ex.length} упражнений · персонаж растёт`,
-          open: next ? btnOpen(`data-td-ex="${esc(next.id)}" aria-label="${done ? 'Продолжить' : 'Начать'} комплекс дня"`) : btnOpen('data-td-go="practice"') });
+      ? qRow({ quest: 'ex', kind: 'exercise', tag: 'Упражнения',
+          title: xp.state === 'ended' ? 'План упражнений закончился' : xp.state === 'rest' ? 'Сегодня по плану отдых' : xp.state === 'future' ? 'План упражнений начнётся ' + dm(xp.from) : 'План упражнений ещё не назначен',
+          sub: xp.state === 'ended' ? 'Куратор назначит следующий план — или свяжитесь с ним сами.' : xp.state === 'rest' || xp.state === 'future' ? (xp.next.length ? `Следующие упражнения: ${dm(xp.next[0].d)}.` : `План до ${dm(xp.to)}.`) : 'Врач и куратор назначат план на 2 недели. Пока можно ознакомиться с упражнениями.', open: btnOpen('data-td-go="practice"') })
+      : qRow({ quest: 'ex', kind: 'exercise', done: q.ex.done, tag: 'Упражнения', title: q.ex.done ? 'Упражнения на сегодня выполнены' : (xp.state === 'none' ? 'Упражнения на сегодня' : 'Упражнения на сегодня по плану'),
+          sub: q.ex.done ? 'Персонаж стал сильнее. Следующие — по плану.' : `${done} из ${ex.length} упражнений${xp.state === 'active' ? ` · день ${xp.dayN} из ${xp.days}` : ''} · персонаж растёт`,
+          open: next ? btnOpen(`data-td-ex="${esc(next.id)}" aria-label="${done ? 'Продолжить' : 'Начать'} упражнения на сегодня"`) : btnOpen('data-td-go="practice"') });
     const feelQ = qRow({ quest: 'feel', kind: 'diary', done: q.feel.done, tag: 'Самочувствие', title: q.feel.done ? 'Самочувствие отмечено' : 'Как вы сегодня?',
           sub: q.feel.done ? (q.feel.sym ? 'Записано в дневник. Изменилось — обновите.' : 'Вы отметили: всё хорошо.') : 'Отметьте, что беспокоит, — или что всё хорошо.',
           open: btnOpen('data-td-diary="1"'), extra: q.feel.done ? '' : '<button type="button" class="td-mini td-mini-ok" data-qb-ok="1">Всё хорошо</button>' });
@@ -249,7 +252,7 @@
     const hx = e.target.closest('[data-hint-close]');
     if (hx) { S.hints = S.hints || {}; S.hints[hx.dataset.hintClose] = 1; const box = hx.closest('.hint-box'); if (box) box.remove(); return toast('Пояснение скрыто'); }
     const g = e.target.closest('[data-td-go]'); if (g) return go(g.dataset.tdGo);
-    const x = e.target.closest('[data-td-ex]'); if (x) return (window.openTrainer || openEx)(); // комплекс дня — пошаговый тренер с первого невыполненного
+    const x = e.target.closest('[data-td-ex]'); if (x) return (window.openTrainer || openEx)(); // упражнения на сегодня — пошаговый тренер с первого невыполненного
     if (e.target.closest('[data-td-diary]')) return openDiary();
     if (e.target.closest('[data-qb-ok]')) { const d = okDays(), k = todayKey(); if (!d.includes(k)) d.push(k); refreshAll();
       return toast('Отмечено: всё хорошо', [{ t: 'Отменить', fn: () => { const i = okDays().indexOf(k); if (i > -1) okDays().splice(i, 1); refreshAll(); toast('Отметка снята'); } }]); }
