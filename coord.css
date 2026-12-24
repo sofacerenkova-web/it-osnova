@@ -645,3 +645,12 @@ html[data-contrast="high"] .dr .side .nav .ic,html[data-contrast="high"] .dr .ta
 :where(.dr) .side .nav[data-svc="ort"]{--ico:url(img/icp/prosthesis_arm.svg)}
 :where(.dr) .side .nav[data-svc="kb"]{--ico:url(img/icp/knowledge.svg)}
 :where(.dr) .side .nav[data-svc="rel"]{--ico:url(img/icp/community.svg)}
+
+/* Каталог КИБ-ОРТО: фото товаров и поиск */
+:where(.dr) .im.ph{background:#fff;padding:8px}
+:where(.dr) .im.ph img{width:100%;height:100%;object-fit:contain;display:block}
+:where(.dr) .im.nf{background:linear-gradient(160deg,#f3f5ff,#e4e9fb)}
+:where(.dr) .im.nf::after{content:'Фото недоступно';color:var(--ink-2);font-size:var(--fs-sm)}
+:where(.dr) .srch{width:100%;box-sizing:border-box;min-height:48px;padding:10px 16px;border:1px solid var(--hair-2);border-radius:14px;font:inherit;background:var(--surface);color:var(--ink)}
+:where(.dr) .srch:focus{outline:2px solid var(--info);outline-offset:1px}
+:where(.dr) a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
