@@ -1,4 +1,5 @@
-"""Проверка правок врача (11 пунктов аудита 08.12) и сценариев osnovaFlowSelfTest.
+"""Проверка правок врача (11 пунктов аудита 08.12), сценариев osnovaFlowSelfTest и правил врача
+в новом интерфейсе координатора (coord.js, прототип директора).
 Запуск: python tests/doctor_audit.py — код выхода 1, если есть FAIL."""
 import os, sys, pathlib
 from playwright.sync_api import sync_playwright
@@ -9,7 +10,20 @@ def ok(n, cond, info=''): R.append((n, 'OK' if cond else 'FAIL', info));
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844})
     errs=[]; pg.on('pageerror',lambda e:errs.append(str(e)))
-    pg.goto(APP); pg.wait_for_timeout(600)
+    pg.goto(APP); pg.wait_for_timeout(900)
+    # Н1. 112 и 103 доступны из «Помощи» без входа
+    pg.click('#gateSos'); pg.wait_for_timeout(300)
+    h0=pg.evaluate("()=>['tel:112','tel:103','tel:88002015504'].map(h=>!!document.querySelector('#dsheet.on a[href=\"'+h+'\"]'))")
+    ok('Н1 без входа: «Срочная помощь» → 112, 103 и телефон службы', all(h0), str(h0))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    # Н2. Согласие на обработку данных — отдельная галочка со ссылками; без неё дальше нельзя
+    pg.click('#goMap'); pg.click('#goLogin'); pg.fill('#tel','+7 900 000-00-00'); pg.click('#goCode'); pg.fill('#otp','1234'); pg.wait_for_timeout(2500)
+    cons=pg.evaluate("()=>{const f=document.getElementById('consF');return !!f && f.querySelectorAll('input[type=checkbox]').length===2 && !!f.querySelector('a[href*=\"politika\"]') && !!f.querySelector('a[href*=\"usloviya\"]')}")
+    pg.click('#consF button[type=submit]'); pg.wait_for_timeout(300)
+    blocked=pg.evaluate("()=>!document.getElementById('consErr').hidden && S.co.ob==='consent'")
+    ok('Н2 согласие: отдельные галочки (данные и здоровье), ссылки на политику и условия; без согласия дальше нельзя', cons and blocked, f'{cons},{blocked}')
+    pg.evaluate("()=>{localStorage.clear()}")
+    pg.goto(APP); pg.wait_for_timeout(900)
     login="()=>{S.account.name='Т Т';S.role='Я прохожу восстановление';S.gender='m';S.ageGroup='adult';S.coachSeen=1;S.guideSeen=true;S.regDone=true;registrationDone=true;S.secondary=false;S.amp={'R-leg':'shin','L-leg':null,'R-arm':null,'L-arm':null};S.opDate=Date.now()-20*864e5;S.flow=null;finishOnb();}"
     pg.evaluate(login); pg.wait_for_timeout(2300); pg.evaluate("()=>{if(!$('#sheet').hidden) closeSheet()}"); pg.wait_for_timeout(450)
     # 01
@@ -30,8 +44,8 @@ with sync_playwright() as p:
     pg.evaluate("()=>openDiary()"); pg.wait_for_timeout(400)
     d=pg.evaluate("()=>[!!document.querySelector('#sheet [data-open-help]'),$('#sheet').innerText.includes('медицинской оценкой сегодня')]")
     pg.evaluate("()=>{closeSheet();openHelpHub()}"); pg.wait_for_timeout(500)
-    d+=pg.evaluate("()=>[!!document.querySelector('#sheet a[href=\"tel:112\"]'),!!document.querySelector('#sheet a[href=\"tel:103\"]')]")
-    pg.evaluate("()=>{closeSheet();openDiary()}"); pg.wait_for_timeout(500)
+    d+=pg.evaluate("()=>[!!document.querySelector('#dsheet.on a[href=\"tel:112\"]'),!!document.querySelector('#dsheet.on a[href=\"tel:103\"]')]")
+    pg.keyboard.press('Escape'); pg.evaluate("()=>{openDiary()}"); pg.wait_for_timeout(500)
     ok('02 дневник: переход в «Помощь» (там 112/103) + оценка сегодня', all(d), str(d))
     # 03
     pg.locator('#sheet [data-sym="fever"]').click(); pg.wait_for_timeout(300)
@@ -43,19 +57,21 @@ with sync_playwright() as p:
     v2=pg.evaluate("()=>S.diary[todayKey()].sym.phantom")
     ok('03 «не оценена» / 0 / 4 — разные', v and v2==0, f'{v},{v2}')
     pg.evaluate("()=>closeSheet()"); pg.wait_for_timeout(450)
-    # 04
-    pg.evaluate("()=>{S.amp['R-arm']='forearm'; S.flow.plan={leg:0,arm:1}; go('practice')}"); pg.wait_for_timeout(300)
-    ex=pg.evaluate("()=>[EXS.map(e=>exLimb(e)).join(','), exsIntro().map(e=>exLimb(e)).join(',')]")
-    legId=pg.evaluate("()=>exsIntro().find(e=>exLimb(e)==='leg')?.id")
-    pg.evaluate(f"()=>openEx('{legId}')"); pg.wait_for_timeout(300)
-    canRun=pg.evaluate("()=>!!$('#exDone')")
-    pg.evaluate(f"()=>{{const e=exsIntro().find(x=>x.id==='{legId}'); complete(e)}}")
-    marked=pg.evaluate(f"()=>S.practiceDone.includes('{legId}')")
-    ok('04 рука разрешена, нога нет: упражнение ноги не запускается', 'leg' not in ex[0] and 'arm' in ex[0] and not canRun and not marked, f'complex={ex[0]} intro={ex[1]} run={canRun} marked={marked}')
-    pg.evaluate("()=>closeSheet()"); pg.wait_for_timeout(450)
-    pg.evaluate("()=>{S.flow.plan={leg:0,arm:0}; go('today')}"); pg.wait_for_timeout(300)
-    t=pg.evaluate("()=>[!!document.querySelector('[data-td-ex]'), $('#scr-today').innerText.includes('ещё не назначен')]")
-    ok('04 отзыв допуска: «Сегодня» не запускает упражнения', (not t[0]) and t[1], str(t))
+    # 04 (решение владельца: допуска-«ворот» больше нет — координатор сам подбирает упражнения по конечности, уровню и этапу)
+    pg.evaluate("()=>{S.amp={'R-leg':null,'L-leg':null,'R-arm':'forearm','L-arm':null}; S.flow.plan={leg:0,arm:0}; delete S.flow.exPlan; delete S.flow.exPick; S.practiceDone=[]; S.co.exCnt=0; S.account.consentHealth=true}")
+    ex=pg.evaluate("()=>[EXS.map(e=>exLimb(e)).join(','), (osnovaCoord.nextEx()||{}).id||'']")
+    legKey=pg.evaluate("()=>EXS_BASE.find(e=>e.id==='prone').id")
+    nx=pg.evaluate("()=>{const e=osnovaCoord.nextEx(); return e?[e.id, exLimb(e)]:null}")
+    ok('04 без допуска: рука — упражнения руки, без упражнений ноги; координатор предлагает упражнение руки', ex[0] and 'leg' not in ex[0] and 'arm' in ex[0] and nx and nx[1]=='arm', f'EXS={ex[0]} next={nx}')
+    pg.evaluate("()=>{exPlanSave({from:todayKey(),days:14,by:'cur',at:todayKey(),items:[xpItemNew('mental')]}); S.practiceDone=[]}")
+    pl=pg.evaluate("()=>{const e=osnovaCoord.nextEx(); const r=osnovaCoord.exForNode({leg:'breath',arm:'arm:breath'}); return [e&&e.id, r&&r.plan, r&&r.e&&r.e.id, r&&r.e&&r.e.d]}")
+    ok('04 план врача/куратора на 2 недели важнее автоматического подбора; дозировка — только от специалиста', pl[0]=='mental' and pl[1]==1 and pl[2]=='mental' and pl[3]=='по указанию специалиста', str(pl))
+    pg.evaluate("()=>{delete S.flow.exPlan; delete S.flow.exPick; S.amp={'R-leg':'shin','L-leg':null,'R-arm':null,'L-arm':null}}")
+    # Н3. Цифры в упражнениях разговора — только из базы врача (не из прототипа)
+    nums=pg.evaluate("""()=>{const out=[];['position','breath','antagon','bandage','phantom'].forEach(k=>{const e=osnovaCoord.exForNode(k);const b=EXS_BASE.find(x=>x.id===k);if(e&&e.e&&b&&e.e.d!==b.d&&!(b.byLevel&&Object.values(b.byLevel).some(v=>v.d===e.e.d)))out.push(k+': '+e.e.d+' ≠ '+b.d)});return out}""")
+    src_c=open(pathlib.Path(__file__).resolve().parent.parent / 'coord.js', encoding='utf-8').read()
+    ok('Н3 упражнения в разговоре — дозировка из базы врача, без «3 минуты / 5 минут» прототипа', not nums and "'3 минуты'" not in src_c and "'5 минут'" not in src_c, str(nums))
+    ok('Н4 в разговоре: бинтование — только если врач разрешил, на ночь снимать; через боль не делать; не давить на рану', all(t in src_c for t in ['Врач уже разрешил бинтовать?','На ночь бинт снимайте','через боль не делайте','Через боль не делайте','Не давите на рану']), '')
     # 05
     pg.evaluate("()=>{S.amp={'R-leg':null,'L-leg':null,'R-arm':'shoulderDis','L-arm':'forearm'}; S.flow.plan={leg:0,arm:1}}")
     g=pg.evaluate("()=>{const h=bandageBySide('arm');return [ (h.match(/data-gal/g)||[]).length, /Справа[^<]*<\\/b><p/.test(h) ]}")
@@ -110,15 +126,29 @@ with sync_playwright() as p:
     s2=pg.evaluate("()=>S.flow.q.items[0].state")
     pg.evaluate("()=>closeSheet()"); pg.wait_for_timeout(400)
     st0=pg.evaluate("()=>JSON.stringify(S.flow.st['D06']||null)")
-    pg.evaluate("()=>{go('route');}"); pg.wait_for_timeout(200)
-    gk=pg.evaluate("()=>{const b=document.querySelector('.fl-main [data-fl-go]'); if(!b) return null; const k=b.dataset.flGo; b.click(); return [k, JSON.stringify(S.flow.st[k]||null)]}")
-    ok('10 «Сделано» у P03 не делает «выдан»; отказ отдельно; открытие не меняет статус', s1=='ready' and s2=='refused' and (gk is None or gk[1]=='null'), f'{s1},{s2},{gk}')
+    pg.evaluate("()=>{S.co.in=true;S.co.ob='done';S.co.i=0;S.co.name='Т';S.account.consent=true;S.account.consentHealth=true;osnovaCoord.start(true)}"); pg.wait_for_timeout(1500)
+    pg.evaluate("()=>{osnovaCoord.show('route')}"); pg.wait_for_timeout(300)
+    gk=pg.evaluate("()=>{const b=document.querySelector('#routeBody [data-more]'); if(!b) return null; const st=S.flow.st[osnovaCoord.cardKey(osnovaCoord.STEPS()[+b.dataset.more].c)]; const before=JSON.stringify(st||null); b.click(); const k=osnovaCoord.cardKey(osnovaCoord.STEPS()[+b.dataset.more].c); return [k, before===JSON.stringify(S.flow.st[k]||null) ? 'null' : 'changed', !document.getElementById('sheet').hidden]}")
+    ok('10 «Сделано» у P03 не делает «выдан»; отказ отдельно; «Подробнее» в «Моём пути» открывает карточку врача и не меняет статус', s1=='ready' and s2=='refused' and gk and gk[1]=='null' and gk[2], f'{s1},{s2},{gk}')
     pg.evaluate("()=>{if(!$('#sheet').hidden) closeSheet()}"); pg.wait_for_timeout(400)
     # 11
     pg.evaluate("()=>openHelpHub()"); pg.wait_for_timeout(300)
-    h=pg.evaluate("()=>$('#sheet').innerText.includes('рабочее время')")
+    h=pg.evaluate("()=>{const t=document.getElementById('dbox').innerText; return t.includes('рабочее время') && t.includes('8 800 201-55-04')}")
     ok('11 вне часов работы — контакт и порядок срочного обращения (доставку проверить на сервере)', h, '')
-    pg.evaluate("()=>closeSheet()"); pg.wait_for_timeout(300)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    # Н5. Шаг разговора → карточка врача «Сделано»; «Помогите» → задача куратору; кризисные слова → 112 и телефон службы
+    pg.evaluate("()=>{S.co.i=1;S.co.between=false;S.co.mDay=todayKey();S.co.tasks=[];delete S.flow.st[osnovaCoord.cardKey('H02')];osnovaCoord.show('today');osnovaCoord.step()}"); pg.wait_for_timeout(1500)
+    pg.locator('#opts .opt', has_text='Дата есть').click(); pg.wait_for_timeout(1500)
+    h02=pg.evaluate("()=>osnovaFlow.get(osnovaCoord.cardKey('H02')).st")
+    pg.evaluate("()=>{S.co.i=1;S.co.between=false;delete S.flow.st[osnovaCoord.cardKey('H02')];osnovaCoord.step()}"); pg.wait_for_timeout(1500)
+    for t in ['Не знаю','Нет','Помогите']:
+        pg.locator('#opts .opt', has_text=t).first.click(); pg.wait_for_timeout(1300)
+    tk=pg.evaluate("()=>S.co.tasks.filter(t=>t.open).map(t=>[t.reason,t.step])")
+    ok('Н5 шаг «Осмотр» → карточка H02 «Сделано»; «Помогите» → задача куратору с шагом', h02=='done' and ['Помогите','Осмотр после выписки'] in tk, f'{h02} {tk}')
+    cr=pg.evaluate("()=>{const r=osnovaCoord.route('не хочу жить'); return r.sos && r.say.join(' ').includes('112') && r.say.join(' ').includes('8 800 201-55-04')}")
+    ok('Н6 кризисные слова → 112, телефон службы и срочная задача куратору', cr, '')
+    junk=pg.evaluate("()=>/\\*\\*|^#+ |`/m.test(document.getElementById('dr').innerText)")
+    ok('Н7 нет разметки (**, #, `) в тексте для человека', not junk, '')
     self=[x[0] for x in pg.evaluate("()=>osnovaFlowSelfTest()") if not x[1]]
     ok('Сценарии врача (osnovaFlowSelfTest)', not self, str(self))
     ok('Ошибки JS', not errs, str(errs[:3]))

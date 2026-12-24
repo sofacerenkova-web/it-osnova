@@ -19,10 +19,10 @@
   /* ---------- Эпоха данных пациента ----------
      Если сохранённое состояние из прежней версии (нет S.epoch или он другой) — всё прохождение пациента обнуляется:
      анкета, маршрут (S.flow), дневник, отметки «Практики», напоминания и уведомления (всё это внутри osnova.state.v1)
-     и токен пациента (иначе состояние вернулось бы с сервера). Человек начинает с анкеты.
+     и токен пациента (иначе состояние вернулось бы с сервера). Человек начинает со входа по телефону и разговора с координатором (coord.js).
      Сохраняются: настройки доступности и отображения (osnova-a11y — отдельный ключ; из состояния переносим simpleAsked),
      данные службы — osnova.videos.v1, osnova.staffToken. */
-  const STATE_EPOCH = '2026-12-10-chat';
+  const STATE_EPOCH = '2026-12-24-coord'; // новое приложение: разговор с координатором (прототип директора) — все начинают заново
   window.OSNOVA_STATE_EPOCH = STATE_EPOCH;
   (function epochReset() {
     const saved = lsGet(LS_STATE); if (!saved) return;
@@ -80,6 +80,7 @@
     if (API.on() && S.regDone && !API.token && S.account && S.account.phone && !save._registering) registerPatient();
   }
   setInterval(save, 1500);
+  window.osnovaSaveNow = () => save(true); // coord.js: сохранить сразу (например, «На сегодня хватит»)
   addEventListener('pagehide', () => save(true));
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });
 
@@ -284,7 +285,7 @@
   const LS_EXDONE = 'osnova.curExDone.v1';
   const exDone = () => { try { return JSON.parse(localStorage.getItem(LS_EXDONE) || '{}') || {}; } catch (e) { return {}; } };
   const exDoneSet = pid => { const d = exDone(); d[pid] = new Date().toISOString().slice(0, 10); try { localStorage.setItem(LS_EXDONE, JSON.stringify(d)); } catch (e) { /* приватный режим */ } };
-  const DEMO_EX = { p2: { r: 'req', at: 'сегодня' }, p8: { r: 'none' }, p1: { r: 'ending', n: 2 }, p5: { r: 'ended', at: '09.12' } };
+  const DEMO_EX = { p2: { r: 'req', at: 'сегодня' }, p1: { r: 'ending', n: 2 }, p5: { r: 'ended', at: '09.12' } };
   const EX_R = { req: 'Пациент просит назначить упражнения', none: 'Нет плана упражнений', ending: 'План заканчивается', ended: 'План закончился' };
   const EX_ORD = { req: 0, ended: 1, ending: 2, none: 3 };
   function exTasks() {
@@ -297,7 +298,7 @@
       if (req && !req.closed) { r = 'req'; note = 'запрос от ' + req.at.split('-').reverse().slice(0, 2).join('.'); }
       else if (x.state === 'ended') r = 'ended';
       else if (x.state !== 'none' && x.state !== 'future' && x.left <= 2) { r = 'ending'; note = x.left ? `через ${x.left} дн.` : 'сегодня'; }
-      else if (x.state === 'none') r = 'none';
+      // «Нет плана» больше не задача: без плана упражнения подбирает координатор по этапу и уровню ампутации
       if (r) out.push({ pid: 'self', name: S.account.name + ' (это устройство)', kind: (typeof ampList === 'function' ? ampList().join(', ') : ''), r, note });
     }
     CUR_PATIENTS.forEach(p => {
@@ -305,7 +306,6 @@
       if (liveCur) {
         if (p.exReq && !p.exReq.closed) t = { r: 'req', note: p.exReq.at || '' };
         else if (p.exPlan && typeof xpState === 'function') { const x = xpState(null, p.exPlan); if (x.state === 'ended') t = { r: 'ended' }; else if (x.state !== 'future' && x.left <= 2) t = { r: 'ending', note: x.left ? `через ${x.left} дн.` : 'сегодня' }; }
-        else if (!p.exPlan) t = { r: 'none' };
       } else if (DEMO_EX[p.id] && !done[p.id]) { const d = DEMO_EX[p.id]; t = { r: d.r, note: d.n ? `через ${d.n} дн.` : (d.at || '') }; }
       if (t) out.push({ pid: p.id, name: p.name, kind: p.kind, r: t.r, note: t.note });
     });
@@ -330,7 +330,7 @@
     if (liveCur && pid && pid !== 'self') { const p = curP(pid); if (p) { if (p.exReq) p.exReq.closed = 1; p.exPlan = (S.flow || {}).exPlan; } }
     exDot();
   });
-  function exDot() { const n = exTasks().length, b = document.querySelector('#curTabbar [data-cur="today"] .tabdot'); if (b) b.classList.toggle('on', n > 0); }
+  function exDot() { const n = exTasks().length + coTasks().length, b = document.querySelector('#curTabbar [data-cur="today"] .tabdot'); if (b) b.classList.toggle('on', n > 0); }
   window.osnovaExDot = exDot;
   /* Пациент: «Назначить упражнения с куратором» — отдельная задача куратору, не только сообщение в чат */
   window.requestExPlan = function () {
@@ -350,9 +350,44 @@
   };
 
 
+  /* ---------- Задачи от координатора (coord.js): «Передала куратору» в разговоре — настоящая задача ----------
+     Пациент этого устройства — S.co.tasks; с сервером — поле coTasks пациента (POST /me/coordinator-task).
+     Поля: { id, d (дата), at, kind: help|urgent|question|order, reason (что ответил человек), step (шаг маршрута), text, open } */
+  const CO_K = { urgent: 'Срочно', help: 'Нужна помощь', question: 'Вопрос без ответа', order: 'Заявка' };
+  function coTasks() {
+    const out = [];
+    if (!liveCur && S.co && Array.isArray(S.co.tasks)) S.co.tasks.filter(t => t && t.open).forEach(t => out.push(Object.assign({ pid: 'self', name: (S.account && S.account.name ? S.account.name : 'Пациент') + ' (это устройство)' }, t)));
+    CUR_PATIENTS.forEach(p => (p.coTasks || []).filter(t => t && t.open).forEach(t => out.push(Object.assign({ pid: p.id, name: p.name }, t))));
+    return out.sort((a, b) => (a.kind === 'urgent' ? 0 : 1) - (b.kind === 'urgent' ? 0 : 1) || String(b.at || '').localeCompare(String(a.at || '')));
+  }
+  window.osnovaCoTasks = coTasks;
+  const coRow = (t, i) => `<button class="cur-item" type="button" data-cur-co="${esc(t.pid)}|${esc(t.id)}">
+      <span class="cur-ava ${curAvaCls(i || 0)}">${curInitials(t.name)}</span>
+      <span style="flex:1;min-width:0"><span class="ttl"><b>${esc(t.name)}</b><span class="when">${esc((t.d || '').split('-').reverse().slice(0, 2).join('.'))}</span></span>
+        <span class="msg-prev">${esc(t.reason ? '«' + t.reason + '»' : '')}${t.step ? ' · шаг «' + esc(t.step) + '»' : ''}</span>
+        <span class="cur-tags"><span class="cur-tag ${t.kind === 'urgent' ? 'hot' : 'warn'}">${esc(CO_K[t.kind] || 'Нужна помощь')}</span></span></span></button>`;
+  function openCoTask(pid, id) {
+    const t = coTasks().find(x => x.pid === pid && x.id === id); if (!t) return;
+    sheet(`<div class="sheet-head"><div style="flex:1"><div class="eyebrow">Задача от координатора · ${esc(CO_K[t.kind] || 'Нужна помощь')}</div><h2 id="sheetTitle" style="margin-top:6px">${esc(t.name)}</h2></div>
+      <button class="icon-btn" data-close="1" aria-label="Закрыть">${svg(ic.close)}</button></div>
+      <div class="card"><div class="pc-row"><span class="small muted">Шаг маршрута</span><b class="small">${esc(t.step || '—')}</b></div>
+        <div class="pc-row"><span class="small muted">Что ответил человек</span><b class="small">${esc(t.reason || '—')}</b></div>
+        <div class="pc-row"><span class="small muted">Что пообещал координатор</span><b class="small">${esc(t.text || '—')}</b></div>
+        <div class="pc-row"><span class="small muted">Когда</span><b class="small">${esc((t.d || '').split('-').reverse().join('.'))}</b></div></div>
+      <p class="small muted">Свяжитесь с человеком и решите вопрос. Ответ можно написать в «Открытую линию» или позвонить.</p>
+      <button type="button" class="btn btn-primary btn-block" id="coClose">Задача выполнена</button>
+      ${pid !== 'self' ? '<button type="button" class="btn btn-ghost btn-block" id="coOpen" style="margin-top:8px">Открыть карточку пациента</button>' : ''}`);
+    $('#coClose').addEventListener('click', async () => {
+      if (pid === 'self') { const x = (S.co.tasks || []).find(z => z.id === id); if (x) { x.open = 0; x.closed = new Date().toISOString().slice(0, 10); } save(true); }
+      else { if (liveCur) await safe(API.post(`/curator/patients/${encodeURIComponent(pid)}/coordinator-tasks/${encodeURIComponent(id)}/close`, {}, true)); const p = curP(pid); if (p) (p.coTasks || []).forEach(z => { if (z.id === id) z.open = 0; }); }
+      toast('Задача закрыта'); closeSheet(); setTimeout(() => curGo('today'), 300);
+    });
+    const o = $('#coOpen'); if (o) o.addEventListener('click', () => { closeSheet(); setTimeout(() => openLivePatient(pid), 300); });
+  }
+
   function curToday() {
     const hot = INBOX.filter(m => m.open && m.hot), open = INBOX.filter(m => m.open);
-    const exT = exTasks();
+    const exT = exTasks(), coT = coTasks();
     const attention = CUR_PATIENTS.filter(p => /дн(я|ей) назад/.test(p.last || '') || (p.flags || []).some(f => /Срок замены|Отказ/.test(f)));
     $('#cur-today').innerHTML = `
       <div style="margin:6px 0 14px"><div class="eyebrow">${new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
@@ -363,15 +398,19 @@
         <button class="cur-kpi hot" data-cur-go="inbox"><b>${hot.length}</b><span>срочных</span></button>
         <button class="cur-kpi" data-cur-go="inbox"><b>${open.length}</b><span>открытых обращений</span></button>
         <button class="cur-kpi warn" data-cur-go="patients"><b>${attention.length}</b><span>требуют внимания</span></button>
+        <button class="cur-kpi hot" type="button" data-cur-cojump="1"><b>${coT.length}</b><span>задач от координатора</span></button>
         <button class="cur-kpi warn" type="button" data-cur-exjump="1"><b>${exT.length}</b><span>согласовать упражнения</span></button>
       </div>
       ${hot.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Срочно</div>${hot.map(inboxRow).join('')}</div>` : ''}
+      <div class="card" id="curCoTasks"><div class="eyebrow" style="margin-bottom:4px">Задачи от координатора · ${coT.length}</div><p class="small muted" style="margin:0 0 6px">Приложение ведёт человека само. Сюда попадает только то, где нужен человек: «Помогите», отказ, поломка протеза, ухудшение, вопрос без ответа, заявка.</p>${coT.length ? coT.map(coRow).join('') : '<div class="directory-empty">Задач нет</div>'}</div>
       <div class="card" id="curExTasks"><div class="eyebrow" style="margin-bottom:4px">Согласовать упражнения · ${exT.length}</div><p class="small muted" style="margin:0 0 6px">Отдельная задача по каждому пациенту: составьте с врачом план на 2 недели. Задача закроется, когда план сохранён.</p>${exT.length ? exT.map(exRow).join('') : '<div class="directory-empty">Все пациенты с планом упражнений</div>'}</div>
       ${attention.length ? `<div class="card"><div class="eyebrow" style="margin-bottom:6px">Требуют внимания</div>${attention.map((p, i) => curPatientRow(p, i + 1)).join('')}</div>` : ''}
       <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><div class="eyebrow">Ближайшие дела</div><button class="community-link" data-cur-go="calendar">Календарь →</button></div>
         ${CAL.slice(0, 3).map(calRow).join('') || '<div class="directory-empty">Дел нет</div>'}</div>`;
     bindCur($('#cur-today'));
     $$('[data-cur-ex]', $('#cur-today')).forEach(b => b.addEventListener('click', () => openExTask(b.dataset.curEx)));
+    $$('[data-cur-co]', $('#cur-today')).forEach(b => b.addEventListener('click', () => { const [pid, id] = b.dataset.curCo.split('|'); openCoTask(pid, id); }));
+    const cj = $('[data-cur-cojump]', $('#cur-today')); if (cj) cj.addEventListener('click', () => $('#curCoTasks').scrollIntoView({ behavior: 'smooth', block: 'start' }));
     const j = $('[data-cur-exjump]', $('#cur-today')); if (j) j.addEventListener('click', () => $('#curExTasks').scrollIntoView({ behavior: 'smooth', block: 'start' }));
     exDot();
   }
@@ -472,6 +511,7 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
   function staffLogin() {
+    document.body.classList.add('cur-mode');
     $('#app').hidden = true; $('#onb').hidden = true; $('#curator').hidden = false;
     $('#curTabbar').innerHTML = '';
     const scr = $('#cur-patients'); $$('#curator .screen').forEach(s => s.classList.toggle('on', s === scr));
@@ -486,6 +526,7 @@
     });
   }
   window.openCuratorMode = async function () {
+    document.body.classList.add('cur-mode'); // интерфейс пациента (coord.js) скрыт
     if (API.on() && !API.staff) return staffLogin();
     ['today', 'inbox', 'calendar'].forEach(id => { if (!$('#cur-' + id)) $('#cur-patients').insertAdjacentHTML('beforebegin', `<section class="screen" id="cur-${id}" aria-label="${id}"></section>`); });
     $('#app').hidden = true; $('#onb').hidden = true; $('#curator').hidden = false;
@@ -509,9 +550,11 @@
       const r = await safe(API.get('/me/state'));
       if (r && r.state && r.state.epoch === STATE_EPOCH) { Object.keys(r.state).forEach(k => { S[k] = r.state[k]; }); ['digits', 'toes', 'stageDone'].forEach(k => { const v = S[k]; S[k] = new Set(Array.isArray(v) ? v : v && v.__set ? v.__set : []); }); }
     }
-    if (location.hash === '#curator') return openCuratorMode();
+    const done = () => { try { dispatchEvent(new CustomEvent('osnova:booted')); } catch (e) { /* старый браузер */ } };
+    if (location.hash === '#curator') { done(); return openCuratorMode(); }
     if (S.onbDone) enterApp();
     else if (S.regDone) { registrationDone = true; step = 0; renderStep(); }
+    done(); // coord.js: состояние загружено — показать вход или разговор с координатором
   }
   boot();
 

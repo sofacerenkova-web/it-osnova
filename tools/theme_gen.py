@@ -1073,5 +1073,8 @@ raw('#curTabbar .tab .tabdot.on{display:block!important;position:absolute;top:6p
 raw('#curTabbar .tab{position:relative}')
 u('.px-req','margin:8px 0 0;font-size:.92rem;color:var(--slate,#475569);text-align:center')
 
-open(ROOT+'theme.css','w').write('\n'.join(out)+'\n')
+# Новый интерфейс координатора (.dr) оформлен coord.css; старая тема — только вне него
+import sys as _sys; _sys.path.insert(0, ROOT+'tools')
+from scope_css import scope as _scope
+open(ROOT+'theme.css','w').write('/* Старая тема «Навигатор»: действует только вне нового интерфейса координатора (.dr) — см. tools/scope_css.py */\n'+_scope('\n'.join(out)+'\n'))
 print(len(out))
