@@ -654,3 +654,10 @@ html[data-contrast="high"] .dr .side .nav .ic,html[data-contrast="high"] .dr .ta
 :where(.dr) .srch{width:100%;box-sizing:border-box;min-height:48px;padding:10px 16px;border:1px solid var(--hair-2);border-radius:14px;font:inherit;background:var(--surface);color:var(--ink)}
 :where(.dr) .srch:focus{outline:2px solid var(--info);outline-offset:1px}
 :where(.dr) a.btn{display:flex;align-items:center;justify-content:center;text-decoration:none}
+
+/* Заставки категорий каталога: фото товара на мягком фоне цвета категории */
+:where(.dr) .ct .im.cv{height:136px;padding:12px;background:radial-gradient(120% 90% at 50% 100%,color-mix(in srgb,var(--cc) 16%,#fff) 0%,#fff 70%);position:relative;overflow:hidden}
+:where(.dr) .ct .im.cv img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;transition:transform .35s var(--ease)}
+:where(.dr) .ct .im.cv.full{padding:0}
+:where(.dr) .ct .im.cv.full img{object-fit:cover;mix-blend-mode:normal}
+:where(.dr) .ct:hover .im.cv img{transform:scale(1.05)}
