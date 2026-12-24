@@ -429,7 +429,7 @@
   function more(k) { const st = STEPS()[k]; if (!st) return; const id = stCard(st); if (id) return openDoctorCard(id); const ek = st.ex ? exKey(st.ex) : null, e = ek && exByKey(ek); if (e) { dclose(); safeCall(window.openExInfo || (typeof openExInfo === 'function' ? openExInfo : null), ek); } }
 
   /* ---------- Навигация ---------- */
-  function mark(v) { v = v || (document.querySelector('#dr .view.on') || {}).id; qsa('#dr .nav').forEach(b => { const side = b.closest('.side'); b.classList.toggle('on', b.dataset.svc ? v === 'kb' && svc === b.dataset.svc : b.dataset.v === v && !(side && v === 'kb' && svc)); }); }
+  function mark(v) { v = v || (document.querySelector('#dr .view.on') || {}).id; qsa('#dr .nav').forEach(b => { const side = b.closest('.side'); b.classList.toggle('on', b.dataset.svc ? v === 'kb' && svc === b.dataset.svc : b.dataset.v === v && !(side && v === 'kb' && svc)); }); if (typeof markMore === 'function') markMore(); }
   const TAB_OF = { today: 'today', route: 'route', practice: 'practice', kb: 'help', me: 'me' };
   function show(v) {
     if (!$(v)) v = 'today';
@@ -613,13 +613,12 @@
   const picC = (k, col) => '<div class="im" style="background:linear-gradient(160deg,color-mix(in srgb,' + col + ' 10%,#fff),color-mix(in srgb,' + col + ' 24%,#fff))"><svg aria-hidden="true" width="76" height="76" viewBox="0 0 96 96" fill="none" stroke="' + col + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + PIC[k] + '</svg></div>';
   const prodPic = (cat, g) => { const x = catOf(cat); if (g[3]) return '<div class="im ph"><img src="' + esc(g[3]) + '" alt="' + esc(g[0]) + '" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add(\'nf\');this.remove()"></div>'; return picC(/трост/i.test(g[0]) ? 'cane' : /подушк/i.test(g[0]) ? 'cushion' : /руки/i.test(g[0]) ? 'arm' : x[1], x[2]); };
   const priceOf = g => g[1] ? rub(g[1]) : 'Цена по запросу';
-  const kibUrl = g => g[4] ? 'https://kib-orto.com/catalog/import-' + g[4] + '/' : '';
   let shopN = 24, shopQ = '';
   const allGoods = () => CATS.flatMap(c => (GOODS[c[0]] || []).map((g, i) => [c[0], i, g]));
   const inCart = id => (C().cart || []).includes(id);
   function prodCard(cat, i) { const g = GOODS[cat][i], id = cat + '|' + i; return '<div class="pc">' + prodPic(cat, g) + '<div class="bd"><b>' + esc(g[0]) + '</b><div class="pr">' + priceOf(g) + '</div><button class="btn sec" data-prod="' + esc(id) + '">Подробнее</button><button class="btn" data-add="' + esc(id) + '">' + (inCart(id) ? 'В корзине ✓' : 'В корзину') + '</button></div></div>'; }
   function goodsCards(cat) { return (GOODS[cat] || []).map((g, i) => prodCard(cat, i)).join(''); }
-  function prodSheet(id) { const [cat, i] = id.split('|'), g = GOODS[cat][+i]; dsheet('<div class="sec sm">' + esc(cat) + '</div><h1>' + esc(g[0]) + '</h1>' + prodPic(cat, g).replace('class="im" style="', 'class="im" style="height:180px;border-radius:20px;') + '<div class="pr" style="font-size:1.4em">' + priceOf(g) + '</div><div><b>Для чего</b><div>' + esc(g[2]) + '</div></div><div><b>Как получить</b><div class="steps"><div class="stp"><div class="dot">1</div><div>Бесплатно — если это записано в вашей программе реабилитации</div></div><div class="stp"><div class="dot">2</div><div>По сертификату — деньги от государства на покупку</div></div><div class="stp"><div class="dot">3</div><div>За свои деньги — часть можно вернуть</div></div></div></div><div class="sec sm">' + (g[4] ? 'Из каталога партнёра КИБ-ОРТО. Цена — с сайта КИБ-ОРТО, наличие уточнит координатор. ' : '') + 'Модель и размер подберёт мастер — по росту и весу, на месте.</div>' + (kibUrl(g) ? '<a class="btn sec" href="' + kibUrl(g) + '" target="_blank" rel="noopener">Открыть на сайте КИБ-ОРТО ↗</a>' : '') + '<button class="btn" data-add="' + esc(id) + '">' + (inCart(id) ? 'Убрать из корзины' : 'Положить в корзину') + '</button><button class="btn sec" data-flow="shop" data-n="' + esc(g[0]) + '">Спросить координатора</button><button class="btn sec" id="cl">Закрыть</button>'); $('cl').onclick = dclose; }
+  function prodSheet(id) { const [cat, i] = id.split('|'), g = GOODS[cat][+i]; dsheet('<div class="sec sm">' + esc(cat) + '</div><h1>' + esc(g[0]) + '</h1>' + (g[3] ? prodPic(cat, g).replace('class="im ph"', 'class="im ph big"') : prodPic(cat, g).replace('class="im" style="', 'class="im" style="height:180px;border-radius:20px;')) + '<div class="pr" style="font-size:1.4em">' + priceOf(g) + '</div><div><b>Для чего</b><div>' + esc(g[2]) + '</div></div><div><b>Как получить</b><div class="steps"><div class="stp"><div class="dot">1</div><div>Бесплатно — если это записано в вашей программе реабилитации</div></div><div class="stp"><div class="dot">2</div><div>По сертификату — деньги от государства на покупку</div></div><div class="stp"><div class="dot">3</div><div>За свои деньги — часть можно вернуть</div></div></div></div><div class="sec sm">' + (g[4] ? 'Из каталога партнёра КИБ-ОРТО. Наличие и цену уточнит координатор. ' : '') + 'Модель и размер подберёт мастер — по росту и весу, на месте.</div><button class="btn" data-add="' + esc(id) + '">' + (inCart(id) ? 'Убрать из корзины' : 'Положить в корзину') + '</button><button class="btn sec" data-flow="shop" data-n="' + esc(g[0]) + '">Спросить координатора</button><button class="btn sec" id="cl">Закрыть</button>'); $('cl').onclick = dclose; }
   function cartList() { return (C().cart || []).map(id => { const [cat, i] = id.split('|'); return GOODS[cat] && GOODS[cat][+i] ? [id, cat, GOODS[cat][+i]] : null; }).filter(Boolean); }
   function cartSum() { return cartList().reduce((a, x) => a + (x[2][1] || 0), 0); }
   function toggleCart(id) { const c = C(); c.cart = c.cart || []; c.cart = inCart(id) ? c.cart.filter(x => x !== id) : c.cart.concat([id]); saveNow(); badge(); }
@@ -1024,6 +1023,34 @@
   }
 
   /* ---------- Привязки ---------- */
+  /* ---------- «Ещё разделы»: выпадающая панель на компьютере, лист снизу на телефоне ---------- */
+  const mpop = $('morePop'), moreBtn = $('moreBtn'), mtab = document.querySelector('#dr .tabs [data-mtab]');
+  const isMob = () => window.matchMedia('(max-width:1000px)').matches;
+  function mpPlace() {
+    if (isMob() || !moreBtn) { mpop.style.left = mpop.style.top = mpop.style.maxHeight = ''; return; }
+    const r = moreBtn.getBoundingClientRect(), side = moreBtn.closest('.side').getBoundingClientRect(), h = Math.min(window.innerHeight - 24, 640);
+    mpop.style.left = (side.right + 12) + 'px'; mpop.style.top = Math.max(12, Math.min(r.top - 120, window.innerHeight - h - 12)) + 'px'; mpop.style.maxHeight = h + 'px';
+  }
+  function mpOpen() { mpop.hidden = false; mpPlace(); requestAnimationFrame(() => mpop.classList.add('on')); [moreBtn, mtab].forEach(b => b && b.setAttribute('aria-expanded', 'true')); document.documentElement.classList.toggle('mp-lock', isMob()); const f = mpop.querySelector('.mi:not([hidden])'); if (f && !isMob()) f.focus({ preventScroll: true }); }
+  function mpClose(back) { if (mpop.hidden) return; mpop.classList.remove('on'); [moreBtn, mtab].forEach(b => b && b.setAttribute('aria-expanded', 'false')); document.documentElement.classList.remove('mp-lock'); setTimeout(() => { if (!mpop.classList.contains('on')) mpop.hidden = true; }, 220); if (back) (isMob() ? mtab : moreBtn)?.focus({ preventScroll: true }); }
+  const mpToggle = () => mpop.hidden ? mpOpen() : mpClose();
+  if (moreBtn) moreBtn.onclick = e => { e.stopPropagation(); mpToggle(); };
+  if (mtab) mtab.onclick = e => { e.stopPropagation(); mpToggle(); };
+  mpop.addEventListener('click', e => {
+    if (e.target === mpop || e.target.closest('.mp-x')) { mpClose(true); return; }
+    if (e.target.closest('[data-care]')) { mpClose(); show('today'); $('msg').focus(); return; }
+    if (e.target.closest('.nav')) setTimeout(() => mpClose(), 0);
+  });
+  document.addEventListener('click', e => { if (mpop.hidden || e.target.closest('#morePop,#moreBtn,[data-mtab]')) return; if (isMob()) { e.preventDefault(); e.stopPropagation(); } mpClose(); }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !mpop.hidden) mpClose(true); });
+  window.addEventListener('resize', () => { if (!mpop.hidden) mpPlace(); });
+  markMore.ready = true;
+  function markMore() {
+    if (!markMore.ready) return;
+    const onIn = sel => [...mpop.querySelectorAll(sel)].some(b => b.classList.contains('on'));
+    if (moreBtn) moreBtn.classList.toggle('sub', onIn('.mi:not(.dup)'));
+    if (mtab) { const tabOn = [...document.querySelectorAll('#dr .tabs .nav:not([data-mtab])')].some(b => b.classList.contains('on')); mtab.classList.toggle('on', !tabOn && onIn('.mi')); }
+  }
   document.addEventListener('click', onClick);
   document.addEventListener('change', e => { const x = e.target.closest('[data-tl]'); if (!x || !x.closest('#dr')) return; const n = TL[+x.dataset.tl][1], c = C(); c.ipra = (c.ipra || []).filter(y => y !== n); if (x.checked) c.ipra.push(n); saveNow(); drawKb(); rpanel(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('dsheet').classList.contains('on')) dclose(); });
