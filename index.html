@@ -6,7 +6,7 @@
 <title>Основа — маршрут восстановления</title>
   <link rel="icon" type="image/png" sizes="32x32" href="img/emb/ee1019ef40.png">
   <link rel="icon" type="image/png" sizes="16x16" href="img/emb/717cbc1988.png">
-  <meta name="theme-color" content="#2F5BEA">
+  <meta name="theme-color" content="#f3f3f1">
   <link rel="apple-touch-icon" sizes="180x180" href="img/emb/a0ff81311f.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -44,16 +44,22 @@
 <div id="gate" class="on"><div class="box">
   <div class="brand"><img class="logo" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки" style="height:52px;width:auto"><img class="logo logo-hc" src="img/logo/osnova-white.webp" width="720" height="294" alt="" style="height:52px;width:auto"></div>
   <div class="pane on" id="p1">
-    <div><h1>Не упустите помощь, которая вам положена</h1><p class="sec" style="margin:8px 0 0">Бесплатно — для людей после ампутации и их близких. Ведём по одному шагу до протеза.</p></div>
-    <div class="card" style="display:flex;flex-direction:column;gap:16px">
-      <div class="row"><div class="num">1</div><div><b>Личный координатор</b><span class="sec sm">Ведёт и отвечает — текстом и голосом</span></div></div>
-      <div class="row"><div class="num">2</div><div><b>Документы</b><span class="sec sm">Поможем оформить и разобрать</span></div></div>
-      <div class="row"><div class="num">3</div><div><b>Костыли, коляска, протез</b><span class="sec sm">Подберём и найдём, где сделать</span></div></div>
-      <div class="row"><div class="num">4</div><div><b>Льготы и сроки</b><span class="sec sm">Подскажем, что положено, и напомним вовремя</span></div></div>
+    <div class="g-hero">
+      <div class="g-copy">
+        <div class="eyebrow">Служба поддержки «Основа»</div>
+        <h1>Не упустите помощь, которая вам положена</h1><p class="sec lead">Бесплатно — для людей после ампутации и их близких. Ведём по одному шагу до протеза.</p>
+        <div class="free">Протез — от государства. Бесплатно.</div>
+        <button class="btn w" id="goMap">Посмотреть, что изменится</button>
+        <div class="sec sm" id="privNote">Документы мы не храним: прочитаем и сразу удалим. Сведения о здоровье видит только ваш куратор.</div>
+      </div>
+      <div class="g-art" aria-hidden="true"></div>
     </div>
-    <div class="free">Протез — от государства. Бесплатно.</div>
-    <div class="sec sm" id="privNote">Документы мы не храним: прочитаем и сразу удалим. Сведения о здоровье видит только ваш куратор.</div>
-    <button class="btn w" id="goMap">Посмотреть, что изменится</button>
+    <div class="g-ben">
+      <div class="row t-blue"><div class="num"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg></div><div><b>Личный координатор</b><span class="sec sm">Ведёт и отвечает — текстом и голосом</span></div></div>
+      <div class="row t-mint"><div class="num"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4"/></svg></div><div><b>Документы</b><span class="sec sm">Поможем оформить и разобрать</span></div></div>
+      <div class="row t-peach"><div class="num"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="15" r="5"/><path d="M7 4v8h8l3 5M7 7h6"/><circle cx="19" cy="19" r="1.5"/></svg></div><div><b>Костыли, коляска, протез</b><span class="sec sm">Подберём и найдём, где сделать</span></div></div>
+      <div class="row t-lilac"><div class="num"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z"/><path d="m9.5 12 2 2 3.5-4"/></svg></div><div><b>Льготы и сроки</b><span class="sec sm">Подскажем, что положено, и напомним вовремя</span></div></div>
+    </div>
   </div>
   <div class="pane" id="pm">
     <div style="text-align:center"><h1>Что изменится, если идти вместе</h1><p class="sec" style="margin:8px 0 0">Путь от операции до своих шагов. С нами это одно небольшое дело в день — разбираться самому не нужно.</p></div>
@@ -77,6 +83,14 @@
 
 
 <div class="shell">
+  <header class="tbar">
+    <div class="brand"><img class="logo" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки" style="height:44px;width:auto"><img class="logo logo-hc" src="img/logo/osnova-white.webp" width="720" height="294" alt="" style="height:44px;width:auto"></div>
+    <form class="tsearch" id="tSearch" role="search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><label for="tq" class="vh">Поиск по справочнику</label><input id="tq" type="search" placeholder="Поиск по справочнику" autocomplete="off"><button class="tfind">Найти</button></form>
+    <div class="tact">
+      <button class="ico tico" id="tBell" type="button" aria-label="Мои даты и напоминания"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 21h4"/></svg></button>
+      <button class="tuser" id="tUser" type="button" aria-label="Мой кабинет"><span id="tName">Мой кабинет</span><span class="tava" id="tAva" aria-hidden="true">О</span></button>
+    </div>
+  </header>
   <nav class="side" aria-label="Разделы">
     <div class="brand"><img class="logo" src="img/logo/osnova.webp" width="720" height="294" alt="Основа — служба поддержки" style="height:48px;width:auto"><img class="logo logo-hc" src="img/logo/osnova-white.webp" width="720" height="294" alt="" style="height:48px;width:auto"></div>
     <div class="menu">
@@ -109,7 +123,7 @@
       <div class="card hero">
         <h1 id="heroT">Сегодня</h1><div class="sec" id="date"></div><b id="hello" style="display:block;margin-top:8px">Здравствуйте!</b>
         <div class="ring" id="ring" style="--p:0"><div id="ringN">0</div><span id="ringL">шагов позади</span></div>
-        <svg class="mt" aria-hidden="true" viewBox="0 0 600 72" preserveAspectRatio="none"><path d="M0 72V48l60-26 40 18 70-36 60 30 50-20 80 34 60-30 70 26 50-18 60 22v24z" fill="#cfe0ff"/><path d="M0 72V58l80-22 60 16 90-30 70 26 100-24 80 22 120-20v32z" fill="#a9c6ff" opacity=".8"/><path d="M0 72V64l140-14 120 10 140-14 200 12v14z" fill="#8fd6f0" opacity=".7"/></svg>
+        
       </div>
       <div class="card chat">
         <div class="chead"><div class="ava">А</div><div class="n"><b>Анна, координатор</b><span id="stg">На связи</span></div>

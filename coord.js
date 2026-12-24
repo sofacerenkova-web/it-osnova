@@ -262,6 +262,7 @@
     $('ring').style.setProperty('--p', Math.round(n / STEPS().length * 100));
     $('heroT').textContent = 'Сегодня';
     $('hello').textContent = 'Здравствуйте' + (c.name ? ', ' + c.name : '') + '!';
+    const tn = $('tName'), ta = $('tAva'), fn = (S.account && S.account.name) || c.name || ''; if (tn) tn.textContent = fn || 'Мой кабинет'; if (ta) ta.textContent = (fn || 'О').charAt(0).toUpperCase();
     rpanel();
     $('path').innerHTML = STG().map((nm, k) => '<div class="stp"><div class="dot ' + (k < s ? 'ok' : k === s ? 'cur' : '') + '">' + (k < s ? '✓' : k + 1) + '</div><div><b>' + nm + '</b><div class="sec sm">' + (k < s ? 'Пройден' : k === s ? 'Сейчас' : 'Впереди') + '</div></div></div>').join('');
     draw();
@@ -460,14 +461,19 @@
     if (!started) return;
     const c = C(), s = cur();
     $('routeName').textContent = RT().name + (c.rel ? ' · помогаю близкому' : '');
-    $('routeBody').innerHTML = '<div class="card" style="background:linear-gradient(120deg,#eaf1ff,#fff3ea)"><div class="tag" style="background:#fff;color:#b45309">Посмотрите сначала</div><h2 style="margin-top:8px">Как это бывает</h2><div class="sec sm">Типичные ситуации и то, чем мы помогаем. Это примеры, а не отзывы.</div><div class="car" style="margin-top:12px">' + casesHTML() + '</div><button class="btn sec w" data-map="1" style="margin-top:8px">Что изменится: карта пути</button></div>' +
+    const nS = STEPS().length, nD = doneCount(), pct = Math.round(nD / nS * 100), cs = STEPS()[c.i], live1 = c.ob === 'done' && cs;
+    const chip = k => k < s ? '<span class="chip st-ok">Готово</span>' : k === s ? '<span class="chip st-cur">В процессе</span>' : '<span class="chip st-next">Впереди</span>';
+    const hero = '<div class="rmap"><div class="card rhero"><div class="rh-txt"><div class="eyebrow">Мой маршрут</div><h2>' + (s > 3 ? 'Путь пройден' : STG()[Math.max(0, s)]) + '</h2><div class="sec">' + RT().name + (c.rel ? ' · помогаю близкому' : '') + '</div></div><div class="rh-prog" role="img" aria-label="Пройдено ' + pct + '%: ' + nD + ' из ' + nS + '"><b>' + pct + '%</b><span>' + nD + '/' + nS + ' ' + plural(nS, 'шаг', 'шага', 'шагов') + '</span></div></div>' +
+      '<div class="rside">' + (live1 ? '<div class="card rtask"><div class="rt-hd">' + ib('route', '#3d5bd9') + '<span class="chip st-cur">В процессе</span></div><div class="sec sm">Шаг ' + (c.i + 1) + ' из ' + nS + '</div><b>' + cs.t + '</b><button class="btn" data-go="today">К координатору</button></div>' : c.ob !== 'done' ? '<div class="card rtask"><div class="rt-hd">' + ib('chat', '#3d5bd9') + '<span class="chip st-cur">В процессе</span></div><b>Знакомство</b><div class="sec sm">Пара вопросов — и начнём</div><button class="btn" data-go="today">К координатору</button></div>' : '') +
+      '<button class="card rall" data-all="1"><span class="rall-ar" aria-hidden="true">→</span><b>Весь сценарий по дням</b></button></div></div>';
+    $('routeBody').innerHTML = hero + '<div class="card" style="background:linear-gradient(120deg,#eaf1ff,#fff3ea)"><div class="tag" style="background:#fff;color:#b45309">Посмотрите сначала</div><h2 style="margin-top:8px">Как это бывает</h2><div class="sec sm">Типичные ситуации и то, чем мы помогаем. Это примеры, а не отзывы.</div><div class="car" style="margin-top:12px">' + casesHTML() + '</div><button class="btn sec w" data-map="1" style="margin-top:8px">Что изменится: карта пути</button></div>' +
       STG().map((n, k) => {
         const ix = STEPS().map((x, j) => j).filter(j => STEPS()[j].s === k);
         const row = j => { const st = STEPS()[j], dn = stepDone(j), isC = j === c.i && c.ob === 'done'; return '<div class="stp"><div class="dot ' + (dn ? 'ok' : isC ? 'cur' : '') + '">' + (dn ? '✓' : j + 1) + '</div><div style="flex:1">' + (isC ? '<b>' + st.t + '</b><div class="sec sm">Сейчас</div>' : st.t) + '</div>' + (stCard(st) || st.ex ? '<button class="lnk" data-more="' + j + '">Подробнее</button>' : '') + '</div>'; };
         let body = '<div class="steps">' + ix.map(row).join('') + '</div>';
         if (k === s) body += '<button class="btn" data-go="today">К координатору</button>';
         else if (k > s) body += '<div class="sec sm">Обычно после этапа «' + STG()[k - 1] + '». Можно открыть любой шаг заранее.</div>';
-        return '<div class="card stage"><div class="hd"><div class="num ' + (k < s ? 'ok' : k === s ? 'cur' : '') + '">' + (k < s ? '✓' : k + 1) + '</div><h2>' + n + '</h2></div>' + body + '</div>';
+        return '<div class="card stage' + (k === s ? ' now' : '') + '"><div class="hd"><div class="num ' + (k < s ? 'ok' : k === s ? 'cur' : '') + '">' + (k < s ? '✓' : k + 1) + '</div><h2>' + n + '</h2>' + chip(k) + '</div>' + body + '</div>';
       }).join('') + '<button class="btn w" data-all="1">Весь сценарий по дням</button><button class="btn sec w" data-switch="1">Сменить маршрут</button>';
     drawPractice(); drawMe(); drawKb();
   }
@@ -505,7 +511,10 @@
     const docs = ['Паспорт и СНИЛС', 'Направление на комиссию', 'Справка и программа', 'Программа реабилитации', 'Заключение комиссии', 'Заявление в фонд', 'Ответ фонда'].filter(t => idx(t) >= 0);
     const ent = c.ent && c.ent !== 'Подберите вы' ? c.ent : c.ent ? 'КИБ-ОРТО' : '—';
     const row = (id, ic, col, t, sub) => '<button class="stp link" id="' + id + '">' + ib(ic, col) + '<div style="flex:1"><b>' + t + '</b>' + (sub ? '<div class="sec sm">' + sub + '</div>' : '') + '</div><span class="sec">›</span></button>';
-    $('meBody').innerHTML = ((c.docs || []).length ? '<div class="card"><h2>Мои документы</h2><div class="steps">' + c.docs.map(d => '<div class="stp"><div style="flex:1"><b>' + esc(d[1]) + '</b><div class="sec sm">' + esc([d[2], d[3] && 'срок: ' + d[3]].filter(Boolean).join(' · ') || 'Распознан') + '</div></div></div>').join('') + '</div><div class="sec sm" style="margin-top:8px">Храню только название и сроки. Сам файл не сохраняю.</div></div>' : '') +
+    const nm = (S.account.name || c.name || '').trim(), s0 = cur();
+    const prof = '<div class="card prof"><div class="prof-ban" aria-hidden="true"></div><div class="prof-row"><div class="prof-ava" aria-hidden="true">' + esc((nm || 'О').charAt(0).toUpperCase()) + '</div><div class="prof-info"><h2>' + esc(nm || 'Ваш профиль') + '</h2>' + (S.account.phone ? '<div class="prof-meta">' + '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>' + '<span>' + esc(S.account.phone) + '</span></div>' : '') +
+      '<div class="chips"><span class="chip">' + RT().name + (c.rel ? ' · близкий' : '') + '</span>' + (c.ob === 'done' ? '<span class="chip st-cur">' + (s0 > 3 ? 'Путь пройден' : STG()[Math.max(0, s0)] + ' · сейчас') + '</span>' : '') + '</div></div></div></div>';
+    $('meBody').innerHTML = prof + ((c.docs || []).length ? '<div class="card"><h2>Мои документы</h2><div class="steps">' + c.docs.map(d => '<div class="stp"><div style="flex:1"><b>' + esc(d[1]) + '</b><div class="sec sm">' + esc([d[2], d[3] && 'срок: ' + d[3]].filter(Boolean).join(' · ') || 'Распознан') + '</div></div></div>').join('') + '</div><div class="sec sm" style="margin-top:8px">Храню только название и сроки. Сам файл не сохраняю.</div></div>' : '') +
       '<div class="card"><div class="tile"><span class="sec">Имя</span><b>' + esc(S.account.name || '—') + '</b></div><div class="tile"><span class="sec">Телефон</span><b>' + esc(S.account.phone || '—') + '</b></div><div class="tile"><span class="sec">Маршрут</span><b>' + RT().name + (c.rel ? ' · близкий' : '') + '</b></div><div class="tile"><span class="sec">Цель</span><b>' + esc(c.goal || '—') + '</b></div><div class="tile"><span class="sec">Предприятие</span><b>' + esc(ent) + '</b></div><div class="tile"><span class="sec">Уровень</span><b style="text-align:right">' + esc(healthOk() ? lvlText().replace(/^Ваш уровень: |^Ваш протез: /, '') : 'не указан') + '</b></div></div>' +
       '<div class="card"><h2>Что мне положено</h2><div class="sec sm">' + (TSR[c.lvl] ? 'Главное: ' + TSR[c.lvl] + '. Бесплатно.' : 'Вид протеза записан в вашей программе реабилитации.') + '</div><button class="btn sec w" data-tsr="1" style="margin-top:12px">Показать, что мне положено</button></div>' +
       '<div class="card"><h2>Мои документы</h2>' + docs.map(n => '<div class="stp"><div class="dot ' + (stepDone(idx(n)) ? 'ok' : '') + '">' + (stepDone(idx(n)) ? '✓' : '') + '</div><div>' + n + '</div></div>').join('') + '<button class="btn sec w" data-doc="1" style="margin-top:12px">Прочитать документ по фото</button><div class="sec sm" style="margin-top:8px">Документы мы не храним: прочитаем и сразу удалим.</div></div>' +
@@ -544,7 +553,7 @@
       '<div class="card" style="display:flex;flex-direction:column;gap:12px"><button class="btn" data-svc="cert">Сколько положено по сертификату</button><button class="btn sec" data-svc="shop">Что мне подойдёт</button><button class="btn sec" data-svc="clin">Подборка предприятий</button></div>';
   }
   function drawKb() {
-    const T = $('svcTitle'), B = $('kbBody'), c = C(); $('svcBack').hidden = !svc; $('kbSearch').hidden = svc !== 'kb'; $('kbCats').hidden = !(svc === 'kb' || svc === 'ben');
+    const T = $('svcTitle'), B = $('kbBody'), c = C(); $('kb').dataset.svc = svc || ''; $('svcBack').hidden = !svc; $('kbSearch').hidden = svc !== 'kb'; $('kbCats').hidden = !(svc === 'kb' || svc === 'ben');
     if (!svc) { T.textContent = 'Всё в одном месте'; B.innerHTML = listCard(SVC_ALL.map(x => rowBtn('data-svc="' + x[0] + '"', x[1], x[2])).join('')); return; }
     T.textContent = (SVC_ALL.find(x => x[0] === svc) || ['', 'Сервисы'])[1];
     if (svc === 'kb') {
@@ -1016,6 +1025,12 @@
   qsa('#dr .nav[data-v]').forEach(b => b.onclick = () => { if (b.dataset.v === 'kb') svc = null; show(b.dataset.v); });
   $('svcBack').onclick = () => { if (svc === 'shop' && shopCat) { shopCat = null; drawKb(); return; } svc = null; mark(); drawKb(); };
   $('write').onclick = () => { show('today'); $('msg').focus(); };
+  /* Верхняя панель (компьютер): поиск открывает «Справочник», колокольчик — мои даты, имя — кабинет */
+  if ($('tSearch')) {
+    $('tSearch').onsubmit = e => { e.preventDefault(); kq = $('tq').value.trim(); $('kbq').value = kq; svc = 'kb'; show('kb'); setTimeout(() => $('kbq').focus(), 0); };
+    $('tBell').onclick = () => safeCall(window.openMyDates);
+    $('tUser').onclick = () => show('me');
+  }
   $('sos').onclick = helpSheet; $('sos2').onclick = helpSheet;
   $('spk').onclick = () => setSay(!C().say);
   $('att').onclick = docMenu;
