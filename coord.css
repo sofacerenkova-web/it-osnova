@@ -13,24 +13,24 @@
 /* ============ 1. Токены ============ */
 .dr{
   /* цвет */
-  --bg:#f3f3f1; --surface:#fff; --surface-2:#f8f8f6; --well:#f4f5f8;
-  --ink:#121a3a; --ink-2:#343b5a; --muted:#5b6173; --muted-2:#676c7c;
-  --hair:#e8e8e4; --hair-2:#d9dae0; --edge:rgba(18,26,58,.18);
-  --primary:#121a3a; --primary-h:#232d58; --on-primary:#fff;
-  --accent:#d23a43; --accent-ink:#b42a33; --accent-tint:#fcedec; --accent-2:#ef8a6b;
-  --info:#3d5bd9; --info-ink:#2c44b8; --info-tint:#eef2ff;
+  --bg:#f1f3f9; --surface:#fff; --surface-2:#f7f8fc; --well:#f1f3fa;
+  --ink:#0d1b3e; --ink-2:#2b3558; --muted:#5b6173; --muted-2:#676c7c;
+  --hair:#e5e8f1; --hair-2:#d6dbe8; --edge:rgba(13,27,62,.18);
+  --primary:#13245a; --primary-h:#1f3578; --on-primary:#fff;
+  --accent:#b8314f; --accent-ink:#9c2541; --accent-tint:#fbedf1; --accent-2:#7a4596;
+  --info:#1f4fa3; --info-ink:#1a438c; --info-tint:#ecf1fb;
   --ok:#0b7c5e; --ok-ink:#08664d; --ok-tint:#e9f7f1;
   --warn-ink:#9a4a0b; --warn-tint:#fff1ea;
   --danger:#d4213d; --danger-2:#b3132e; --danger-tint:#fff1f2; --danger-line:#f6ccd3;
-  --t-blue:#eef2ff; --t-mint:#e9f7f1; --t-peach:#fff1ea; --t-lilac:#f3efff;
-  --i-blue:#3d5bd9; --i-mint:#0b7c5e; --i-peach:#c2521f; --i-lilac:#6a4bd1;
-  --brand-grad:linear-gradient(90deg,#3d5bd9 0%,#7b3f9d 55%,#d23a43 100%);
-  --care-grad:linear-gradient(200deg,#c9d6ff 0%,#eef0ff 42%,#fff3ea 78%,#ffd7c2 100%);
+  --t-blue:#ecf1fb; --t-mint:#e9f6f2; --t-peach:#fbeef1; --t-lilac:#f2edf8;
+  --i-blue:#1f4fa3; --i-mint:#0b7c5e; --i-peach:#b8314f; --i-lilac:#6b3f8f;
+  --brand-grad:linear-gradient(135deg,#1f4fa3 0%,#6b3f8f 55%,#c23a52 100%);
+  --care-grad:linear-gradient(200deg,#d3def6 0%,#eef1fa 42%,#f6eaf3 78%,#f3d6df 100%);
   /* форма */
   --r-xl:28px; --r-lg:22px; --r-md:16px; --r-sm:12px; --r-pill:999px;
   --sh-1:0 1px 2px rgba(18,26,58,.04),0 8px 24px rgba(18,26,58,.05);
   --sh-2:0 2px 6px rgba(18,26,58,.06),0 18px 40px rgba(18,26,58,.10);
-  --sh-btn:0 6px 16px rgba(18,26,58,.18);
+  --sh-btn:0 8px 20px rgba(19,36,90,.24);
   /* отступы */
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:20px; --s-6:24px; --s-7:32px;
   --pad:24px;
@@ -45,7 +45,7 @@
 
 /* ============ 2. База и типографика ============ */
 html,body{margin:0}
-body.dr-on{background:#f3f3f1}
+body.dr-on{background:#f1f3f9}
 body.cur-mode .dr{display:none!important}
 #a11yFab{display:none!important}
 .dr,.dr *{box-sizing:border-box}
@@ -242,7 +242,7 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 :where(.dr) aside{min-height:0;overflow:auto;padding:20px 6px 32px;margin:0 -6px;display:flex;flex-direction:column;gap:20px}
 :where(.dr) .mtop,:where(.dr) .tabs{display:none}
 :where(.dr) .now,:where(.dr) .helpc,:where(.dr) #moneyC{display:flex;flex-direction:column;gap:10px}
-:where(.dr) .now{background:linear-gradient(165deg,#fff 0%,#fff 55%,#fdf1ea 100%)}
+:where(.dr) .now{background:linear-gradient(165deg,#fff 0%,#fff 55%,#efe9f6 100%)}
 :where(.dr) .now .bar{margin:4px 0}
 :where(.dr) .helpc{background:var(--danger-tint);box-shadow:none;border:1px solid var(--danger-line)}
 :where(.dr) #moneyC:empty{display:none}
@@ -269,7 +269,7 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 :where(.dr) .g-copy .lead{margin:0;font-size:1.06em;line-height:1.5}
 :where(.dr) .g-copy .btn{width:auto;min-width:300px;min-height:58px;font-size:1.02em}
 :where(.dr) .g-copy #privNote{max-width:440px}
-:where(.dr) .g-art{background:url(img/ill/gate-hero.webp) 30% center/cover,#f5efe6;min-height:280px;position:relative}
+:where(.dr) .g-art{background:url(img/ill/portal.webp) center 60%/cover,#eaf0fb;min-height:280px;position:relative}
 :where(.dr) .g-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff 0,rgba(255,255,255,0) 22%)}
 :where(.dr) .g-ben{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 :where(.dr) .g-ben .row{flex-direction:column;gap:14px;background:#fff;border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:20px;--tb:var(--t-blue);--ti:var(--i-blue)}
@@ -283,9 +283,9 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 :where(.dr) #pm>div:first-child{padding:12px 0 4px}
 :where(.dr) #pm>div:first-child h1{font-size:1.9em}
 :where(.dr) #pm>div:first-child .sec{max-width:640px;margin-left:auto!important;margin-right:auto!important}
-:where(.dr) .road{position:relative;height:460px;padding:0;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.55),#fff 70%),url(img/ill/path-banner.webp) right top/cover,#fffaf2}
+:where(.dr) .road{position:relative;height:460px;padding:0;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.55),#fff 70%),url(img/ill/route.webp) right top/cover,#eef3fc}
 :where(.dr) .rl{position:absolute;inset:0;width:100%;height:100%}
-:where(.dr) .rl path{stroke:#d23a43;stroke-opacity:.55;stroke-width:2.5}
+:where(.dr) .rl path{stroke:#6b3f8f;stroke-opacity:.55;stroke-width:2.5}
 :where(.dr) .rn{position:absolute;transform:translate(-50%,-32px);width:156px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 :where(.dr) .ri{flex:none;width:64px;height:64px;border-radius:50%;background:#fff;border:0;color:var(--ink-2);display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(255,255,255,.7),0 8px 20px rgba(18,26,58,.12)}
 :where(.dr) .ri svg{stroke-width:1.6}
@@ -299,19 +299,19 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 :where(.dr) #goLogin{min-height:58px}
 /* телефон и код: карточка с акварельной шапкой */
 :where(.dr) #p2,:where(.dr) #p3{align-self:center;width:100%;max-width:500px;background:#fff;border-radius:var(--r-xl);box-shadow:var(--sh-2);padding:0 32px 32px;overflow:hidden}
-:where(.dr) #p2::before,:where(.dr) #p3::before{content:"";display:block;aspect-ratio:5/2;margin:0 -32px 4px;background:url(img/ill/gate-hero.webp) center 60%/cover,#f5efe6}
+:where(.dr) #p2::before,:where(.dr) #p3::before{content:"";display:block;aspect-ratio:5/2;margin:0 -32px 4px;background:url(img/ill/mountains.webp) center 60%/cover,#eaf0fb}
 :where(.dr) #p2 .btn,:where(.dr) #p3 .btn{min-height:56px}
 
 /* ============ 6. «Сегодня» и разговор ============ */
 :where(.dr) #today.on{flex:1 1 0;min-height:560px}
-:where(.dr) .hero{position:relative;overflow:hidden;flex:none;min-height:176px;padding:26px 28px;display:flex;flex-direction:column;justify-content:center;background:url(img/ill/path-banner.webp) right 38%/cover,#fdf6ea;isolation:isolate}
-:where(.dr) .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,251,244,.97) 0%,rgba(255,251,244,.9) 38%,rgba(255,251,244,0) 72%)}
+:where(.dr) .hero{position:relative;overflow:hidden;flex:none;min-height:176px;padding:26px 28px;display:flex;flex-direction:column;justify-content:center;background:url(img/ill/mountains.webp) right center/cover,#eaf0fb;isolation:isolate}
+:where(.dr) .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(246,249,255,.97) 0%,rgba(246,249,255,.9) 38%,rgba(246,249,255,0) 72%)}
 :where(.dr) .hero h1{font-size:1.7em}
 :where(.dr) .hero #date{color:#4f5568}
 :where(.dr) .hero #hello{font-weight:500;margin-top:10px!important}
 :where(.dr) .hero>#heroT,:where(.dr) .hero>#date,:where(.dr) .hero>#hello{margin-right:5.6em}
 :where(.dr) .ring{position:absolute;right:28px;top:50%;transform:translateY(-50%);width:5.1em;height:5.1em;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff;font-weight:600;font-size:1em;line-height:1.1;z-index:1;box-shadow:0 10px 30px rgba(18,26,58,.12)}
-:where(.dr) .ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),#f1eeea 0);z-index:-1;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
+:where(.dr) .ring::before{content:"";position:absolute;inset:5px;border-radius:50%;background:conic-gradient(from 0deg,#1f4fa3,#6b3f8f calc(var(--p)*.6%),#c23a52 calc(var(--p)*1%),#e6eaf4 0);z-index:-1;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))}
 :where(.dr) .ring #ringN{font-size:1.3em;letter-spacing:-.02em}
 :where(.dr) .ring span{font-size:.6em;font-weight:500;line-height:1.15;max-width:5.5em;color:var(--muted)}
 /* окно разговора */
@@ -366,8 +366,8 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 
 /* ============ 7. «Мой путь» ============ */
 :where(.dr) .rmap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px}
-:where(.dr) .rhero{position:relative;min-height:280px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden;isolation:isolate;background:url(img/ill/path-banner.webp) 70% center/cover,#fdf6ea}
-:where(.dr) .rhero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(255,251,244,.96) 0%,rgba(255,251,244,.84) 34%,rgba(255,251,244,0) 64%)}
+:where(.dr) .rhero{position:relative;min-height:280px;padding:28px;display:flex;flex-direction:column;justify-content:space-between;gap:24px;overflow:hidden;isolation:isolate;background:url(img/ill/route.webp) 70% center/cover,#eaf0fb}
+:where(.dr) .rhero::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(246,249,255,.96) 0%,rgba(246,249,255,.84) 34%,rgba(246,249,255,0) 64%)}
 :where(.dr) .rh-txt{max-width:22em;display:flex;flex-direction:column;gap:6px}
 :where(.dr) .rh-txt h2{font-size:1.5em;letter-spacing:-.02em}
 :where(.dr) .rh-txt .sec{color:#4f5568}
@@ -408,7 +408,7 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 :where(.dr) #kbq{border-color:transparent!important;box-shadow:var(--sh-1);border-radius:var(--r-pill)}
 :where(.dr) #svcBack{background:#fff;border-color:transparent;box-shadow:var(--sh-1)}
 /* «Моя программа» — акварельная шапка */
-:where(.dr) #kb[data-svc="ipra"] #kbBody>.card:first-child::before{content:"";display:block;aspect-ratio:3/1;margin:calc(var(--pad)*-1) calc(var(--pad)*-1) 4px;border-radius:var(--r-xl) var(--r-xl) 0 0;background:url(img/ill/ipra-still.webp) 70% center/cover,#f7f1e6}
+:where(.dr) #kb[data-svc="ipra"] #kbBody>.card:first-child::before{content:"";display:block;aspect-ratio:3/1;margin:calc(var(--pad)*-1) calc(var(--pad)*-1) 4px;border-radius:var(--r-xl) var(--r-xl) 0 0;background:url(img/ill/docs.webp) 70% center/cover,#f7f1e6}
 /* каталог */
 :where(.dr) .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-top:14px}
 :where(.dr) .ct{border:0;background:#fff;border-radius:var(--r-lg);border:1px solid var(--hair);overflow:hidden;display:flex;flex-direction:column;gap:2px;text-align:left;cursor:pointer;padding:0 0 14px;font:inherit;color:inherit;transition:transform .2s var(--ease),box-shadow .2s}
@@ -420,9 +420,9 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
 
 /* ============ 9. Кабинет ============ */
 :where(.dr) .prof{padding:0;overflow:hidden}
-:where(.dr) .prof-ban{height:170px;background:url(img/ill/home-banner.webp) center 58%/cover,#f5efe6}
+:where(.dr) .prof-ban{height:170px;background:url(img/ill/profile.webp) center/cover,#eaf0fb}
 :where(.dr) .prof-row{display:flex;gap:24px;align-items:flex-start;padding:0 28px 26px}
-:where(.dr) .prof-ava{flex:none;width:132px;height:132px;margin-top:-66px;border-radius:50%;background:linear-gradient(160deg,#fff 0%,#fdf0ea 100%);border:5px solid #fff;box-shadow:0 0 0 1px #f2d9cf,0 10px 30px rgba(18,26,58,.10);display:flex;align-items:center;justify-content:center;font-size:3em;font-weight:500;color:var(--accent);letter-spacing:-.02em}
+:where(.dr) .prof-ava{flex:none;width:132px;height:132px;margin-top:-66px;border-radius:50%;background:linear-gradient(160deg,#fff 0%,#e9eefb 100%);border:5px solid #fff;box-shadow:0 0 0 1px #f2d9cf,0 10px 30px rgba(18,26,58,.10);display:flex;align-items:center;justify-content:center;font-size:3em;font-weight:500;color:var(--accent);letter-spacing:-.02em}
 :where(.dr) .prof-info{flex:1;min-width:0;padding-top:18px;display:flex;flex-direction:column;gap:10px}
 :where(.dr) .prof-info h2{font-size:1.6em;letter-spacing:-.025em;overflow-wrap:anywhere}
 :where(.dr) .prof-meta{display:flex;align-items:center;gap:8px;color:var(--ink-2);font-weight:500}
@@ -497,7 +497,7 @@ html[data-contrast="high"] :where(.dr) .brand .logo-hc{display:block}
   /* «Мой путь» */
   :where(.dr) .rmap{grid-template-columns:1fr}
   :where(.dr) .rhero{min-height:230px;padding:22px;background-position:64% center}
-  :where(.dr) .rhero::before{background:linear-gradient(180deg,rgba(255,251,244,.95) 0%,rgba(255,251,244,.8) 45%,rgba(255,251,244,.1) 100%)}
+  :where(.dr) .rhero::before{background:linear-gradient(180deg,rgba(246,249,255,.95) 0%,rgba(246,249,255,.8) 45%,rgba(246,249,255,.1) 100%)}
   :where(.dr) .rh-prog{width:5.6em;height:5.6em}
   :where(.dr) .rall{min-height:0;flex-direction:row;align-items:center;justify-content:flex-start;padding:18px 20px}
   :where(.dr) .rall-ar{order:2;margin-left:auto}
@@ -591,3 +591,57 @@ html[data-contrast="high"] :where(.dr) .inp .snd{background:#ffe100!important}
 html[data-contrast="high"] :where(.dr) :is(.fab,.gsos,.btn.red){background-color:#c8102e!important;color:#fff!important;border:2px solid #ffe100!important}
 html[data-contrast="high"] :where(.dr) .inp .snd svg{stroke:#000!important;color:#000}
 html[data-contrast="high"] :where(.dr) :is(#kbq,#kbCats button,#svcBack){border:2px solid #ffe100!important}
+
+/* ============ Фирменный стиль логотипа: градиент синий → фиолетовый → малиновый, премиальные иконки ============ */
+:where(.dr) .btn{background:var(--primary)}
+:where(.dr) .btn.go,:where(.dr) #goMap,:where(.dr) #goLogin,:where(.dr) #goApp,:where(.dr) #goCode,:where(.dr) .opt.go{background:var(--brand-grad);color:#fff;border-color:transparent;box-shadow:0 10px 24px rgba(107,63,143,.28)}
+:where(.dr) .side .nav.on{background:linear-gradient(90deg,rgba(31,79,163,.10),rgba(184,49,79,.08))}
+:where(.dr) .side .nav.on .ic{background:var(--brand-grad)!important;box-shadow:0 6px 14px rgba(107,63,143,.3)}
+/* премиальные иконки вместо линейных */
+:where(.dr) .nav .ic{background-repeat:no-repeat;background-position:center;background-size:30px 30px}
+:where(.dr) .nav .ic:has(+*),:where(.dr) .nav .ic{}
+:where(.dr) .side .nav[data-v="today"] .ic{background-image:url(img/icp/day_plan.svg)}
+:where(.dr) .tabs .nav[data-v="today"]{--ti:url(img/icp/day_plan.svg)}
+:where(.dr) .side .nav[data-v="route"] .ic{background-image:url(img/icp/route.svg)}
+:where(.dr) .tabs .nav[data-v="route"]{--ti:url(img/icp/route.svg)}
+:where(.dr) .side .nav[data-v="practice"] .ic{background-image:url(img/icp/exercise.svg)}
+:where(.dr) .tabs .nav[data-v="practice"]{--ti:url(img/icp/exercise.svg)}
+:where(.dr) .side .nav[data-v="me"] .ic{background-image:url(img/icp/profile.svg)}
+:where(.dr) .tabs .nav[data-v="me"]{--ti:url(img/icp/profile.svg)}
+:where(.dr) .side .nav[data-v="kb"] .ic{background-image:url(img/icp/knowledge.svg)}
+:where(.dr) .tabs .nav[data-v="kb"]{--ti:url(img/icp/knowledge.svg)}
+:where(.dr) .side .nav[data-svc="ipra"] .ic{background-image:url(img/icp/documents.svg)}
+:where(.dr) .side .nav[data-svc="cert"] .ic{background-image:url(img/icp/payments.svg)}
+:where(.dr) .side .nav[data-svc="ben"] .ic{background-image:url(img/icp/legal.svg)}
+:where(.dr) .side .nav[data-svc="shop"] .ic{background-image:url(img/icp/favorites.svg)}
+:where(.dr) .side .nav[data-svc="cart"] .ic{background-image:url(img/icp/progress.svg)}
+:where(.dr) .side .nav[data-svc="clin"] .ic{background-image:url(img/icp/prosthesis.svg)}
+:where(.dr) .side .nav[data-svc="reh"] .ic{background-image:url(img/icp/health.svg)}
+:where(.dr) .side .nav[data-svc="ort"] .ic{background-image:url(img/icp/prosthesis_arm.svg)}
+:where(.dr) .side .nav[data-svc="kb"] .ic{background-image:url(img/icp/knowledge.svg)}
+:where(.dr) .side .nav[data-svc="rel"] .ic{background-image:url(img/icp/community.svg)}
+:where(.dr) .side .nav .ic svg{display:none}
+:where(.dr) .side .nav .ic{width:42px;height:42px;background-color:#eef2fb!important;color:transparent!important}
+:where(.dr) .side .nav.on .ic{background-image:none}
+:where(.dr) .side .nav.on .ic::after{content:"";position:absolute;inset:6px;background:var(--ico) center/contain no-repeat;filter:brightness(0) invert(1)}
+:where(.dr) .side .nav .ic{position:relative}
+:where(.dr) .tabs .nav svg{display:none}
+:where(.dr) .tabs .nav::before{content:"";width:28px;height:28px;background:var(--ti) center/contain no-repeat;opacity:.55;filter:grayscale(.4)}
+:where(.dr) .tabs .nav.on::before{opacity:1;filter:none}
+:where(.dr) .tabs .nav.on{color:var(--accent-ink)}
+html[data-contrast="high"] .dr .side .nav .ic,html[data-contrast="high"] .dr .tabs .nav::before{filter:none;opacity:1;background-color:#000!important}
+:where(.dr) .side .nav[data-v="today"]{--ico:url(img/icp/day_plan.svg)}
+:where(.dr) .side .nav[data-v="route"]{--ico:url(img/icp/route.svg)}
+:where(.dr) .side .nav[data-v="practice"]{--ico:url(img/icp/exercise.svg)}
+:where(.dr) .side .nav[data-v="me"]{--ico:url(img/icp/profile.svg)}
+:where(.dr) .side .nav[data-v="kb"]{--ico:url(img/icp/knowledge.svg)}
+:where(.dr) .side .nav[data-svc="ipra"]{--ico:url(img/icp/documents.svg)}
+:where(.dr) .side .nav[data-svc="cert"]{--ico:url(img/icp/payments.svg)}
+:where(.dr) .side .nav[data-svc="ben"]{--ico:url(img/icp/legal.svg)}
+:where(.dr) .side .nav[data-svc="shop"]{--ico:url(img/icp/favorites.svg)}
+:where(.dr) .side .nav[data-svc="cart"]{--ico:url(img/icp/progress.svg)}
+:where(.dr) .side .nav[data-svc="clin"]{--ico:url(img/icp/prosthesis.svg)}
+:where(.dr) .side .nav[data-svc="reh"]{--ico:url(img/icp/health.svg)}
+:where(.dr) .side .nav[data-svc="ort"]{--ico:url(img/icp/prosthesis_arm.svg)}
+:where(.dr) .side .nav[data-svc="kb"]{--ico:url(img/icp/knowledge.svg)}
+:where(.dr) .side .nav[data-svc="rel"]{--ico:url(img/icp/community.svg)}
