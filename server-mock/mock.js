@@ -41,5 +41,5 @@ http.createServer((req,res)=>{let body='';req.on('data',c=>body+=c);req.on('end'
   return json(res,404,{});
  }
  let f=path.join(ROOT,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname)); if(!fs.existsSync(f)){res.writeHead(404);return res.end();}
- const ext=path.extname(f); res.writeHead(200,{'Content-Type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png'}[ext]||'application/octet-stream'}); fs.createReadStream(f).pipe(res);
+ const ext=path.extname(f); res.writeHead(200,{'Content-Type':{'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.webmanifest':'application/manifest+json','.jpg':'image/jpeg','.png':'image/png','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.woff':'font/woff','.gif':'image/gif'}[ext]||'application/octet-stream'}); fs.createReadStream(f).pipe(res);
 });}).listen(8787,()=>console.log('mock on 8787'));
